@@ -9,7 +9,7 @@ The core subsystem provides the foundational agent infrastructure that every com
 
 - **AgentRegistry** () — creates, resumes, and disposes agents. Each agent owns a session, an inbox (next-turn / next-step message queues), and a scoped cordis context. The disposer is a capability — only the creator can tear down the agent.
   - **AgentLoop** — the concrete driver implementing the  contract. Processes inbox messages through the step pipeline: pre-step validation → model request → streaming → tool execution → post-step. Transitions between  and  status.
-  - **Agent events** — scope-filtered dispatch: , , , , , , and inbox events.
+  - **Agent events** — scope-filtered dispatch: agent/created, agent/disposed, agent/status, turn/start, turn/end, goal/changed, and inbox events.
   - **Inbox management** — two ordered message lists ( and ) with append, prepend, replace, remove, clear, and splice operations, all recorded as durable  events.
 ## What Edge Changed
 

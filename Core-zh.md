@@ -9,7 +9,7 @@
 
 - **AgentRegistry**（）— 创建、恢复和销毁 Agent。每个 Agent 拥有一个 session、一个 inbox（next-turn / next-step 消息队列）和一个作用域 cordis context。销毁器是一个能力——只有创建者能拆除 Agent。
   - **AgentLoop** — 实现  契约的具体驱动。通过 step 管线处理 inbox 消息：pre-step 验证 → 模型请求 → 流式 → 工具执行 → post-step。在  和  状态之间转换。
-  - **Agent 事件** — 作用域过滤分发：、、、、、 和 inbox 事件。
+  - **Agent 事件** — 作用域过滤分发：agent/created、agent/disposed、agent/status、turn/start、turn/end、goal/changed 和 inbox 事件。
   - **Inbox 管理** — 两个有序消息列表（ 和 ），支持 append、prepend、replace、remove、clear 和 splice 操作，全部记录为持久化的  事件。
 ## Edge 改了什么
 
