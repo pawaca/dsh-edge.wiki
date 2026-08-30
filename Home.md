@@ -4,9 +4,8 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 
 ## Architecture
 
-- [Architecture Charter](Architecture-Charter) — Core principles, decision framework, and ownership boundary
-- [架构宪章](架构宪章) — 核心原则、决策框架与所有权边界（中文版）
+- [Architecture Charter](Architecture-Charter) / [架构宪章](Architecture-Charter-zh)
 
 ## Subsystems
 
-_Module-level documentation coming soon._
+_Module-level documentation coming soon. Planned: Goal, Session Projection, Typert RPC, Filesystem, Storage._
