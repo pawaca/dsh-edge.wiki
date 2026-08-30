@@ -53,4 +53,4 @@ Sessions with more than 512 events are skipped entirely (marked as `hasMore`). O
 ## TODO
 
 > 
- **Evaluate DO SQL FTS.** Durable Objects support SQLite, which includes FTS5. The upstream `dsh-session-query-sqlite` provider could potentially be installed directly if its SQLite access pattern is compatible with DO's SQL API. This would replace the linear scan with indexed search, lifting the 32-session and 512-event limits.
+ **Evaluate DO SQL FTS.** ([#92](https://github.com/pawaca/dsh-edge/issues/92)) Durable Objects support SQLite, which includes FTS5. The upstream `dsh-session-query-sqlite` provider could potentially be installed directly if its SQLite access pattern is compatible with DO's SQL API. This would replace the linear scan with indexed search, lifting the 32-session and 512-event limits.

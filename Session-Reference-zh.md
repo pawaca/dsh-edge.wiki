@@ -25,7 +25,7 @@ Edge 的依赖中没有 `dsh-file-reference` 和 `dsh-session-reference`。没�
 ## TODO
 
 > 
- **评估 file-reference 安装。**`FileReferenceService` 通过文件系统发现文件。Edge 在 `ctx.fs` 上有 `EdgeFileSystem`，服务的依赖可能已满足。如果 `inject` 要求满足，安装它可以用零适配器代码启用 `@file` 提及——Typert 网关会自动路由 RPC。
+ **评估 file-reference 安装。**（[#93](https://github.com/pawaca/dsh-edge/issues/93)）`FileReferenceService` 通过文件系统发现文件。Edge 在 `ctx.fs` 上有 `EdgeFileSystem`，服务的依赖可能已满足。如果 `inject` 要求满足，安装它可以用零适配器代码启用 `@file` 提及——Typert 网关会自动路由 RPC。
 
 > 
- **评估 session-reference 安装。**`SessionReferenceResolver` 读取其他 session 的记录。需要 `ctx.sessions`（已有）和可能的 `ctx.sessionPersistence` 用于冷 session 读取。可能需要类似投影缓存 cold-snapshot 路径的 Edge 专属冷读支持。
+ **评估 session-reference 安装。**（[#93](https://github.com/pawaca/dsh-edge/issues/93)）`SessionReferenceResolver` 读取其他 session 的记录。需要 `ctx.sessions`（已有）和可能的 `ctx.sessionPersistence` 用于冷 session 读取。可能需要类似投影缓存 cold-snapshot 路径的 Edge 专属冷读支持。

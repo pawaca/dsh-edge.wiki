@@ -19,4 +19,4 @@
 ## TODO
 
 > 
- **评估面向自托管用户的使用分析。**如果用户想追踪自己的使用情况（token 消耗、session 数量、工具调用频率），上游遥测接缝可以适配为 DO 本地 sink 而非 OpenTelemetry 导出。这样数据保留在 Durable Object 内部，不需要外部基础设施。
+ **评估面向自托管用户的使用分析。**（[#94](https://github.com/pawaca/dsh-edge/issues/94)）如果用户想追踪自己的使用情况（token 消耗、session 数量、工具调用频率），上游遥测接缝可以适配为 DO 本地 sink 而非 OpenTelemetry 导出。这样数据保留在 Durable Object 内部，不需要外部基础设施。

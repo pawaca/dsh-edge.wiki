@@ -53,4 +53,4 @@ Edge **没有**安装上游的 `SessionQueryEngine` 或 SQLite FTS 提供者。`
 ## TODO
 
 > 
- **评估 DO SQL FTS。**Durable Objects 支持 SQLite（含 FTS5）。上游的 `dsh-session-query-sqlite` 提供者可能可以直接安装，前提是其 SQLite 访问模式与 DO 的 SQL API 兼容。这将用索引搜索替换线性扫描，解除 32 session 和 512 事件的限制。
+ **评估 DO SQL FTS。**（[#92](https://github.com/pawaca/dsh-edge/issues/92)）Durable Objects 支持 SQLite（含 FTS5）。上游的 `dsh-session-query-sqlite` 提供者可能可以直接安装，前提是其 SQLite 访问模式与 DO 的 SQL API 兼容。这将用索引搜索替换线性扫描，解除 32 session 和 512 事件的限制。

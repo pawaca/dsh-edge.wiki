@@ -25,7 +25,7 @@ Neither `dsh-file-reference` nor `dsh-session-reference` is in Edge's dependenci
 ## TODO
 
 > 
- **Evaluate file-reference installation.** `FileReferenceService` discovers files via the filesystem. Edge has `EdgeFileSystem` on `ctx.fs`, so the service's dependency may already be satisfied. If `inject` requirements are met, installing it could enable `@file` mentions with zero adapter code — the Typert gateway would auto-route the RPC.
+ **Evaluate file-reference installation.** ([#93](https://github.com/pawaca/dsh-edge/issues/93)) `FileReferenceService` discovers files via the filesystem. Edge has `EdgeFileSystem` on `ctx.fs`, so the service's dependency may already be satisfied. If `inject` requirements are met, installing it could enable `@file` mentions with zero adapter code — the Typert gateway would auto-route the RPC.
 
 > 
- **Evaluate session-reference installation.** `SessionReferenceResolver` reads transcripts from other sessions. This requires `ctx.sessions` (available) and potentially `ctx.sessionPersistence` for cold session reads. May need Edge-specific cold-read support similar to the projection cache's cold-snapshot path.
+ **Evaluate session-reference installation.** ([#93](https://github.com/pawaca/dsh-edge/issues/93)) `SessionReferenceResolver` reads transcripts from other sessions. This requires `ctx.sessions` (available) and potentially `ctx.sessionPersistence` for cold session reads. May need Edge-specific cold-read support similar to the projection cache's cold-snapshot path.
