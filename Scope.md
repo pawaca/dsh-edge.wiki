@@ -11,7 +11,7 @@ The scope package () is a library primitive — not a cordis Service — that pr
   - **Scoped&lt;T&gt;** — branded type marking scope-filtered event receivers created by . Enables agent-scoped event declarations while keeping the subject explicit.
   - **ScopeLayer** — one scope's complete contribution to a registry, with vacancy tracking for resource reclamation.
   - **ScopedLayers** — manages global and lazily-created scope-specific layers. Reading never creates;  materializes entries in insertion order.
-This vocabulary is consumed internally by , , , and other registries that need per-agent visibility. It works like variable scoping in a programming language: resources registered inside an agent's scope are invisible outside it, and are automatically cleaned up when the agent is disposed.
+This vocabulary is consumed internally by AgentRegistry, ToolRuntime, SystemPrompt, and other registries that need per-agent visibility. It works like variable scoping in a programming language: resources registered inside an agent's scope are invisible outside it, and are automatically cleaned up when the agent is disposed.
 
 **When does scope matter for Edge?** Currently it's transparent — Edge has one agent preset and registers all tools at the root Context. Scope becomes critical when implementing:
 

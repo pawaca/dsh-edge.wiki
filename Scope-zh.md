@@ -11,7 +11,7 @@ scope 包（）是一个库原语——不是 cordis Service——提供身份�
   - **Scoped&lt;T&gt;** — 品牌类型，标记由  创建的作用域过滤事件接收器。
   - **ScopeLayer** — 一个作用域对注册表的完整贡献，带空置追踪用于资源回收。
   - **ScopedLayers** — 管理全局和惰性创建的作用域特定层。读取不创建； 按插入顺序实体化条目。
-此词汇由 、、 等需要按 Agent 可见性的注册表内部消费。它的工作方式类似编程语言的变量作用域：在 Agent 作用域内注册的资源对外部不可见，Agent dispose 时自动清理。
+此词汇由 AgentRegistry、ToolRuntime、SystemPrompt 等需要按 Agent 可见性的注册表内部消费。它的工作方式类似编程语言的变量作用域：在 Agent 作用域内注册的资源对外部不可见，Agent dispose 时自动清理。
 
 **对 Edge 来说什么时候重要？** 目前完全透明——Edge 只有一个 Agent preset，所有工具注册在根 Context。Scope 在以下场景变得关键：
 
