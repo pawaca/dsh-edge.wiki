@@ -42,6 +42,13 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 ## Policy & Interaction
 
 - [Goal](Goal) / [目标](Goal-zh)
+- [Approval](Approval) / [审批](Approval-zh) — 🚫 Not implemented
+- [Permission Presets](Permission-Presets) / [权限预设](Permission-Presets-zh) — 🚫 Not implemented
+- [Sandbox](Sandbox) / [沙箱](Sandbox-zh) — ⚠️ Patch only
+- [Plan Mode](Plan-Mode) / [计划模式](Plan-Mode-zh) — 🚫 Not implemented
+- [User Interaction](User-Interaction) / [用户交互](User-Interaction-zh) — 🚫 Not implemented
+- [Commands](Commands) / [命令](Commands-zh) — 🚫 Not implemented
+- [Schedule](Schedule) / [定时任务](Schedule-zh) — 🚫 Not implemented
 
 ## Platform & Access
 

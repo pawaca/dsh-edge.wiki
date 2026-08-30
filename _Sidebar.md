@@ -32,6 +32,13 @@
   - [Subagent](Subagent) 🚫
 - **Policy & Interaction**
   - [Goal](Goal)
+  - [Approval](Approval) 🚫
+  - [Permission Presets](Permission-Presets) 🚫
+  - [Sandbox](Sandbox) ⚠️
+  - [Plan Mode](Plan-Mode) 🚫
+  - [User Interaction](User-Interaction) 🚫
+  - [Commands](Commands) 🚫
+  - [Schedule](Schedule) 🚫
 - **Platform & Access**
   - [HTTP Server](HTTP-Server) ⚠️
   - [Typert](Typert)
@@ -75,6 +82,13 @@
   - [子代理](Subagent-zh) 🚫
 - **策略与交互**
   - [目标](Goal-zh)
+  - [审批](Approval-zh) 🚫
+  - [权限预设](Permission-Presets-zh) 🚫
+  - [沙箱](Sandbox-zh) ⚠️
+  - [计划模式](Plan-Mode-zh) 🚫
+  - [用户交互](User-Interaction-zh) 🚫
+  - [命令](Commands-zh) 🚫
+  - [定时任务](Schedule-zh) 🚫
 - **平台与接入**
   - [HTTP 服务器](HTTP-Server-zh) ⚠️
   - [Typert](Typert-zh)
