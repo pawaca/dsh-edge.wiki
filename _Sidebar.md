@@ -55,6 +55,8 @@
   - [User Credentials](User-Credentials)
   - [Plugin Inventory](Plugin-Inventory) 🚫
   - [MCP Client](MCP-Client) 🚫
+- **Development**
+  - [Roadmap](Roadmap)
 
 ## 中文
 
@@ -113,3 +115,5 @@
   - [用户凭据](User-Credentials-zh)
   - [插件清单](Plugin-Inventory-zh) 🚫
   - [MCP 客户端](MCP-Client-zh) 🚫
+- **开发**
+  - [路线图](Roadmap-zh)

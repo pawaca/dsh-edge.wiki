@@ -69,3 +69,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [User Credentials](User-Credentials) / [用户凭据](User-Credentials-zh)
 - [Plugin Inventory](Plugin-Inventory) / [插件清单](Plugin-Inventory-zh) — 🚫 Not implemented
 - [MCP Client](MCP-Client) / [MCP 客户端](MCP-Client-zh) — 🚫 Not implemented
+
+## Development
+
+- [Roadmap](Roadmap) / [路线图](Roadmap-zh)
