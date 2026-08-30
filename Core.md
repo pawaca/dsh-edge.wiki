@@ -36,12 +36,20 @@ When a turn starts, Edge broadcasts `host/session-status { running: true }` over
 
 ### Message sending modes
 
-Edge fully supports both upstream message modes:
+Edge fully supports both upstream message modes, end to end:
 
-- **queue** — message enters the next-turn inbox via `agent.followup()`. Processed after the current turn ends. The client sees pending messages in `session/queue` WebSocket frames and can edit or remove them before processing.
-- **steer** — message enters the next-step inbox via `agent.steer()`. Processed at the next step boundary during the current turn. Used for mid-turn guidance ("stop what you're doing and focus on X").
+| Mode | When | UI trigger | Backend path |
+|---|---|---|---|
+| **queue** | Agent idle | User sends message while no turn is running | `session.prompt(mode:'queue')` → `agent.send()` → next-turn inbox → processed when turn starts |
+| **steer** | Agent running | User sends message while a turn is active | `session.prompt(mode:'steer')` → `agent.steer()` → next-step inbox → processed at next step boundary |
 
-`updateQueue()` lets the client manage pending messages: edit text, remove, or promote a queued message to steer. Edge broadcasts `session/queue` frames on every inbox change and at reconnect baseline so the client always shows the current pending state.
+The client's composer policy automatically selects the mode: `resolve(running, gesture, steeringAvailable)` — if the agent is running and steering is available, the message steers; otherwise it queues.
+
+**Queue management**: `updateQueue()` lets the client edit queued message text, remove a pending message, or promote it to steer. Edge broadcasts `session/queue` frames on every inbox change and at reconnect baseline so the client always shows the current pending state.
+
+## TODO
+
+**Investigate steer mode UI behavior.** ([#114](https://github.com/pawaca/dsh-edge/issues/114)) Backend supports both queue and steer modes. The client composer policy auto-selects based on agent running state. However, the UI does not show a visible mode switch or steer indicator when the agent is running — needs investigation to confirm whether steer is transparently active or if a UI gap exists.
 
 ## What Edge Did NOT Change
 

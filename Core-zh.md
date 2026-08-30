@@ -36,12 +36,20 @@ Turn 开始时，Edge 广播 `host/session-status { running: true }`。结束时
 
 ### 消息发送模式
 
-Edge 完整支持上游的两种消息模式：
+Edge 端到端支持上游的两种消息模式：
 
-- **queue（排队）**— 消息通过 `agent.followup()` 进入 next-turn inbox。当前 turn 结束后处理。客户端通过 `session/queue` WebSocket 帧看到待处理消息，可在处理前编辑或删除。
-- **steer（引导）**— 消息通过 `agent.steer()` 进入 next-step inbox。在当前 turn 的下一个 step 边界处理。用于中途引导（"停下手头的工作，专注做 X"）。
+| 模式 | 时机 | UI 触发 | 后端路径 |
+|---|---|---|---|
+| **queue** | Agent 空闲 | 用户在无 turn 运行时发消息 | `session.prompt(mode:'queue')` → `agent.send()` → next-turn inbox → turn 开始时处理 |
+| **steer** | Agent 运行中 | 用户在 turn 活跃时发消息 | `session.prompt(mode:'steer')` → `agent.steer()` → next-step inbox → 下一个 step 边界处理 |
 
-`updateQueue()` 让客户端管理待处理消息：编辑文本、删除、或将排队消息提升为 steer。Edge 在每次 inbox 变更和重连 baseline 时广播 `session/queue` 帧，确保客户端始终显示当前的待处理状态。
+客户端的 composer 策略自动选择模式：`resolve(running, gesture, steeringAvailable)` — 如果 agent 正在运行且 steering 可用，消息走 steer；否则走 queue。
+
+**队列管理**：`updateQueue()` 让客户端编辑排队消息文本、删除待处理消息或将其提升为 steer。Edge 在每次 inbox 变更和重连 baseline 时广播 `session/queue` 帧，确保客户端始终显示当前的待处理状态。
+
+## TODO
+
+**调查 steer 模式的 UI 行为。**（[#114](https://github.com/pawaca/dsh-edge/issues/114)）后端支持 queue 和 steer 两种模式。客户端 composer 策略根据 agent 运行状态自动选择。但 UI 在 agent 运行时没有显示可见的模式切换或 steer 指示——需要调查确认 steer 是否在透明工作，还是存在 UI 缺口。
 
 ## Edge 没有改什么
 
