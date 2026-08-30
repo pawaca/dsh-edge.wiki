@@ -4,7 +4,7 @@
 - **Architecture**
   - [Architecture Charter](Architecture-Charter)
 - **Subsystems**
-  - _Coming soon_
+  - [Goal](Goal)
 
 ## 中文
 
@@ -12,4 +12,4 @@
 - **架构**
   - [架构宪章](Architecture-Charter-zh)
 - **子系统**
-  - _即将到来_
+  - [Goal 子系统](Goal-zh)

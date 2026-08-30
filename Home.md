@@ -8,4 +8,4 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 
 ## Subsystems
 
-_Module-level documentation coming soon. Planned: Goal, Session Projection, Typert RPC, Filesystem, Storage._
+- [Goal](Goal) / [Goal 子系统](Goal-zh) — Same-session goal tracking and autonomous continuation
