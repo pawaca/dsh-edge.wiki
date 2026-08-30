@@ -12,6 +12,11 @@
   - [Session Persistence](Session-Persistence)
   - [Spill Storage](Spill-Storage)
   - [Session Telemetry](Session-Telemetry) 🚫
+- **Model & Context**
+  - [LLM Streaming](LLM-Streaming)
+  - [Token Meter](Token-Meter)
+  - [System Prompt](System-Prompt) ⚠️
+  - [Compaction](Compaction)
 - **Execution & Tools**
   - [Tools](Tools)
   - [Bash](Bash)
@@ -50,6 +55,11 @@
   - [会话持久化](Session-Persistence-zh)
   - [Spill 存储](Spill-Storage-zh)
   - [遥测](Session-Telemetry-zh) 🚫
+- **模型与上下文**
+  - [LLM 流式](LLM-Streaming-zh)
+  - [Token 计量](Token-Meter-zh)
+  - [系统提示词](System-Prompt-zh) ⚠️
+  - [压缩](Compaction-zh)
 - **执行与工具**
   - [工具](Tools-zh)
   - [Bash](Bash-zh)

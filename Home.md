@@ -17,6 +17,13 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Spill Storage](Spill-Storage) / [Spill 存储](Spill-Storage-zh)
 - [Session Telemetry](Session-Telemetry) / [遥测](Session-Telemetry-zh) — 🚫 Not implemented
 
+## Model & Context
+
+- [LLM Streaming](LLM-Streaming) / [LLM 流式](LLM-Streaming-zh)
+- [Token Meter](Token-Meter) / [Token 计量](Token-Meter-zh)
+- [System Prompt](System-Prompt) / [系统提示词](System-Prompt-zh) — ⚠️ Persona outdated
+- [Compaction](Compaction) / [压缩](Compaction-zh)
+
 ## Execution & Tools
 
 - [Tools](Tools) / [工具](Tools-zh)
