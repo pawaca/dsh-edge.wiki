@@ -37,5 +37,5 @@ All plans — Plan Mode uses only session events and system prompt sections. No 
 
 ## TODO
 
-> 
+> ([#108](https://github.com/pawaca/dsh-edge/issues/108)) 
   **Evaluate Plan Mode installation.** The plugin has no platform dependencies and minimal `inject` requirements. Main question: what guidance text should the `plan:policy` section contain for Edge's Cloudflare runtime? The `/plan` command also depends on the command execution system, which is not yet fully wired.

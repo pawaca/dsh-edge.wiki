@@ -42,5 +42,5 @@
 
 ## TODO
 
-> 
+> ([#110](https://github.com/pawaca/dsh-edge/issues/110)) 
   **评估上游 Schedule 服务安装。**检查 `inject` 要求。该服务需要定时器后端——评估 DO alarm 适配器是否能满足上游接口。通过 `agent.followup()` 投递提醒，与 GoalRoundDriver 使用相同模式。所有功能可在免费 plan 上工作。

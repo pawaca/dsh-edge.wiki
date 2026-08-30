@@ -42,5 +42,5 @@ Edge handles the `commands/list` RPC via a manual stub in `handleEdgeRemote()` (
 
 ## TODO
 
-> 
+> ([#109](https://github.com/pawaca/dsh-edge/issues/109)) 
   **Install CommandRegistry after Skills merge.** Once `feat/tool-skill` is merged (#103) and `SkillRegistry` is active, install the upstream `dsh-commands` plugin so skill-invocation slash commands appear in the composer menu. The `handleEdgeRemote` stub (#95) may then be removable if the Typert gateway or apiproxy covers `commands/list`.

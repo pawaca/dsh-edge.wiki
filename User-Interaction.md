@@ -49,5 +49,5 @@ This follows the same transport bridge pattern as projection push and event broa
 
 ## TODO
 
-> 
+> ([#107](https://github.com/pawaca/dsh-edge/issues/107)) 
   **Install `dsh-user-questions` and implement a WebSocket-based provider.** The upstream seam has no platform dependencies. The provider pattern mirrors the existing projection push bridge: broadcast to mux, wait for client response, deliver to caller. Would also unblock approval system, plan mode, and is one of four `ApiProxyService` dependencies.

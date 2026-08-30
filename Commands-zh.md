@@ -42,5 +42,5 @@ Edge 通过 `handleEdgeRemote()`（`edge-remotes.ts`）中的手写桩处理 `co
 
 ## TODO
 
-> 
+> ([#109](https://github.com/pawaca/dsh-edge/issues/109)) 
   **Skills 合入后安装 CommandRegistry。**一旦 `feat/tool-skill` 合入（#103）且 `SkillRegistry` 激活，安装上游 `dsh-commands` 插件，使技能调用斜线命令出现在 composer 菜单中。届时 `handleEdgeRemote` 桩（#95）可能可以移除。

@@ -49,5 +49,5 @@ Edge 未安装 `dsh-user-questions` 包，也未注册 `UserQuestionProvider`。
 
 ## TODO
 
-> 
+> ([#107](https://github.com/pawaca/dsh-edge/issues/107)) 
   **安装 `dsh-user-questions` 并实现基于 WebSocket 的提供者。**上游接缝无平台依赖。提供者模式与已有的投影推送桥一致：向 mux 广播，等待客户端响应，传递给调用者。也会解除审批系统、计划模式的阻塞，并是 `ApiProxyService` 四个依赖之一。

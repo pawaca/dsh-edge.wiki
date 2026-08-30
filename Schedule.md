@@ -42,5 +42,5 @@ Key constraint: DOs support only one alarm at a time. The adapter must maintain 
 
 ## TODO
 
-> 
+> ([#110](https://github.com/pawaca/dsh-edge/issues/110)) 
   **Evaluate upstream Schedule service installation.** Check `inject` requirements. The service needs a timer backend — evaluate whether a DO alarm adapter can satisfy the upstream interface. Reminder delivery via `agent.followup()` follows the same pattern as GoalRoundDriver. All functionality could work on the free plan.

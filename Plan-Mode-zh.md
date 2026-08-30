@@ -37,5 +37,5 @@ Plan Mode 依赖极少——它是一个独立的 cordis 插件，inject `['agen
 
 ## TODO
 
-> 
+> ([#108](https://github.com/pawaca/dsh-edge/issues/108)) 
   **评估 Plan Mode 安装。**该插件无平台依赖，`inject` 要求极少。主要问题：Edge 的 Cloudflare 运行时环境下 `plan:policy` 段应包含什么引导文本？`/plan` 命令还依赖命令执行系统，目前尚未完整接入。
