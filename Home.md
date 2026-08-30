@@ -11,6 +11,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Core](Core) / [核心](Core-zh)
 - [Scope](Scope) / [作用域](Scope-zh)
 - [Runtime Invariants](Runtime-Invariants) / [运行时不变量](Runtime-Invariants-zh)
+- [Agent Presets](Agent-Presets) / [Agent Preset](Agent-Presets-zh) — 🚫 Not implemented
 
 ## Session & Persistence
 
@@ -55,6 +56,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [User Interaction](User-Interaction) / [用户交互](User-Interaction-zh) — 🚫 Not implemented
 - [Commands](Commands) / [命令](Commands-zh) — 🚫 Not implemented
 - [Schedule](Schedule) / [定时任务](Schedule-zh) — 🚫 Not implemented
+- [Message Feedback](Message-Feedback) / [消息反馈](Message-Feedback-zh) — 🚫 Not implemented
 
 ## Platform & Access
 
@@ -65,3 +67,5 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Workspace](Workspace) / [工作区](Workspace-zh)
 - [User Settings](User-Settings) / [用户设置](User-Settings-zh)
 - [User Credentials](User-Credentials) / [用户凭据](User-Credentials-zh)
+- [Plugin Inventory](Plugin-Inventory) / [插件清单](Plugin-Inventory-zh) — 🚫 Not implemented
+- [MCP Client](MCP-Client) / [MCP 客户端](MCP-Client-zh) — 🚫 Not implemented

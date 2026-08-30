@@ -7,6 +7,7 @@
   - [Core](Core)
   - [Scope](Scope)
   - [Runtime Invariants](Runtime-Invariants)
+  - [Agent Presets](Agent-Presets) 🚫
 - **Session & Persistence**
   - [Session](Session)
   - [Session Query](Session-Query) ⚠️
@@ -43,6 +44,7 @@
   - [User Interaction](User-Interaction) 🚫
   - [Commands](Commands) 🚫
   - [Schedule](Schedule) 🚫
+  - [Message Feedback](Message-Feedback) 🚫
 - **Platform & Access**
   - [HTTP Server](HTTP-Server) ⚠️
   - [Typert](Typert)
@@ -51,6 +53,8 @@
   - [Workspace](Workspace)
   - [User Settings](User-Settings)
   - [User Credentials](User-Credentials)
+  - [Plugin Inventory](Plugin-Inventory) 🚫
+  - [MCP Client](MCP-Client) 🚫
 
 ## 中文
 
@@ -61,6 +65,7 @@
   - [核心](Core-zh)
   - [作用域](Scope-zh)
   - [运行时不变量](Runtime-Invariants-zh)
+  - [Agent Preset](Agent-Presets-zh) 🚫
 - **会话与持久化**
   - [会话](Session-zh)
   - [会话查询](Session-Query-zh) ⚠️
@@ -97,6 +102,7 @@
   - [用户交互](User-Interaction-zh) 🚫
   - [命令](Commands-zh) 🚫
   - [定时任务](Schedule-zh) 🚫
+  - [消息反馈](Message-Feedback-zh) 🚫
 - **平台与接入**
   - [HTTP 服务器](HTTP-Server-zh) ⚠️
   - [Typert](Typert-zh)
@@ -105,3 +111,5 @@
   - [工作区](Workspace-zh)
   - [用户设置](User-Settings-zh)
   - [用户凭据](User-Credentials-zh)
+  - [插件清单](Plugin-Inventory-zh) 🚫
+  - [MCP 客户端](MCP-Client-zh) 🚫
