@@ -57,6 +57,7 @@
   - [MCP Client](MCP-Client) 🚫
 - **Development**
   - [Roadmap](Roadmap)
+  - [Edge Contracts & Skills](Edge-Contracts-and-Skills)
 
 ## 中文
 
@@ -117,3 +118,4 @@
   - [MCP 客户端](MCP-Client-zh) 🚫
 - **开发**
   - [路线图](Roadmap-zh)
+  - [Edge 契约与技能](Edge-Contracts-and-Skills-zh)

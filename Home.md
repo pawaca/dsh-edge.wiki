@@ -73,3 +73,4 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 ## Development
 
 - [Roadmap](Roadmap) / [路线图](Roadmap-zh)
+- [Edge Contracts & Skills](Edge-Contracts-and-Skills) / [Edge 契约与技能](Edge-Contracts-and-Skills-zh)
