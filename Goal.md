@@ -17,52 +17,53 @@ All goal state is event-sourced: the `goal/change` events in the session log are
 
 ## What Edge Changed
 
-### Direct Reuse — Server-side plugins
+### Direct Reuse — All goal plugins
 
-All three server-side plugins are installed as-is with zero modification:
+All four goal plugins and the `SessionProjectionCache` are installed as-is. Model tools, system prompt injection, continuation logic, state management, GoalBar UI, and projection caching are entirely upstream code.
 
-- `ctx.plugin(GoalService)`
-- `ctx.plugin(ToolGoal)`
-- `ctx.plugin(GoalRoundDriver)`
+### Transport Bridge — Goal projection push
 
-The model tools, system prompt injection, continuation logic, and state management are entirely upstream code.
+GoalService registers a `'goal'` projection in `SessionProjectionRegistry`. Edge captures changes via the generic `onChanged` bridge — which covers goal, title, and all future projection keys — and delivers them as WebSocket frames after flush.
 
-### Direct Reuse — Client-side plugin
+### Transport Bridge — GoalBar RPC routing
 
-`dsh-client-ui-goal` is included in the assembled 33-plugin client bundle. GoalBar rendering, edit/pause/clear controls, and goal change conversation nodes are upstream UI.
-
-### Transport Bridge — Projection push
-
-GoalService registers a `'goal'` projection definition in `SessionProjectionRegistry`. Upstream clients read this directly from memory. Edge captures projection changes via `onChanged` and delivers them to the browser as `session/projection` WebSocket frames. This is part of the generic projection bridge — not goal-specific code.
-
-### Transport Bridge — Typert RPC routing
-
-GoalBar's edit/pause/clear buttons call `ctx.remote.goals.edit()` etc., which send Typert RPC requests. Edge routes these through `TypertGatewayService`, which discovers GoalService's `@Remote`-decorated methods via SRC reflection. This is part of the generic Typert gateway — not goal-specific code.
-
-### Transport Bridge — Cold-session projection cache
-
-After a Durable Object restart, no live agent exists, so the projection registry has no state. Edge writes projection snapshots to DO KV storage on `turn/end` and `goal/change` events. Cold session history reads from this cache so the GoalBar appears without agent reactivation.
+GoalBar's edit/pause/clear buttons send Typert RPC requests. Edge routes these through the generic `TypertGatewayService` which discovers GoalService's `@Remote` methods automatically.
 
 ## What Edge Did NOT Change
 
-- Goal lifecycle (phases, transitions, revision tracking)
-- Tool definitions and their parameter schemas
-- System prompt goal policy
-- GoalRoundDriver continuation logic
-- GoalBar UI component behavior
-- `goal/change` event format and semantics
-- Authority checks (direct-human requirement for create, goal-round authority for complete/blocked)
+- Goal lifecycle, tool definitions, system prompt policy, continuation logic
+- GoalBar UI behavior, `goal/change` event format, authority checks
+- Projection cache write timing, cleanup, and cold-snapshot restoration
+
+## Performance Characteristics
+
+### Goal projection push overhead
+
+When the model calls `create_goal` or `update_goal`, GoalService appends a `goal/change` event. The projection registry's `drive()` computes the new goal value synchronously, and the `onChanged` callback buffers it. The buffered entry is drained and broadcast as a WebSocket frame after flush.
+
+For non-goal events (the vast majority — assistant/chunk, tool/call, tool/result), the goal projection's `apply()` returns the same state reference (identity check), so `onChanged` does not fire. **Net cost on non-goal events: zero.**
+
+### GoalBar RPC latency
+
+When the user clicks edit/pause/clear on the GoalBar, the request travels: browser → HTTP POST → `handleTypertRpc` → `TypertGatewayService.invoke()` → SRC reflection → `GoalService.edit()` → response. SRC reflection scans cordis services once per endpoint and caches the result. The actual GoalService method is a synchronous state mutation + session event append. Typical round-trip: single-digit milliseconds within the DO.
+
+### Cold-session goal restoration
+
+| Path | Trigger | Cost |
+|---|---|---|
+| Live agent snapshot | Session has active agent | O(1) — memory read |
+| Cached snapshot | Cold session, cache exists | O(1) — synchronous domain read |
+| Cold snapshot | Cold session, no cache | O(tail events) — persistence tail-read + refold |
+
+The upstream `SessionProjectionCache` handles write timing (throttled write-behind) and cleanup (`session/disposed`). Cache entries are stored via `storageDomain` and participate in the upstream domain lifecycle.
 
 ## Architecture Summary
 
 | Component | Category | Edge Code |
 |---|---|---|
-| GoalService | Direct Reuse | One `ctx.plugin()` call |
-| ToolGoal | Direct Reuse | One `ctx.plugin()` call |
-| GoalRoundDriver | Direct Reuse | One `ctx.plugin()` call |
-| Goal UI | Direct Reuse | Included in client assembly |
-| Projection push | Transport Bridge | Generic — covers all projections |
-| RPC routing | Transport Bridge | Generic — covers all Typert remotes |
-| Cold-session cache | Transport Bridge | DO KV write/read (~15 lines) |
+| GoalService + ToolGoal + Driver + UI | Direct Reuse | Four `ctx.plugin()` calls |
+| SessionProjectionCache | Direct Reuse | One `ctx.plugin()` call |
+| Goal projection push | Transport Bridge | Generic projection bridge |
+| GoalBar RPC routing | Transport Bridge | Generic Typert gateway |
 
-**Key observation**: Goal required zero business-logic code in Edge. Every Edge-owned line is transport or storage — projection delivery, RPC routing, and KV caching. All three bridges are generic infrastructure that also serves non-goal projections and non-goal Typert remotes.
+**Key observation**: Goal required zero business-logic code in Edge. Every Edge-owned line is generic transport infrastructure — projection delivery and RPC routing — that equally serves all other subsystems. The projection cache, lifecycle cleanup, and cold-session restoration are fully upstream.
