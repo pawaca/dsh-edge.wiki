@@ -14,6 +14,14 @@
   - [Session Telemetry](Session-Telemetry) 🚫
 - **Policy & Interaction**
   - [Goal](Goal)
+- **Platform & Access**
+  - [HTTP Server](HTTP-Server) ⚠️
+  - [Typert](Typert)
+  - [Client Modules](Client-Modules)
+  - [Storage](Storage)
+  - [Workspace](Workspace)
+  - [User Settings](User-Settings)
+  - [User Credentials](User-Credentials)
 
 ## 中文
 
@@ -31,3 +39,11 @@
   - [遥测](Session-Telemetry-zh) 🚫
 - **策略与交互**
   - [目标](Goal-zh)
+- **平台与接入**
+  - [HTTP 服务器](HTTP-Server-zh) ⚠️
+  - [Typert](Typert-zh)
+  - [客户端模块](Client-Modules-zh)
+  - [存储](Storage-zh)
+  - [工作区](Workspace-zh)
+  - [用户设置](User-Settings-zh)
+  - [用户凭据](User-Credentials-zh)

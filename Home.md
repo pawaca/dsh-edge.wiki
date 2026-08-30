@@ -20,3 +20,13 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 ## Policy & Interaction
 
 - [Goal](Goal) / [目标](Goal-zh)
+
+## Platform & Access
+
+- [HTTP Server](HTTP-Server) / [HTTP 服务器](HTTP-Server-zh) — ⚠️ createEdgeApi reimplementation
+- [Typert](Typert) / [Typert](Typert-zh)
+- [Client Modules](Client-Modules) / [客户端模块](Client-Modules-zh)
+- [Storage](Storage) / [存储](Storage-zh)
+- [Workspace](Workspace) / [工作区](Workspace-zh)
+- [User Settings](User-Settings) / [用户设置](User-Settings-zh)
+- [User Credentials](User-Credentials) / [用户凭据](User-Credentials-zh)
