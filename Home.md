@@ -6,6 +6,12 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 
 - [Architecture Charter](Architecture-Charter) / [架构宪章](Architecture-Charter-zh)
 
+## Core & Scope
+
+- [Core](Core) / [核心](Core-zh)
+- [Scope](Scope) / [作用域](Scope-zh)
+- [Runtime Invariants](Runtime-Invariants) / [运行时不变量](Runtime-Invariants-zh)
+
 ## Session & Persistence
 
 - [Session](Session) / [会话](Session-zh)

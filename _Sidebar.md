@@ -3,6 +3,10 @@
 - [Home](Home)
 - **Architecture**
   - [Architecture Charter](Architecture-Charter)
+- **Core & Scope**
+  - [Core](Core)
+  - [Scope](Scope)
+  - [Runtime Invariants](Runtime-Invariants)
 - **Session & Persistence**
   - [Session](Session)
   - [Session Query](Session-Query) ⚠️
@@ -53,6 +57,10 @@
 - [首页](Home)
 - **架构**
   - [架构宪章](Architecture-Charter-zh)
+- **核心与作用域**
+  - [核心](Core-zh)
+  - [作用域](Scope-zh)
+  - [运行时不变量](Runtime-Invariants-zh)
 - **会话与持久化**
   - [会话](Session-zh)
   - [会话查询](Session-Query-zh) ⚠️
