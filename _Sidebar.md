@@ -5,17 +5,17 @@
   - [Architecture Charter](Architecture-Charter)
 - **Session & Persistence**
   - [Session](Session)
-  - [Session Query](Session-Query) — Partial
-  - [Session Reference](Session-Reference) — Not implemented
+  - [Session Query](Session-Query) ⚠️
+  - [Session Reference](Session-Reference) 🚫
   - [Session Title](Session-Title)
   - [Session Projection](Session-Projection)
   - [Session Persistence](Session-Persistence)
   - [Spill Storage](Spill-Storage)
-  - [Session Telemetry](Session-Telemetry) — Not implemented
+  - [Session Telemetry](Session-Telemetry) 🚫
 - **Policy & Interaction**
   - [Goal](Goal)
 - **Platform & Access**
-  - [HTTP Server](HTTP-Server) — Partial
+  - [HTTP Server](HTTP-Server) ⚠️
   - [Typert](Typert)
   - [Client Modules](Client-Modules)
   - [Storage](Storage)
@@ -30,17 +30,17 @@
   - [架构宪章](Architecture-Charter-zh)
 - **会话与持久化**
   - [会话](Session-zh)
-  - [会话查询](Session-Query-zh) — 部分实现
-  - [会话引用](Session-Reference-zh) — 未实现
+  - [会话查询](Session-Query-zh) ⚠️
+  - [会话引用](Session-Reference-zh) 🚫
   - [会话标题](Session-Title-zh)
   - [会话投影](Session-Projection-zh)
   - [会话持久化](Session-Persistence-zh)
   - [Spill 存储](Spill-Storage-zh)
-  - [遥测](Session-Telemetry-zh) — 未实现
+  - [遥测](Session-Telemetry-zh) 🚫
 - **策略与交互**
   - [目标](Goal-zh)
 - **平台与接入**
-  - [HTTP 服务器](HTTP-Server-zh) — 部分实现
+  - [HTTP 服务器](HTTP-Server-zh) ⚠️
   - [Typert](Typert-zh)
   - [客户端模块](Client-Modules-zh)
   - [存储](Storage-zh)
