@@ -12,6 +12,19 @@
   - [Session Persistence](Session-Persistence)
   - [Spill Storage](Spill-Storage)
   - [Session Telemetry](Session-Telemetry) 🚫
+- **Execution & Tools**
+  - [Tools](Tools)
+  - [Bash](Bash)
+  - [Subprocess](Subprocess) 🚫
+  - [PTY Session](PTY-Session) 🚫
+  - [Background Jobs](Background-Jobs) 🚫
+  - [Filesystem](Filesystem)
+  - [LSP Navigation](LSP-Navigation) 🚫
+  - [Code Runtime](Code-Runtime) 🚫
+  - [Web Access](Web-Access) ⚠️
+  - [Skills](Skills) ⚠️
+  - [Workflow](Workflow) 🚫
+  - [Subagent](Subagent) 🚫
 - **Policy & Interaction**
   - [Goal](Goal)
 - **Platform & Access**
@@ -37,6 +50,19 @@
   - [会话持久化](Session-Persistence-zh)
   - [Spill 存储](Spill-Storage-zh)
   - [遥测](Session-Telemetry-zh) 🚫
+- **执行与工具**
+  - [工具](Tools-zh)
+  - [Bash](Bash-zh)
+  - [子进程](Subprocess-zh) 🚫
+  - [PTY 会话](PTY-Session-zh) 🚫
+  - [后台任务](Background-Jobs-zh) 🚫
+  - [文件系统](Filesystem-zh)
+  - [LSP 导航](LSP-Navigation-zh) 🚫
+  - [代码运行时](Code-Runtime-zh) 🚫
+  - [Web 访问](Web-Access-zh) ⚠️
+  - [技能](Skills-zh) ⚠️
+  - [工作流](Workflow-zh) 🚫
+  - [子代理](Subagent-zh) 🚫
 - **策略与交互**
   - [目标](Goal-zh)
 - **平台与接入**

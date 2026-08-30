@@ -17,6 +17,21 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Spill Storage](Spill-Storage) / [Spill 存储](Spill-Storage-zh)
 - [Session Telemetry](Session-Telemetry) / [遥测](Session-Telemetry-zh) — 🚫 Not implemented
 
+## Execution & Tools
+
+- [Tools](Tools) / [工具](Tools-zh)
+- [Bash](Bash) / [Bash](Bash-zh)
+- [Subprocess](Subprocess) / [子进程](Subprocess-zh) — 🚫 Not implemented
+- [PTY Session](PTY-Session) / [PTY 会话](PTY-Session-zh) — 🚫 Not implemented
+- [Background Jobs](Background-Jobs) / [后台任务](Background-Jobs-zh) — 🚫 Not implemented
+- [Filesystem](Filesystem) / [文件系统](Filesystem-zh)
+- [LSP Navigation](LSP-Navigation) / [LSP 导航](LSP-Navigation-zh) — 🚫 Not implemented
+- [Code Runtime](Code-Runtime) / [代码运行时](Code-Runtime-zh) — 🚫 Not implemented
+- [Web Access](Web-Access) / [Web 访问](Web-Access-zh) — ⚠️ Partial
+- [Skills](Skills) / [技能](Skills-zh) — ⚠️ Partial
+- [Workflow](Workflow) / [工作流](Workflow-zh) — 🚫 Not implemented
+- [Subagent](Subagent) / [子代理](Subagent-zh) — 🚫 Not implemented
+
 ## Policy & Interaction
 
 - [Goal](Goal) / [目标](Goal-zh)
