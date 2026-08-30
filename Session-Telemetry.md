@@ -19,4 +19,4 @@ This is intentional: Edge is a self-hosted, single-user deployment. Telemetry ex
 ## TODO
 
 > 
- **Evaluate telemetry** ([#94](https://github.com/pawaca/dsh-edge/issues/94)) ** for self-hosted usage analytics.** If users want to track their own usage (token consumption, session counts, tool call frequency), the upstream telemetry seam could be adapted with a DO-local sink instead of OpenTelemetry export. This would keep data within the Durable Object rather than requiring external infrastructure.
+ **Evaluate telemetry for self-hosted usage analytics.** ([#94](https://github.com/pawaca/dsh-edge/issues/94)) If users want to track their own usage (token consumption, session counts, tool call frequency), the upstream telemetry seam could be adapted with a DO-local sink instead of OpenTelemetry export. This would keep data within the Durable Object rather than requiring external infrastructure.

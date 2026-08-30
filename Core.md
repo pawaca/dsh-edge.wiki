@@ -19,9 +19,9 @@ Both plugins are installed as-is with zero modification. Agent creation, session
 ### **Transport Bridge** Turn lifecycle management
 Upstream's agent loop runs in the same process as the caller — a turn starts when the caller sends a message and ends when the agent goes idle. Edge adds a transport layer around this because the caller (browser) is remote:
 
-- ** map** — tracks which sessions have running turns in the DO. Prevents concurrent turns on the same session across interleaved HTTP requests.
-  - **** — atomically claims the session slot and opens/resumes an agent before accepting the prompt. Ensures no two requests own the same session simultaneously.
-  - **** — wraps the upstream turn in a flush-then-publish pipeline: listens to , flushes to DO SQL, then publishes the event over WebSocket. Binds the shell backend for the turn duration.
+- **activeTurns map** — tracks which sessions have running turns in the DO. Prevents concurrent turns on the same session across interleaved HTTP requests.
+  - **claimAndOpenAgent()** — atomically claims the session slot and opens/resumes an agent before accepting the prompt. Ensures no two requests own the same session simultaneously.
+  - **runAgentTurn()** — wraps the upstream turn in a flush-then-publish pipeline: listens to session/event, flushes to DO SQL, then publishes the event over WebSocket. Binds the shell backend for the turn duration.
   - **Admission control** —  gates prompt admission behind a persistence flush, ensuring the user message is durable before the model sees it.
 The upstream agent loop itself runs unchanged inside this wrapper — it doesn't know it's being observed and published over a network.
 

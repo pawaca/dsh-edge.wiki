@@ -19,9 +19,9 @@
 ### **传输桥** Turn 生命周期管理
 上游的 agent loop 和调用者在同一个进程——turn 在调用者发消息时开始，Agent 空闲时结束。Edge 在此基础上加了传输层，因为调用者（浏览器）是远程的：
 
-- ** map** — 追踪 DO 内哪些 session 有正在运行的 turn。防止交叉 HTTP 请求对同一 session 发起并发 turn。
-  - **** — 原子地占位 session 并在接受 prompt 前打开/恢复 Agent。确保没有两个请求同时拥有同一个 session。
-  - **** — 用 flush-then-publish 管线包装上游 turn：监听 ，flush 到 DO SQL，然后通过 WebSocket 发布事件。在 turn 期间绑定 shell 后端。
+- **activeTurns map** — 追踪 DO 内哪些 session 有正在运行的 turn。防止交叉 HTTP 请求对同一 session 发起并发 turn。
+  - **claimAndOpenAgent()** — 原子地占位 session 并在接受 prompt 前打开/恢复 Agent。确保没有两个请求同时拥有同一个 session。
+  - **runAgentTurn()** — 用 flush-then-publish 管线包装上游 turn：监听 session/event，flush 到 DO SQL，然后通过 WebSocket 发布事件。在 turn 期间绑定 shell 后端。
   - **准入控制** —  在 persistence flush 之后才准入 prompt，确保用户消息在模型看到之前已持久化。
 上游的 agent loop 在这个包装器内部原样运行——它不知道自己被观察并通过网络发布。
 
