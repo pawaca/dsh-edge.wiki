@@ -19,4 +19,4 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 
 ## Policy & Interaction
 
-- [Goal](Goal) / [Goal](Goal-zh)
+- [Goal](Goal) / [目标](Goal-zh)

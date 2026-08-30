@@ -30,4 +30,4 @@
   - [Spill 存储](Spill-Storage-zh)
   - [遥测](Session-Telemetry-zh) 🚫
 - **策略与交互**
-  - [Goal](Goal-zh)
+  - [目标](Goal-zh)
