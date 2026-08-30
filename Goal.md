@@ -1,8 +1,8 @@
-# Goal Subsystem
+# Goal
 
 Edge adaptation of the upstream same-session goal tracking system.
 
-> Upstream reference: [Goal subsystem documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/goal)
+> Upstream reference: [Goal](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/goal)
 
 ## What Upstream Provides
 

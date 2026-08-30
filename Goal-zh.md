@@ -1,8 +1,8 @@
-# Goal 子系统
+# Goal
 
 上游同会话目标追踪系统在 Edge 中的适配。
 
-> 上游参考：[Goal 子系统文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/goal)
+> 上游参考：[Goal](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/goal)
 
 ## 上游提供了什么
 
