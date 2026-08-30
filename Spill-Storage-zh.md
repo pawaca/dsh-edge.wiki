@@ -37,13 +37,10 @@ Spill 存储是一项可选能力接缝，用于持久化大型工具输出并�
 
 ## 架构总结
 
- | 组件 | 分类 | Edge 代码 |
-
+| 组件 | 分类 | Edge 代码 |
 |---|---|---|
- 
- | EdgeVfsSpillStore | **替换** | 约 30 行（继承 SpillStore，写入 VFS） |
-
- | SpillPolicy | **复用** | 一行 `ctx.plugin()` 调用 |
+| EdgeVfsSpillStore | **替换** | 约 30 行（继承 SpillStore，写入 VFS） |
+| SpillPolicy | **复用** | 一行 `ctx.plugin()` 调用 |
 
  
 

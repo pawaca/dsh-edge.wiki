@@ -39,15 +39,11 @@ Sessions with more than 512 events are skipped entirely (marked as `hasMore`). O
 
 ## Architecture Summary
 
- | Component | Category | Edge Code |
-
+| Component | Category | Edge Code |
 |---|---|---|
- 
- | Text extraction | **Reuse** | `buildSessionEventSearchDocuments()` from upstream |
-
- | Search engine | **Replace** | Linear scan in `searchApiSessions()` |
-
- | FTS index | Not installed | — |
+| Text extraction | **Reuse** | `buildSessionEventSearchDocuments()` from upstream |
+| Search engine | **Replace** | Linear scan in `searchApiSessions()` |
+| FTS index | Not installed | — |
 
  
 

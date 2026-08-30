@@ -42,15 +42,11 @@
 
 ## 架构总结
 
- | 组件 | 分类 | Edge 代码 |
-
+| 组件 | 分类 | Edge 代码 |
 |---|---|---|
- 
- | SessionTitleService | **复用** | 一行 `ctx.plugin()` 调用（含配置） |
-
- | FirstPromptTitle | **复用** | 一行 `ctx.plugin()` 调用（含配置） |
-
- | 标题投影推送 | **桥接** | 通用投影桥 |
+| SessionTitleService | **复用** | 一行 `ctx.plugin()` 调用（含配置） |
+| FirstPromptTitle | **复用** | 一行 `ctx.plugin()` 调用（含配置） |
+| 标题投影推送 | **桥接** | 通用投影桥 |
 
  
 

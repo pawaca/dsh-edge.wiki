@@ -11,19 +11,13 @@
 ### **替换件** JSONL → DO SQL
 `DurableObjectSessionPersistence` 使用五张 Durable Object SQL 表实现上游 `SessionPersistence` 接口：
 
- | 表 | 用途 |
-
-|---|---|---|
- 
- | `dsh_session_persistence_state` | Schema 版本追踪 |
-
- | `dsh_sessions` | Session 头信息 |
-
- | `dsh_session_events` | 事件日志 |
-
- | `dsh_edge_blank_sessions` | 等待首次 prompt 的空白 session |
-
- | `dsh_session_summaries` | 物化的会话列表元数据 |
+| 表 | 用途 |
+|---|---|
+| `dsh_session_persistence_state` | Schema 版本追踪 |
+| `dsh_sessions` | Session 头信息 |
+| `dsh_session_events` | 事件日志 |
+| `dsh_edge_blank_sessions` | 等待首次 prompt 的空白 session |
+| `dsh_session_summaries` | 物化的会话列表元数据 |
 
  
 
@@ -57,15 +51,11 @@
 
 ## 架构总结
 
- | 组件 | 分类 | 上游对应 |
-
+| 组件 | 分类 | 上游对应 |
 |---|---|---|
- 
- | DurableObjectSessionPersistence | **替换** | JSONL 文件后端 |
-
- | Chunk packing | **替换** | 不需要（文件 I/O 无行数限制） |
-
- | 物化摘要 | **替换** | 内存扫描（上游不需要） |
+| DurableObjectSessionPersistence | **替换** | JSONL 文件后端 |
+| Chunk packing | **替换** | 不需要（文件 I/O 无行数限制） |
+| 物化摘要 | **替换** | 内存扫描（上游不需要） |
 
  
 

@@ -42,15 +42,11 @@ Title is part of the projection cache managed by upstream `SessionProjectionCach
 
 ## Architecture Summary
 
- | Component | Category | Edge Code |
-
+| Component | Category | Edge Code |
 |---|---|---|
- 
- | SessionTitleService | **Reuse** | One `ctx.plugin()` call with config |
-
- | FirstPromptTitle | **Reuse** | One `ctx.plugin()` call with config |
-
- | Title projection push | **Bridge** | Generic projection bridge |
+| SessionTitleService | **Reuse** | One `ctx.plugin()` call with config |
+| FirstPromptTitle | **Reuse** | One `ctx.plugin()` call with config |
+| Title projection push | **Bridge** | Generic projection bridge |
 
  
 

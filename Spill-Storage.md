@@ -37,13 +37,10 @@ Spill triggers when tool output exceeds 32 KB. Typical spilled outputs are bash 
 
 ## Architecture Summary
 
- | Component | Category | Edge Code |
-
+| Component | Category | Edge Code |
 |---|---|---|
- 
- | EdgeVfsSpillStore | **Replace** | ~30 lines (extends SpillStore, writes to VFS) |
-
- | SpillPolicy | **Reuse** | One `ctx.plugin()` call |
+| EdgeVfsSpillStore | **Replace** | ~30 lines (extends SpillStore, writes to VFS) |
+| SpillPolicy | **Reuse** | One `ctx.plugin()` call |
 
  
 

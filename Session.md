@@ -44,15 +44,11 @@ Each appended event synchronously notifies all `session/event` listeners: `Sessi
 
 ## Architecture Summary
 
- | Component | Category | Edge Code |
-
+| Component | Category | Edge Code |
 |---|---|---|
- 
- | SessionStore | **Reuse** | One `ctx.plugin()` call |
-
- | Persistence backend | **Replace** | DurableObjectSessionPersistence |
-
- | Event delivery | **Bridge** | publishSessionEvent → WebSocket |
+| SessionStore | **Reuse** | One `ctx.plugin()` call |
+| Persistence backend | **Replace** | DurableObjectSessionPersistence |
+| Event delivery | **Bridge** | publishSessionEvent → WebSocket |
 
  
 

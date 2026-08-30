@@ -39,15 +39,11 @@ Edge **没有**安装上游的 `SessionQueryEngine` 或 SQLite FTS 提供者。`
 
 ## 架构总结
 
- | 组件 | 分类 | Edge 代码 |
-
+| 组件 | 分类 | Edge 代码 |
 |---|---|---|
- 
- | 文本提取 | **复用** | 上游 `buildSessionEventSearchDocuments()` |
-
- | 搜索引擎 | **替换** | `searchApiSessions()` 线性扫描 |
-
- | FTS 索引 | 未安装 | — |
+| 文本提取 | **复用** | 上游 `buildSessionEventSearchDocuments()` |
+| 搜索引擎 | **替换** | `searchApiSessions()` 线性扫描 |
+| FTS 索引 | 未安装 | — |
 
  
 

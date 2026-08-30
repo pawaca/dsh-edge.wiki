@@ -41,31 +41,22 @@ Projection frames are captured synchronously at event time (correct value + corr
 
 ### Cold-session reads
 
- | Path | Cost | Used By |
-
+| Path | Cost | Used By |
 |---|---|---|
- 
- | `projectionSnapshot()` | O(1) — memory read | Live sessions |
-
- | `projectionCachedSnapshot()` | O(1) — synchronous domain read | Cold session list + history |
-
- | `coldSnapshot()` | O(tail events) — tail-read + refold | History when cache misses |
+| `projectionSnapshot()` | O(1) — memory read | Live sessions |
+| `projectionCachedSnapshot()` | O(1) — synchronous domain read | Cold session list + history |
+| `coldSnapshot()` | O(tail events) — tail-read + refold | History when cache misses |
 
  
 
 ## Architecture Summary
 
- | Component | Category | Edge Code |
-
+| Component | Category | Edge Code |
 |---|---|---|
- 
- | SessionProjectionRegistry | **Reuse** | One `ctx.plugin()` call |
-
- | SessionProjectionCache | **Reuse** | One `ctx.plugin()` call |
-
- | WebSocket projection push | **Bridge** | `onChanged` → buffer → seq-matched drain |
-
- | Initial baseline merge | **Bridge** | `summaryProjections()` merges cache values |
+| SessionProjectionRegistry | **Reuse** | One `ctx.plugin()` call |
+| SessionProjectionCache | **Reuse** | One `ctx.plugin()` call |
+| WebSocket projection push | **Bridge** | `onChanged` → buffer → seq-matched drain |
+| Initial baseline merge | **Bridge** | `summaryProjections()` merges cache values |
 
  
 

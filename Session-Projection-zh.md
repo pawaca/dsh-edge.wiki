@@ -41,31 +41,22 @@
 
 ### 冷 session 读取
 
- | 路径 | 代价 | 使用者 |
-
+| 路径 | 代价 | 使用者 |
 |---|---|---|
- 
- | `projectionSnapshot()` | O(1) — 内存读取 | 热 session |
-
- | `projectionCachedSnapshot()` | O(1) — 同步领域读取 | 冷 session 列表 + 历史 |
-
- | `coldSnapshot()` | O(尾部事件数) — 尾读 + 重放 | 缓存未命中时的历史 |
+| `projectionSnapshot()` | O(1) — 内存读取 | 热 session |
+| `projectionCachedSnapshot()` | O(1) — 同步领域读取 | 冷 session 列表 + 历史 |
+| `coldSnapshot()` | O(尾部事件数) — 尾读 + 重放 | 缓存未命中时的历史 |
 
  
 
 ## 架构总结
 
- | 组件 | 分类 | Edge 代码 |
-
+| 组件 | 分类 | Edge 代码 |
 |---|---|---|
- 
- | SessionProjectionRegistry | **复用** | 一行 `ctx.plugin()` 调用 |
-
- | SessionProjectionCache | **复用** | 一行 `ctx.plugin()` 调用 |
-
- | WebSocket 投影推送 | **桥接** | `onChanged` → 缓冲 → seq 匹配 drain |
-
- | 初始 baseline 合并 | **桥接** | `summaryProjections()` 合并缓存值 |
+| SessionProjectionRegistry | **复用** | 一行 `ctx.plugin()` 调用 |
+| SessionProjectionCache | **复用** | 一行 `ctx.plugin()` 调用 |
+| WebSocket 投影推送 | **桥接** | `onChanged` → 缓冲 → seq 匹配 drain |
+| 初始 baseline 合并 | **桥接** | `summaryProjections()` 合并缓存值 |
 
  
 

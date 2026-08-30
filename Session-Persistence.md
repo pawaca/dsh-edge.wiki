@@ -11,19 +11,13 @@ Upstream persists session events as append-only JSONL files — one file per ses
 ### **Replacement** JSONL → DO SQL
 `DurableObjectSessionPersistence` implements the upstream `SessionPersistence` interface using five Durable Object SQL tables:
 
- | Table | Purpose |
-
-|---|---|---|
- 
- | `dsh_session_persistence_state` | Schema version tracking |
-
- | `dsh_sessions` | Session headers (id, cwd, version, parent, origin, incarnation) |
-
- | `dsh_session_events` | Event log (session_id, seq, type, time, data as JSON text) |
-
- | `dsh_edge_blank_sessions` | Pre-published blank sessions awaiting first prompt |
-
- | `dsh_session_summaries` | Materialized session-list metadata |
+| Table | Purpose |
+|---|---|
+| `dsh_session_persistence_state` | Schema version tracking |
+| `dsh_sessions` | Session headers (id, cwd, version, parent, origin, incarnation) |
+| `dsh_session_events` | Event log (session_id, seq, type, time, data as JSON text) |
+| `dsh_edge_blank_sessions` | Pre-published blank sessions awaiting first prompt |
+| `dsh_session_summaries` | Materialized session-list metadata |
 
  
 
@@ -57,15 +51,11 @@ History reads use `SELECT ... FROM dsh_session_events WHERE session_id = ? AND s
 
 ## Architecture Summary
 
- | Component | Category | Upstream Equivalent |
-
+| Component | Category | Upstream Equivalent |
 |---|---|---|
- 
- | DurableObjectSessionPersistence | **Replace** | JSONL file backend |
-
- | Chunk packing | **Replace** | Not needed (file I/O has no row limit) |
-
- | Materialized summaries | **Replace** | In-memory scan (not needed upstream) |
+| DurableObjectSessionPersistence | **Replace** | JSONL file backend |
+| Chunk packing | **Replace** | Not needed (file I/O has no row limit) |
+| Materialized summaries | **Replace** | In-memory scan (not needed upstream) |
 
  
 

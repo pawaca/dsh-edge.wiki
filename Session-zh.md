@@ -44,15 +44,11 @@ Session 是一个**追加式的类型化事件日志**——所有 Agent 交互�
 
 ## 架构总结
 
- | 组件 | 分类 | Edge 代码 |
-
+| 组件 | 分类 | Edge 代码 |
 |---|---|---|
- 
- | SessionStore | **复用** | 一行 `ctx.plugin()` 调用 |
-
- | 持久化后端 | **替换** | DurableObjectSessionPersistence |
-
- | 事件推送 | **桥接** | publishSessionEvent → WebSocket |
+| SessionStore | **复用** | 一行 `ctx.plugin()` 调用 |
+| 持久化后端 | **替换** | DurableObjectSessionPersistence |
+| 事件推送 | **桥接** | publishSessionEvent → WebSocket |
 
  
 
