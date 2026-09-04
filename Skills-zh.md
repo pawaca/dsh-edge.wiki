@@ -8,30 +8,29 @@
 技能是模型和用户都可以调用的可复用指令集。子系统分三层：
 
   - **SkillRegistry**（`ctx.skills`）— 分层提供者注册表。合并来自多个来源的目录（项目文件、用户目录、内置）。按优先级和注册顺序解决重复。
-  - **ToolSkill** — 注册模型面向的 `skill` 工具。模型调用时加载技能内容注入为 `&lt;skill_content&gt;` 上下文。执行调用策略（仅模型、仅用户、两者、隐藏）。
+  - **ToolSkill** — 注册模型面向的 `skill` 工具。模型调用时加载技能内容注入为 `<skill_content>` 上下文。执行调用策略（仅模型、仅用户、两者、隐藏）。
   - **Skill Providers** — 可插拔的后端，发现和提供技能。上游有文件系统提供者，监听 `.dsh/skills/` 和 `.agents/skills/` 目录。
 
-## 当前 Edge 状态：main 上未实现
+## 当前 Edge 状态：已实现
 
-当前 main 分支没有安装 `SkillRegistry`、`ToolSkill` 或任何技能提供者。模型没有 `skill` 工具，`/skill` 斜杠命令不可用。
+在 [#121](https://github.com/pawaca/dsh-edge/pull/121) 中合入。技能子系统已完全运作：
 
-`edge-remotes.ts` 里的 `commands/list` 桩返回空数组——客户端的 `ui-commands` 插件连接时查询命令目录，没有响应 UI 会报错。
+  - **SkillRegistry** + **ToolSkill** — 作为上游 cordis 插件安装。模型拥有 `skill` 工具，可在对话中加载命名指令。
+  - **EdgeSkillProvider** — 基于 DO KV 存储的自定义提供者，使用不相交的键前缀（`dsh-edge:skill-meta:*` 存目录元数据，`dsh-edge:skill-body:*` 存内容）。实现上游 `SkillProvider` 接口（`list`/`get`）。通过 `ctx.effect()` 注册以保证 cordis 生命周期。
+  - **Skill CRUD 路由** — owner 认证的 `GET/PUT/DELETE /api/skills` 端点。输入校验：name 128 字符、description 512 字符、whenToUse 1024 字符、content 65 KiB、信封 256 KiB。
+  - **客户端 UI** — `dsh-client-ui-skill`（34 个客户端插件之一）提供 `/` 输入触发器用于技能调用，并将 `skill` 工具调用渲染为可折叠的指令卡片。
+  - **`skills.list` RPC** — 通过 `ApiProxy` handler 接入真实 `SkillRegistry`，按 `isUserInvocable` 过滤。
 
-## Feature 分支：feat/tool-skill
+文件系统技能发现（Workers 上不可能——无持久化文件系统）由 DO KV 存储替代。技能通过 REST API 创建。
 
-`feat/tool-skill` 分支上有完整实现但尚未合入：
+## 存储设计
 
-  - **SkillRegistry** + **ToolSkill** — 作为上游插件安装（直接复用）
-  - **EdgeSkillProvider** — 基于 DO KV 存储的自定义提供者（`dsh-edge:skill:{name}` 键）。实现了上游 `SkillProvider` 接口的 `list()`、`lookup()` 和 `load()`
-  - **Skill CRUD 路由** — `/api/skills` REST 端点，支持 PUT（创建/更新）、DELETE 和 GET（列出名称）
-  - **单元测试** — EdgeSkillProvider 测试覆盖
+元数据和内容存储在不相交的键前缀下，保持目录读取轻量：
 
-该分支用 DO KV 存储替换了文件系统技能发现（Workers 上不可能——无持久化文件系统）。技能通过 REST API 创建而非文件监听。
+  - `dsh-edge:skill-meta:{name}` — name、description、whenToUse、调用标志（每条最大 ~1.7 KiB）
+  - `dsh-edge:skill-body:{name}` — 完整指令内容（最大 65 KiB）
 
-## 为什么没合入
-
-  - **SkillRegistry 缺少 `@Remote` 装饰器** — `commands/list` Typert RPC 无法被网关自动路由，手写桩必须保留
-  - 该分支与 0.7.0 的其他工作并行开发，需要 rebase
+`list()` 只读元数据前缀；`get()` 读取两个键。写入和删除使用原子批量操作（`storage.put(Record)` / `storage.delete(Array)`）。
 
 ## Plan 要求
 
@@ -45,14 +44,12 @@
 
 | 组件 | 分类 | 状态 |
 |---|---|---|
-| SkillRegistry | 复用 | 在 feature 分支，未合入 |
-| ToolSkill | 复用 | 在 feature 分支，未合入 |
-| EdgeSkillProvider | 替换 | 在 feature 分支，未合入 |
-| Skill CRUD 路由 | 桥接 | 在 feature 分支，未合入 |
-| `commands/list` 桩 | ⚠️ 临时方案 | 在 main 上，等待技能合入 |
+| SkillRegistry | 复用 | ✅ 已安装 |
+| ToolSkill | 复用 | ✅ 已安装 |
+| EdgeSkillProvider | 原生适配 | ✅ DO KV 存储 |
+| Skill CRUD 路由 | Edge 自有 | ✅ GET/PUT/DELETE /api/skills |
+| 客户端 UI（`ui-skill`） | 复用 | ✅ `/` 触发器 + 工具调用渲染 |
 
 ## TODO
 
-> **合入 `feat/tool-skill` 分支。**Rebase 到当前 main，解决冲突后合入。实现已完成并有测试。合入后 `commands/list` 桩仍需保留，直到上游 SkillRegistry 获得 `@Remote` 装饰器。
-
-> **验证技能 UI 集成。**上游 `dsh-client-ui-commands` 插件（已在 33 个客户端插件中）渲染斜杠命令菜单。合入后验证它能正确显示 EdgeSkillProvider 目录中的技能。
+> ([#123](https://github.com/pawaca/dsh-edge/issues/123)) **注册技能管理斜杠命令。**通过 `ctx.commands.register()` 注册 `/skill-create`、`/skill-list`、`/skill-delete` 作为 Edge 自有命令，底层使用已有 CRUD 辅助函数。实现前应审查上游更新——新版本可能提供此桥接。

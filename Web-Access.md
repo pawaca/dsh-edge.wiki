@@ -14,38 +14,34 @@ Three packages compose the capability:
   - **DeepSeekWebSearch** — search provider calling the DeepSeek search API (Anthropic-compatible endpoint).
   - **ToolWeb** — registers the model-facing tools. Configurable: `{ search: boolean, fetch: boolean }` controls which tools are exposed.
 
-## What Edge Changed
+## Current Edge Status: Both Tools Enabled
 
-### Direct Reuse Web search
+Both `web_search` and `web_fetch` are installed and operational.
 
-`installEdgeWebSearch()` installs all three packages with `{ search: true, fetch: false }`:
+### Web search (since v0.3.0)
 
-  - `WebRuntime` — search provider set to DeepSeek
+`installEdgeWebSearch()` installs all three packages with `{ search: true, fetch: true }`:
+
+  - `WebRuntime` — search and fetch providers set to DeepSeek
   - `DeepSeekWebSearch` — configurable base URL via `DEEPSEEK_SEARCH_BASE_URL` env var
   - `ToolCallTimeoutPolicy` — enforces per-call timeouts
-  - `ToolWeb` — `web_search` tool registered, `web_fetch` tool not registered
+  - `ToolWeb` — both `web_search` and `web_fetch` tools registered
 
-The model sees `web_search` in its tool list and can search the web. The system prompt adjusts accordingly — without `web_fetch`, the model is told to use source snippets directly rather than following up with a fetch.
+### Web fetch (since v0.8.0)
 
-### Not implemented: `web_fetch`
+Enabled in [#118](https://github.com/pawaca/dsh-edge/pull/118). The upstream `web_fetch` tool works natively on Workers:
 
-`web_fetch` is disabled via config (`fetch: false`). The upstream fetch capability requires:
-
-  - An HTTP client that can follow redirects and handle various content types
-  - HTML-to-text conversion (upstream has a built-in HTML parser + markdown renderer)
-  - URL validation and blocking (prevent SSRF, local network access)
-
-Workers' built-in `fetch()` API can make HTTP requests, and upstream's HTML-to-text conversion runs in pure JS — no Node.js dependency. The technical blockers are **policy**, not platform:
-
-  - **SSRF risk**: Workers' `fetch()` can reach internal Cloudflare services and potentially other Workers. Upstream's URL validator may need Edge-specific additions.
-  - **Egress cost**: fetched pages count against Workers' subrequest limits and bandwidth.
-  - **Content rendering**: complex pages (SPAs, JS-rendered content) need a browser engine, not just HTTP fetch.
+  - **HTTP client**: Workers' built-in `fetch()` API handles redirects and content types.
+  - **HTML-to-text**: upstream's `dsh-web-fetch-http` converter (Turndown-based) is pure JS and runs in the Worker runtime via a patch for Workers compatibility.
+  - **URL validation**: upstream's URL validator blocks private/local network access. `web_fetch` errors report `WEB_BLOCKED_URL` for SSRF-sensitive targets.
+  - **Content limits**: configurable character limit for fetched content.
 
 ## What Edge Did NOT Change
 
   - WebRuntime capability seam (provider selection, cancellation, error handling)
   - DeepSeek search provider implementation
   - `web_search` tool schema, multi-query support, source formatting
+  - `web_fetch` tool schema, HTML conversion, URL blocking
   - ToolCallTimeoutPolicy enforcement
 
 ## Performance Characteristics
@@ -54,32 +50,20 @@ Workers' built-in `fetch()` API can make HTTP requests, and upstream's HTML-to-t
 
 Each `web_search` call makes an HTTP request to the DeepSeek search API. Latency is dominated by the external API response time (typically 500ms–2s). Multiple queries within one tool call run concurrently (up to 5). The timeout policy enforces an upper bound.
 
-### No fetch overhead
+### Fetch latency
 
-Since `web_fetch` is disabled, there is zero overhead from page fetching. The model works with search result snippets only.
-
-## Cloudflare Enablers for Fetch
-
-| Approach | Capability | Plan | Complexity |
-|---|---|---|---|
-| Workers `fetch()` | Basic HTTP: HTML pages, JSON APIs, text files | Free | Low — enable `fetch: true`, add SSRF guards |
-| Browser Rendering API | Full page rendering: SPAs, JS-heavy sites, screenshots | Workers Paid | Medium — need fetch provider wrapping the Rendering API |
-
-The simplest path is enabling Workers `fetch()` with SSRF protection — upstream's HTML parser is pure JS and already works in the Worker runtime. Browser Rendering adds full-page capability but requires a paid plan and a custom fetch provider.
+Each `web_fetch` call makes an HTTP request via Workers `fetch()`, converts HTML to text, and truncates. Latency depends on the target site's response time. Complex pages (SPAs, JS-rendered content) return only the server-rendered HTML, not client-side rendered content.
 
 ## Architecture Summary
 
-| Component | Category | Edge Code |
+| Component | Category | Status |
 |---|---|---|
-| WebRuntime | Reuse | One `ctx.plugin()` call |
-| DeepSeekWebSearch | Reuse | One `ctx.plugin()` call |
-| ToolWeb (search only) | Reuse | `{ search: true, fetch: false }` |
-| `web_fetch` | ⚠️ Disabled | Config flag — no code removed |
-
-> **Key observation**: Web search is fully upstream code — zero Edge adaptation beyond the config flag. Enabling `web_fetch` is a config change + SSRF policy decision, not a platform limitation.
+| WebRuntime | Reuse | ✅ Installed |
+| DeepSeekWebSearch | Reuse | ✅ Installed |
+| ToolWeb | Reuse | ✅ `{ search: true, fetch: true }` |
+| `web_search` | Reuse | ✅ Operational |
+| `web_fetch` | Reuse | ✅ Operational (patched for Workers) |
 
 ## TODO
-
-> **Enable `web_fetch` with SSRF guards.** Upstream's HTML-to-text converter is pure JS and works in Workers. The main work is adding URL validation rules to prevent local-network and internal-service access. Change `{ search: true, fetch: false }` to `{ search: true, fetch: true }` and register a fetch provider backed by Workers `fetch()`. Available on free plan.
 
 > **Evaluate Browser Rendering for rich page content.** For JS-rendered pages that Workers `fetch()` can't handle, Cloudflare's Browser Rendering API provides a headless Chromium. Requires Workers Paid plan. Would need a custom `WebFetchProvider` that renders the page and extracts text.

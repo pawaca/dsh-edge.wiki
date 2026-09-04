@@ -10,37 +10,33 @@ The commands subsystem (`dsh-commands`) enables direct execution of plugin-regis
   - **CommandRegistry** — plugins register named commands with a handler, description, and optional input descriptor (hint text, image support). Commands can be global or agent-scoped.
   - **Execution flow** — `parseCommand()` resolves the slash prefix, the registry validates input and image admission, lifecycle events (`command/run`, `command/done`) bracket the handler invocation, and results render directly to UI without model involvement.
   - **Discovery** — adapters query the registry for `CommandDescriptor` objects (handlers excluded). `commands/change` events notify clients when commands are registered or unregistered.
-  - **Relationship with Skills** — skill invocation via `/name` in the composer goes through the command system: `dsh-tool-skill` registers a command handler that loads the skill content and injects it as model context.
 
-## Current Edge State
+## Current Edge Status: Implemented
 
-Edge does not install the upstream `dsh-commands` CommandRegistry plugin. No slash commands are registered on the server side.
+Merged in [#122](https://github.com/pawaca/dsh-edge/pull/122). The upstream `CommandRuntime` (`dsh-commands`) is installed as a cordis plugin:
 
-The client-side `dsh-client-ui-commands` plugin is included in the 33-plugin bundle. It renders the commands menu in the composer and queries `commands/list` for available commands.
+  - **CommandRuntime** (`ctx.commands`) — installed after `AgentRegistry` (provides the `agent` lookup). The `@Remote`-decorated `list()` and `execute()` methods are auto-routed by `TypertGatewayService`.
+  - **TYPERT registered** — `commands/list` and `commands/execute` RPC endpoints are served by the Typert gateway, replacing the previous manual stub.
+  - **`handleEdgeRemote` stub removed** — the entire `edge-remotes.ts` file was deleted. No manual RPC stubs remain in the codebase.
+  - **Client UI** — `dsh-client-ui-commands` (in the 34-plugin client bundle) renders the `/` command menu in the composer and queries the live `CommandRuntime` catalog.
 
-Edge handles the `commands/list` RPC via a manual stub in `handleEdgeRemote()` (`edge-remotes.ts`) that always returns an empty array. This stub exists because:
+No Edge-owned commands are registered yet — `commands/list` returns `[]`. The infrastructure is ready: any plugin calling `ctx.commands.register(...)` will have its commands appear in the client `/` menu and be executable.
 
-  - The client UI always queries `commands/list` on connection
-  - Without a response, the client would show an error
-  - The Typert gateway cannot auto-route it because the upstream CommandService lacks `@Remote` decorators
+## Relationship with Skills
 
-## What Edge Did NOT Change
+Skill invocation via `/name` in the composer does **not** go through the command system in the current upstream version (0.1.1-rc.2). `ToolSkill` handles `/name` gestures via `agent/pre-step` hooks independently of `CommandRuntime`. No upstream package bridges skills → commands.
 
-  - Client-side command UI (composer menu, command input bubble)
-  - Command lifecycle event format (`command/run`, `command/done`)
+The client-side `/` menu shows both command candidates (from `ui-commands`, backed by `commands/list`) and skill candidates (from `ui-skill`, backed by `skills.list`). They coexist as separate input trigger sources with different priorities.
 
 ## Architecture Summary
 
 | Component | Category | Status |
 |---|---|---|
-| CommandRegistry (server) | Not installed | Empty catalog stub |
-| Client UI (`ui-commands`) | Reuse | Renders commands menu |
-| `commands/list` RPC | Stub | Returns `[]` via handleEdgeRemote |
-
-> 
-  **Key observation**: Commands are closely tied to Skills — the primary use case for slash commands is `/skill-name` invocation. Once Skills are merged from `feat/tool-skill` (#103), the command system becomes meaningful. The `handleEdgeRemote` stub (#95) can then be evaluated for replacement.
+| CommandRuntime (server) | Reuse | ✅ Installed, TYPERT registered |
+| Client UI (`ui-commands`) | Reuse | ✅ Renders commands menu |
+| `commands/list` RPC | Typert gateway | ✅ Auto-routed (stub removed) |
+| `commands/execute` RPC | Typert gateway | ✅ Auto-routed |
 
 ## TODO
 
-> ([#109](https://github.com/pawaca/dsh-edge/issues/109)) 
-  **Install CommandRegistry after Skills merge.** Once `feat/tool-skill` is merged (#103) and `SkillRegistry` is active, install the upstream `dsh-commands` plugin so skill-invocation slash commands appear in the composer menu. The `handleEdgeRemote` stub (#95) may then be removable if the Typert gateway or apiproxy covers `commands/list`.
+> ([#123](https://github.com/pawaca/dsh-edge/issues/123)) **Register skill management slash commands.** Register `/skill-create`, `/skill-list`, `/skill-delete` as Edge-owned commands via `ctx.commands.register()`. This is the first use case for the command infrastructure on Edge.

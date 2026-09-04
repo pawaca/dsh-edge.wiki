@@ -8,30 +8,29 @@ Upstream reference: [Skills](https://deepseek-harness.github.io/deepseek-harness
 Skills are reusable instruction sets that both the model and the user can invoke. The subsystem has three layers:
 
   - **SkillRegistry** (`ctx.skills`) — layered provider registry. Merges catalogs from multiple sources (project files, user home, bundled). Resolves duplicates by rank then registration order.
-  - **ToolSkill** — registers the model-facing `skill` tool. When the model calls it, the registry loads the skill body and injects it as `&lt;skill_content&gt;` context. Enforces invocation policies (model-only, user-only, both, hidden).
+  - **ToolSkill** — registers the model-facing `skill` tool. When the model calls it, the registry loads the skill body and injects it as `<skill_content>` context. Enforces invocation policies (model-only, user-only, both, hidden).
   - **Skill Providers** — pluggable backends that discover and serve skills. Upstream includes a filesystem provider that watches `.dsh/skills/` and `.agents/skills/` directories.
 
-## Current Edge Status: Not Implemented on main
+## Current Edge Status: Implemented
 
-Neither `SkillRegistry`, `ToolSkill`, nor any skill provider is installed on the current main branch. The model has no `skill` tool, and `/skill` slash commands are not available.
+Merged in [#121](https://github.com/pawaca/dsh-edge/pull/121). The skill subsystem is fully operational:
 
-A `commands/list` stub in `edge-remotes.ts` returns an empty array — this exists because the client-side `ui-commands` plugin queries the command catalog on connect, and without a response the UI would error.
+  - **SkillRegistry** + **ToolSkill** — installed as upstream cordis plugins. The model has the `skill` tool and can load named instructions during a conversation.
+  - **EdgeSkillProvider** — custom provider backed by DO KV storage with disjoint key prefixes (`dsh-edge:skill-meta:*` for catalog metadata, `dsh-edge:skill-body:*` for content bodies). Implements the upstream `SkillProvider` interface (`list`/`get`). Registered via `ctx.effect()` for proper cordis lifecycle.
+  - **Skill CRUD routes** — owner-authenticated `GET/PUT/DELETE /api/skills` endpoint. Input validation: name 128 chars, description 512 chars, whenToUse 1024 chars, content 65 KiB, envelope 256 KiB.
+  - **Client UI** — `dsh-client-ui-skill` (in the 34-plugin client bundle) provides the `/` input trigger for skill invocation and renders `skill` tool calls as collapsible instruction cards.
+  - **`skills.list` RPC** — wired to the real `SkillRegistry` via the `ApiProxy` handler, filtered by `isUserInvocable`.
 
-## Feature Branch: feat/tool-skill
+The filesystem-based skill discovery (impossible on Workers — no persistent filesystem) is replaced by DO KV storage. Skills are created via the REST API.
 
-A complete implementation exists on the `feat/tool-skill` branch but has not been merged:
+## Storage Design
 
-  - **SkillRegistry** + **ToolSkill** — installed as upstream plugins (Direct Reuse)
-  - **EdgeSkillProvider** — custom provider backed by DO KV storage (`dsh-edge:skill:{name}` keys). Implements the upstream `SkillProvider` interface with `list()`, `lookup()`, and `load()`
-  - **Skill CRUD routes** — `/api/skills` REST endpoint in `instance.ts` for PUT (create/update), DELETE, and GET (list names)
-  - **Unit tests** — EdgeSkillProvider test coverage
+Metadata and content are stored under disjoint key prefixes to keep catalog reads lightweight:
 
-The branch replaces the filesystem-based skill discovery (impossible on Workers — no persistent filesystem) with DO KV storage. Skills are created via the REST API rather than file watching.
+  - `dsh-edge:skill-meta:{name}` — name, description, whenToUse, invocation flags (~1.7 KiB max per entry)
+  - `dsh-edge:skill-body:{name}` — full instruction content (up to 65 KiB)
 
-## Why Not Merged
-
-  - **SkillRegistry lacks `@Remote` decorators** — the `commands/list` Typert RPC cannot be auto-routed by the gateway, requiring the manual stub to remain
-  - The branch was developed in parallel with other 0.7.0 work and needs rebasing
+`list()` reads only the metadata prefix; `get()` fetches both keys. Writes and deletes use atomic batch operations (`storage.put(Record)` / `storage.delete(Array)`).
 
 ## Plan Requirements
 
@@ -45,14 +44,12 @@ The branch replaces the filesystem-based skill discovery (impossible on Workers 
 
 | Component | Category | Status |
 |---|---|---|
-| SkillRegistry | Reuse | On feature branch, not merged |
-| ToolSkill | Reuse | On feature branch, not merged |
-| EdgeSkillProvider | Replace | On feature branch, not merged |
-| Skill CRUD routes | Bridge | On feature branch, not merged |
-| `commands/list` stub | ⚠️ Workaround | On main, awaiting skill merge |
+| SkillRegistry | Reuse | ✅ Installed |
+| ToolSkill | Reuse | ✅ Installed |
+| EdgeSkillProvider | Native adaptation | ✅ DO KV-backed |
+| Skill CRUD routes | Edge-owned | ✅ GET/PUT/DELETE /api/skills |
+| Client UI (`ui-skill`) | Reuse | ✅ `/` trigger + tool call rendering |
 
 ## TODO
 
-> **Merge `feat/tool-skill` branch.** Rebase onto current main, resolve conflicts, and merge. The implementation is complete with tests. After merging, the `commands/list` stub remains until SkillRegistry gains `@Remote` decorators upstream.
-
-> **Evaluate skill UI integration.** The upstream `dsh-client-ui-commands` plugin (already in the 33-plugin client bundle) renders slash command menus. Verify it correctly displays skills from the EdgeSkillProvider catalog after the merge.
+> ([#123](https://github.com/pawaca/dsh-edge/issues/123)) **Register skill management slash commands.** Register `/skill-create`, `/skill-list`, `/skill-delete` as Edge-owned commands via `ctx.commands.register()`, backed by the existing CRUD helpers. Review upstream changes before implementing — a newer version may provide this bridge.
