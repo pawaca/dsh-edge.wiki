@@ -28,7 +28,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 
 - [LLM Streaming](LLM-Streaming) / [LLM 流式](LLM-Streaming-zh)
 - [Token Meter](Token-Meter) / [Token 计量](Token-Meter-zh)
-- [System Prompt](System-Prompt) / [系统提示词](System-Prompt-zh) — ⚠️ Persona outdated
+- [System Prompt](System-Prompt) / [系统提示词](System-Prompt-zh)
 - [Compaction](Compaction) / [压缩](Compaction-zh)
 
 ## Execution & Tools
@@ -41,8 +41,8 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Filesystem](Filesystem) / [文件系统](Filesystem-zh)
 - [LSP Navigation](LSP-Navigation) / [LSP 导航](LSP-Navigation-zh) — 🚫 Not implemented
 - [Code Runtime](Code-Runtime) / [代码运行时](Code-Runtime-zh) — 🚫 Not implemented
-- [Web Access](Web-Access) / [Web 访问](Web-Access-zh) — ⚠️ Partial
-- [Skills](Skills) / [技能](Skills-zh) — ⚠️ Partial
+- [Web Access](Web-Access) / [Web 访问](Web-Access-zh)
+- [Skills](Skills) / [技能](Skills-zh)
 - [Workflow](Workflow) / [工作流](Workflow-zh) — 🚫 Not implemented
 - [Subagent](Subagent) / [子代理](Subagent-zh) — 🚫 Not implemented
 
@@ -54,9 +54,9 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Sandbox](Sandbox) / [沙箱](Sandbox-zh) — ⚠️ Patch only
 - [Plan Mode](Plan-Mode) / [计划模式](Plan-Mode-zh) — 🚫 Not implemented
 - [User Interaction](User-Interaction) / [用户交互](User-Interaction-zh) — 🚫 Not implemented
-- [Commands](Commands) / [命令](Commands-zh) — 🚫 Not implemented
+- [Commands](Commands) / [命令](Commands-zh)
 - [Schedule](Schedule) / [定时任务](Schedule-zh) — 🚫 Not implemented
-- [Message Feedback](Message-Feedback) / [消息反馈](Message-Feedback-zh) — 🚫 Not implemented
+- [Message Feedback](Message-Feedback) / [消息反馈](Message-Feedback-zh)
 
 ## Platform & Access
 

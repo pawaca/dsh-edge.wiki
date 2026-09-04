@@ -20,7 +20,7 @@
 - **Model & Context**
   - [LLM Streaming](LLM-Streaming)
   - [Token Meter](Token-Meter)
-  - [System Prompt](System-Prompt) ⚠️
+  - [System Prompt](System-Prompt)
   - [Compaction](Compaction)
 - **Execution & Tools**
   - [Tools](Tools)
@@ -31,8 +31,8 @@
   - [Filesystem](Filesystem)
   - [LSP Navigation](LSP-Navigation) 🚫
   - [Code Runtime](Code-Runtime) 🚫
-  - [Web Access](Web-Access) ⚠️
-  - [Skills](Skills) ⚠️
+  - [Web Access](Web-Access)
+  - [Skills](Skills)
   - [Workflow](Workflow) 🚫
   - [Subagent](Subagent) 🚫
 - **Policy & Interaction**
@@ -42,9 +42,9 @@
   - [Sandbox](Sandbox) ⚠️
   - [Plan Mode](Plan-Mode) 🚫
   - [User Interaction](User-Interaction) 🚫
-  - [Commands](Commands) 🚫
+  - [Commands](Commands)
   - [Schedule](Schedule) 🚫
-  - [Message Feedback](Message-Feedback) 🚫
+  - [Message Feedback](Message-Feedback)
 - **Platform & Access**
   - [HTTP Server](HTTP-Server) ⚠️
   - [Typert](Typert)
@@ -92,8 +92,8 @@
   - [文件系统](Filesystem-zh)
   - [LSP 导航](LSP-Navigation-zh) 🚫
   - [代码运行时](Code-Runtime-zh) 🚫
-  - [Web 访问](Web-Access-zh) ⚠️
-  - [技能](Skills-zh) ⚠️
+  - [Web 访问](Web-Access-zh)
+  - [技能](Skills-zh)
   - [工作流](Workflow-zh) 🚫
   - [子代理](Subagent-zh) 🚫
 - **策略与交互**
@@ -103,9 +103,9 @@
   - [沙箱](Sandbox-zh) ⚠️
   - [计划模式](Plan-Mode-zh) 🚫
   - [用户交互](User-Interaction-zh) 🚫
-  - [命令](Commands-zh) 🚫
+  - [命令](Commands-zh)
   - [定时任务](Schedule-zh) 🚫
-  - [消息反馈](Message-Feedback-zh) 🚫
+  - [消息反馈](Message-Feedback-zh)
 - **平台与接入**
   - [HTTP 服务器](HTTP-Server-zh) ⚠️
   - [Typert](Typert-zh)
