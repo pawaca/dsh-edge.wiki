@@ -1,6 +1,6 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.8.0。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.10.0-alpha.1。
 
 ## 近期已完成
 
@@ -9,9 +9,9 @@
 | [#112](https://github.com/pawaca/dsh-edge/issues/112) | 启用消息反馈（点赞/踩） | [#117](https://github.com/pawaca/dsh-edge/pull/117) | 0.8.0 |
 | [#97](https://github.com/pawaca/dsh-edge/issues/97) | 启用 `web_fetch` 工具 | [#118](https://github.com/pawaca/dsh-edge/pull/118) | 0.8.0 |
 | [#106](https://github.com/pawaca/dsh-edge/issues/106) | 更新 EDGE_SYSTEM_PROMPT | [#119](https://github.com/pawaca/dsh-edge/pull/119) | 0.8.0 |
-| [#103](https://github.com/pawaca/dsh-edge/issues/103) | Skill 工具集成 | [#121](https://github.com/pawaca/dsh-edge/pull/121) | — |
-| [#109](https://github.com/pawaca/dsh-edge/issues/109) | 安装 CommandRegistry | [#122](https://github.com/pawaca/dsh-edge/pull/122) | — |
-| [#95](https://github.com/pawaca/dsh-edge/issues/95) | 删除 handleEdgeRemote 桩 | [#122](https://github.com/pawaca/dsh-edge/pull/122) | — |
+| [#103](https://github.com/pawaca/dsh-edge/issues/103) | Skill 工具集成 | [#121](https://github.com/pawaca/dsh-edge/pull/121) | 0.9.0 |
+| [#109](https://github.com/pawaca/dsh-edge/issues/109) | 安装 CommandRegistry | [#122](https://github.com/pawaca/dsh-edge/pull/122) | 0.9.0 |
+| [#95](https://github.com/pawaca/dsh-edge/issues/95) | 删除 handleEdgeRemote 桩 | [#122](https://github.com/pawaca/dsh-edge/pull/122) | 0.9.0 |
 
 ## 第一层 — 中等集成
 
