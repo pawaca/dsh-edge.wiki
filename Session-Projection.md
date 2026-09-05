@@ -7,14 +7,14 @@ Upstream reference: [Session Projection documentation](https://deepseek-harness.
 Session projection is a capability seam that lets domain plugins supply clients with derived state values computed from the committed session event log. It has two services:
 
  - **SessionProjectionRegistry** (`ctx.sessionProjections`) — drives computation: subscribes once to `session/event`, calls each registered unit's synchronous `apply()` on every committed event. Provides `snapshot()` for consistent reads, `checkpoint()` for persistence, and `restore()` for cold-log refolding.
- - **SessionProjectionCache** (`ctx.sessionProjectionCache`) — persistence layer: throttled write-behind checkpointing, zero-I/O listing reads via `cachedSnapshot()`, and cold-session tail-read + refold via `coldSnapshot()`. Cleans up on `session/disposed`.
+ - **SessionProjectionCache** (`ctx.sessionProjectionCache`) — persistence layer: throttled write-behind checkpointing, zero-I/O listing reads via `cachedSnapshot(header, inheritedEventCount)`, cold-session synchronous refold via `coldSnapshot(meta, inheritedEventCount, events)`, and prepared-session hydration via `hydratePrepared()`. Cleans up on `session/disposed`.
 
-Domain plugins register projection units (e.g., GoalService registers `'goal'`, SessionTitleService registers `'title'`). Each unit's `apply()` must be synchronous, return plain JSON, and preserve reference identity when the event doesn't affect its state.
+Domain plugins register projection units (e.g., GoalService registers `'goal'`, SessionTitleService registers `'title'`). Each unit's `apply()` must be synchronous, return plain JSON, and preserve reference identity when the event doesn't affect its state. Units declare a `stateVersion` integer for cache invalidation — when a unit bumps its version, the cache discards stale checkpoints and recomputes from events.
 
 ## What Edge Changed
 
 ### **Direct Reuse** Both services
-`SessionProjectionRegistry` and `SessionProjectionCache` are installed as-is. The registry drives computation, the cache handles persistence via `storageDomain` (backed by `DurableObjectStorageBackend`). All projection unit registrations (goal, title, sessionListMetadata) come from upstream plugins.
+`SessionProjectionRegistry` and `SessionProjectionCache` (v0.1.2-rc.1) are installed as-is. The registry drives computation, the cache handles persistence via `storageDomain` (backed by `DurableObjectStorageBackend`). All projection unit registrations (goal, title, sessionListMetadata) come from upstream plugins. Edge's custom `agentPreset` projection declares `stateVersion: 1` for cache invalidation.
 
 ### **Transport Bridge** WebSocket projection push
 Upstream clients read projections from in-process memory. Edge captures changes via `sessionProjections.onChanged()` and delivers them as `session/projection` WebSocket frames. The bridge buffers entries synchronously at event time and drains them by seq-match in `publishSessionEvent()` after flush — ensuring projections arrive after their backing events are durable.
@@ -22,7 +22,7 @@ Upstream clients read projections from in-process memory. Edge captures changes 
 `sessionListMetadata` is the sole exception: it uses a dedicated push with its own fold logic in `publishSessionEvent()`, because its computation depends on Edge-specific session-list metadata not managed by the registry.
 
 ### **Transport Bridge** Initial baseline
-`session.history` and `session.list` include projection values in their responses. For live sessions, Edge reads `projectionSnapshot()`. For cold sessions, it falls back to `projectionCachedSnapshot()` (synchronous domain read from the cache service).
+`session.history` and `session.list` include projection values in their responses. For live sessions, Edge reads `projectionSnapshot()`. For cold sessions, it calls `projectionCachedSnapshot()` using the v0.1.2 two-argument signature `cachedSnapshot(header, inheritedEventCount)` (synchronous domain read from the cache service).
 
 ## What Edge Did NOT Change
 
@@ -30,6 +30,7 @@ Upstream clients read projections from in-process memory. Edge captures changes 
  - Registry drive mechanism (`session/event` subscription)
  - Cache write timing (throttled write-behind), lifecycle cleanup, cold-snapshot restoration
  - Snapshot/checkpoint/restore API semantics
+ - `hydratePrepared()` / `coldSnapshot()` — used internally by the upstream service during session lifecycle; Edge does not call these directly
 
 ## Performance Characteristics
 
@@ -45,7 +46,7 @@ Projection frames are captured synchronously at event time (correct value + corr
 |---|---|---|
 | `projectionSnapshot()` | O(1) — memory read | Live sessions |
 | `projectionCachedSnapshot()` | O(1) — synchronous domain read | Cold session list + history |
-| `coldSnapshot()` | O(tail events) — tail-read + refold | History when cache misses |
+| `coldSnapshot()` | O(events) — synchronous refold (caller supplies events) | History when cache misses |
 
  
 

@@ -7,10 +7,10 @@
 
 `ToolRuntime`（`ctx.tools`）是中心化的工具注册表和执行引擎。它管理：
 
-  - **注册** — `register()` 接受通过 `defineTool()` 构建的 `ToolDefinition`，包含类型化参数、输出 schema、执行函数和 UI 展示回调。
+  - **注册** — `register()` 接受通过 `defineTool()` 构建的 `ToolDefinition`，包含类型化参数、强制输出 schema（`ToolOutputDefinition`，含 `schema` + `render`）、执行函数和 UI 展示回调。
   - **Schema 生成** — `schemas()` 通过允许列表和限制规则投射模型可见的工具定义。
-  - **执行管线** — 7 阶段瀑布流：pre-execute（审批）→ 单调守卫 → around-dispatch → 工具主体 → post-execute → finalizeContent → result emit。每个阶段可以允许、拒绝、替换或观察。
-  - **并发** — 工具声明 `isConcurrencySafe` 选择并行执行；agent loop 据此形成屏障和滚动池。
+  - **执行管线** — 7 阶段瀑布流：pre-execute（审批）→ 单调守卫 → around-dispatch → 工具主体 → post-execute → finalizeContent → result emit。每个阶段可以允许、拒绝、替换或观察。组合工具通过 `ToolRunContext` 上的 `deferContext()` / `concludeTurn()` 进行嵌套分发；注册表上的 `executionMode()` 选择调度策略。
+  - **并发** — 工具可选声明 `isConcurrencySafe` 选择并行执行；agent loop 据此形成屏障和滚动池。PTC（Parallel Tool Calls）模式是模型侧的传输方式，批量发送并发安全的调用。
 
 各个工具是独立的插件（`ToolFs`、`ToolGoal`、`ToolWeb`），在 `apply()` 时调用 `ctx.tools.register()`。运行时不知道有哪些工具——它只提供注册表和管线。
 
@@ -30,7 +30,7 @@
 
 ### 替换件 Edge bash 工具
 
-`createEdgeBashTool()` 通过标准的 `ctx.tools.register()` API 注册自定义 `bash` 工具。使用 `defineTool()` 和上游相同的 schema 词汇。工具通过 `just-bash`（纯 JS shell）在 Computer VFS 上执行命令，替代上游的 `node:child_process`。
+`createEdgeBashTool()` 通过标准的 `ctx.tools.register()` API 注册自定义 `bash` 工具。使用 `defineTool()` 和上游相同的 schema 词汇，包含强制的 `output` 字段（类型化 `schema`：executionId、status、timedOut、exitCode、stdout、stderr、outputTruncated；以及 `render()` 回调）。工具通过 `just-bash`（纯 JS shell）在 Computer VFS 上执行命令，替代上游的 `node:child_process`。未声明 `isConcurrencySafe` — 默认为独占调度，对共享文件系统上的 shell 命令语义正确。
 
 注册通过 `ctx.effect()` 进行，工具绑定到 cordis 生命周期，在 disposal 时正确清理。
 
@@ -43,6 +43,9 @@
   - 工具注册 API、schema DSL 和验证
   - 7 阶段执行管线和瀑布语义
   - 并发调度和屏障逻辑
+  - `deferContext()` / `concludeTurn()` — 上游组合工具（如 ToolGoal）使用；Edge 的 bash 工具是叶子工具
+  - `executionMode()` — 由上游 `ToolRuntime` 服务管理
+  - PTC 模式传输 — 需要 `ctx.codeRuntime`，Edge 未提供
   - UI 展示词汇（卡片类型、diff 视图、终端视图）
   - 错误处理（ToolArgsError、ToolOutputError、ToolNotFoundError）
   - 作用域注册和限制过滤

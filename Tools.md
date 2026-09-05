@@ -7,10 +7,10 @@ Upstream reference: [Tools](https://deepseek-harness.github.io/deepseek-harness/
 
 `ToolRuntime` (`ctx.tools`) is the central tool registry and execution engine. It owns:
 
-  - **Registration** — `register()` accepts a `ToolDefinition` built via `defineTool()`, with typed parameters, output schema, execution function, and UI presentation callbacks.
+  - **Registration** — `register()` accepts a `ToolDefinition` built via `defineTool()`, with typed parameters, mandatory output schema (`ToolOutputDefinition` with `schema` + `render`), execution function, and UI presentation callbacks.
   - **Schema generation** — `schemas()` projects model-facing tool definitions through allowlists and restrictions.
-  - **Execution pipeline** — a 7-stage waterfall: pre-execute (approval) → monotonic guard → around-dispatch → tool body → post-execute → finalizeContent → result emit. Each stage can allow, deny, replace, or observe.
-  - **Concurrency** — tools declare `isConcurrencySafe` to opt into parallel execution; the agent loop forms barriers and rolling pools accordingly.
+  - **Execution pipeline** — a 7-stage waterfall: pre-execute (approval) → monotonic guard → around-dispatch → tool body → post-execute → finalizeContent → result emit. Each stage can allow, deny, replace, or observe. Composite tools use `deferContext()` / `concludeTurn()` on `ToolRunContext` for nested dispatch; `executionMode()` on the registry selects the active scheduling strategy.
+  - **Concurrency** — tools optionally declare `isConcurrencySafe` to opt into parallel execution; the agent loop forms barriers and rolling pools accordingly. PTC (Parallel Tool Calls) mode is a model-facing transport that batches concurrent-safe calls.
 
 Individual tools are separate plugins (`ToolFs`, `ToolGoal`, `ToolWeb`) that call `ctx.tools.register()` during their `apply()`. The runtime doesn't know which tools exist — it only provides the registry and pipeline.
 
@@ -30,7 +30,7 @@ Three upstream tool plugins are installed directly:
 
 ### Replacement Edge bash tool
 
-`createEdgeBashTool()` registers a custom `bash` tool via the standard `ctx.tools.register()` API. It uses `defineTool()` with the same schema vocabulary as upstream tools. The tool executes commands through `just-bash` (a pure-JS shell) against the Computer VFS, instead of upstream's `node:child_process`.
+`createEdgeBashTool()` registers a custom `bash` tool via the standard `ctx.tools.register()` API. It uses `defineTool()` with the same schema vocabulary as upstream tools, including the mandatory `output` field with typed `schema` (executionId, status, timedOut, exitCode, stdout, stderr, outputTruncated) and `render()` callback. The tool executes commands through `just-bash` (a pure-JS shell) against the Computer VFS, instead of upstream's `node:child_process`. It does not declare `isConcurrencySafe` — defaulting to exclusive scheduling, which is correct for shell commands against a shared filesystem.
 
 The registration goes through `ctx.effect()` so the tool is tied to the cordis lifecycle and properly cleaned up on disposal.
 
@@ -43,6 +43,9 @@ The registration goes through `ctx.effect()` so the tool is tied to the cordis l
   - Tool registration API, schema DSL, and validation
   - 7-stage execution pipeline and waterfall semantics
   - Concurrency scheduling and barrier logic
+  - `deferContext()` / `concludeTurn()` — used by composite upstream tools (e.g., ToolGoal); Edge's bash tool is a leaf tool
+  - `executionMode()` — owned by the upstream `ToolRuntime` service
+  - PTC mode transport — requires `ctx.codeRuntime`, not provided by Edge
   - UI presentation vocabulary (card types, diff views, terminal views)
   - Error handling (ToolArgsError, ToolOutputError, ToolNotFoundError)
   - Scoped registration and restriction filtering
