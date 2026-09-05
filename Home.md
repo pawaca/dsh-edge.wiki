@@ -61,8 +61,11 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 ## Platform & Access
 
 - [HTTP Server](HTTP-Server) / [HTTP 服务器](HTTP-Server-zh) — ⚠️ Partial
+- [Web Client](Web-Client) / [Web Client 架构](Web-Client-zh)
 - [Typert](Typert) / [Typert](Typert-zh)
 - [Client Modules](Client-Modules) / [客户端模块](Client-Modules-zh)
+- [Client Slots](Client-Slots) / [客户端 Slots](Client-Slots-zh)
+- [Conversation](Conversation) / [Conversation 组装](Conversation-zh)
 - [Storage](Storage) / [存储](Storage-zh)
 - [Workspace](Workspace) / [工作区](Workspace-zh)
 - [User Settings](User-Settings) / [用户设置](User-Settings-zh)

@@ -1,0 +1,77 @@
+# Web Client 架构
+上游浏览器侧 Cordis 应用组装与客户端-服务端数据通路在 Edge 中的适配。
+
+上游参考：[Web Client Architecture](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/web-client)
+
+## 上游提供了什么
+
+Web Client 是一个 6 层浏览器侧 Cordis 应用，由独立加载的插件组装而成：
+
+  - **Host 应用** — 拥有权威状态、持久化、mutation 顺序、访问策略和 stream 生产。
+  - **传输与 API assembly** — 建立 Client generation，公开生成的 `ctx.remote.<namespace>` method 和 stream，转发选定的 Cordis event，承载取消和结果。
+  - **Client model** — 维护不依赖 React 的 Host 状态镜像（`ClientSessions` → `SessionManager` → `Session`；`ClientWorkspaceModel`），处理 stream/unary 竞态合并，拥有对象 identity 和订阅。
+  - **UI adapter** — 将 model observable 转换为 root 或 Session scope 的标准 Slot source，不接管业务状态所有权。
+  - **Conversation 数据** — 将标准 event 与 packed Assistant 历史批次组装成独立的 target snapshot（`chat`、`trajectory` 或其他已注册 target）。
+  - **组合与渲染** — 声明扩展位置、推导组件 props、将 observable 绑定为 React hook，挂载最终组件树。
+
+Remote 通信使用 Typert Remote 装饰器，生成严格的 descriptor、运行时 codec、declaration merge 和 source map。客户端侧 `api-remotes` assembly 将具体方法挂载到 `ctx.remote.<namespace>`。
+
+重连分为物理恢复与逻辑恢复：Gateway mux 恢复物理 WebSocket；Connection 发布新 generation 后，每个 `RemoteStream` 独立重开自己的逻辑源。持久 Session journal 校验逻辑 seq range 并根据每个 generation 的 opening snapshot 替换窗口；Session control 与 Workspace stream 保留最后发布的值，再用新 baseline 原子替换。
+
+## Edge 改了什么
+
+### 复用：完整的上游 Web Client
+Edge 不自行编写 Web Client。`dist/index.html` 通过 `window.__DSH_BOOT__` boot graph 加载 **33 个上游预构建插件**，包括 `dsh-client-modules`、`dsh-client-connection`、`dsh-client-ui-renderer`、`dsh-client-ui-conversation`、`dsh-api-gateway`/`dsh-api-remotes` 等。所有插件均来自 `@deepseek-ai/*` 上游包，位于 `dist/plugins/`。
+
+### 桥接：WebSocket 双通道传输
+Edge 的 Durable Object 实现两个下行通道：
+
+  - `mux` 通道（`/api/events.mux`）— 会话事件、投影变更、队列更新的多路复用推送。
+  - `host` 通道（`/api/events.host`）— 会话生命周期、工作区变更、agent 错误。
+
+使用 Cloudflare Hibernatable WebSockets API（`this.ctx.acceptWebSocket()`）。`mux` 连接时发送完整 baseline（所有现有会话及其队列）。所有帧包装在 `ServerRequest` 信封中，匹配上游 `dsh-host-apiproxy` 协议。仅下行——客户端消息被拒绝。
+
+### 桥接：HTTP API 代理
+`edge-api.ts` 实现上游 `ApiProxy` 接口，覆盖 `sessions.*`、`workspace.*`、`skills.*`、`settings.*`、`credentials.*`、`llm.*`、`agentPresets.*`。Typert RPC 通过 `handleTypertRpc()` 分派。
+
+### 新增：Edge 浏览器插件
+`packages/client/ui-edge` 是 Edge 唯一自编的浏览器代码，通过 Slot 系统注入：
+
+  - `EdgeSettingsSection` — 部署信息、版本检查、退出登录。
+  - `EdgeDirectoryFlow` — 工作区目录创建弹窗。
+
+## Edge 没有改什么
+
+  - 浏览器模块加载器（`__ModuleLoader__` facade、`__DSH_BOOT__` graph）
+  - Client model 架构（`ClientSessions`、`SessionManager`、`Session` 层级）
+  - Workspace model（`ClientWorkspaceModel` baseline/increment 合并）
+  - Remote 通信生成机制（`ctx.remote.*`、API Gateway dispatch）
+  - Conversation 数据组装（target snapshot、packed run 处理）
+  - UI adapter / Slot / React 渲染管线
+  - 重连语义（持久 journal seq 校验、control/workspace baseline 替换）
+  - 包边界规则（跨包仅 `import type`、Cordis service injection）
+
+## 数据通路
+
+| 路径 | 顺序 |
+|---|---|
+| 持久会话展示 | Host session log → packed Remote `follow`/`page` → Client `SessionEventLikeEntry` 窗口 → Conversation Context → target snapshot → Slot view → React |
+| 瞬态控制 | Host control baseline → Remote snapshot stream → `SessionManager` queue/job/projection → Session + list snapshot → hooks → component |
+| 工作区状态 | Host baseline + increment → `ClientWorkspaceModel` → `ctx.workspaces.list` → `useWorkspaces` → sidebar / hero / navigation |
+| 用户命令 | component callback → inject face 或 Slot owner → `ctx.sessions` / `ctx.workspaces` / 生成的 Remote → Host Controller → 权威 update → stream/event 回到 Client |
+
+## 架构总结
+
+| 组件 | 分类 | Edge 代码 |
+|---|---|---|
+| 33 个上游 client 插件 | 复用 | `dist/plugins/` 中的预构建 bundle |
+| 模块加载器 / boot graph | 复用 | `dist/index.html` 内联脚本 |
+| WebSocket mux + host 通道 | 桥接 | `instance.ts` `openDownlink()` / `broadcast()` |
+| HTTP ApiProxy 实现 | 桥接 | `edge-api.ts` 实现 `ApiProxy` |
+| Edge settings + directory flow | 新增 | `packages/client/ui-edge` |
+
+> **关键观察**：Edge 对 Web Client 的策略是 100% 复用上游浏览器应用。Edge 仅在服务端提供符合上游协议的传输层（WebSocket + HTTP），加上一个通过 Slot 注入的极小 Edge 专属 UI 插件。浏览器侧没有任何 fork、monkey-patch 或自定义渲染器。
+
+## TODO
+
+> **上游新增 client 插件时更新 boot graph。** 当上游发布新的 client 插件（如 `dsh-client-ui-approval`、`dsh-client-ui-schedule`）时，Edge 需要将其加入 `dist/index.html` 的 boot graph，并将预构建 bundle 放入 `dist/plugins/`。同时检查 `expected-boot-graph.json` 的一致性。

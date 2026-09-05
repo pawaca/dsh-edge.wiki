@@ -47,8 +47,11 @@
   - [Message Feedback](Message-Feedback)
 - **Platform & Access**
   - [HTTP Server](HTTP-Server) ⚠️
+  - [Web Client](Web-Client)
   - [Typert](Typert)
   - [Client Modules](Client-Modules)
+  - [Client Slots](Client-Slots)
+  - [Conversation](Conversation)
   - [Storage](Storage)
   - [Workspace](Workspace)
   - [User Settings](User-Settings)
@@ -108,8 +111,11 @@
   - [消息反馈](Message-Feedback-zh)
 - **平台与接入**
   - [HTTP 服务器](HTTP-Server-zh) ⚠️
+  - [Web Client 架构](Web-Client-zh)
   - [Typert](Typert-zh)
   - [客户端模块](Client-Modules-zh)
+  - [客户端 Slots](Client-Slots-zh)
+  - [Conversation 组装](Conversation-zh)
   - [存储](Storage-zh)
   - [工作区](Workspace-zh)
   - [用户设置](User-Settings-zh)
