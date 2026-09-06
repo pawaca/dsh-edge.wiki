@@ -29,13 +29,11 @@ Both `dsh-client-ui-slots` and `dsh-client-ui-renderer` loaded as pre-built plug
 All upstream plugins declare their own slots. Edge does not modify any existing declarations.
 
 ### New: Edge slot registrations
-`packages/client/ui-edge/src/client/index.ts` registers 3 entries via the standard API:
+`packages/client/ui-edge/src/client/index.ts` registers one entry via the standard API:
 
   - `ctx.slots.inject('settings.section', ...)` → `EdgeSettingsSection` with id `'dsh-edge'`, order 90.
-  - `ctx.slots.inject('conversation.hero.workspace.directoryFlow', ...)` → `EdgeDirectoryFlow` popover.
-  - `ctx.slots.inject('sidebar.workspaces.directoryFlow', ...)` → same `EdgeDirectoryFlow` component.
 
-Edge also contributes `SlotMap` declaration merges for the two `directoryFlow` keys.
+Before 0.11.0 it also claimed the two `single` `directoryFlow` slots (`conversation.hero.workspace.directoryFlow`, `sidebar.workspaces.directoryFlow`) with an `EdgeDirectoryFlow` popover. Those claims and their `SlotMap` merges were removed in [#141](https://github.com/pawaca/dsh-edge/pull/141): the upstream `dsh-client-ui-directory-picker-browse` plugin now owns both slots, and a second claimant would fail composition.
 
 ## What Edge Did NOT Change
 
@@ -53,14 +51,14 @@ Edge also contributes `SlotMap` declaration merges for the two `directoryFlow` k
 | Slot Key | Edge Component | Purpose |
 |---|---|---|
 | `settings.section` | EdgeSettingsSection | Deployment info, version check, sign-out |
-| `conversation.hero.workspace.directoryFlow` | EdgeDirectoryFlow | Workspace directory creation in hero area |
-| `sidebar.workspaces.directoryFlow` | EdgeDirectoryFlow | Workspace directory creation in sidebar |
+| `conversation.hero.workspace.directoryFlow` | (upstream `dsh-client-ui-directory-picker-browse`) | Workspace directory browser in hero area |
+| `sidebar.workspaces.directoryFlow` | (upstream `dsh-client-ui-directory-picker-browse`) | Workspace directory browser in sidebar |
 
 ## Performance Characteristics
 
-**Registration overhead**: Edge registers 3 slot entries via `ctx.slots.inject()`. The callback only executes when the target slot's owner mounts, so no unused component instantiation.
+**Registration overhead**: Edge registers 1 slot entry via `ctx.slots.inject()`. The callback only executes when the target slot's owner mounts, so no unused component instantiation.
 
-**Rendering cost**: Edge components (settings panel, directory popover) render only when the user actively opens them. They are not in the session conversation hot path.
+**Rendering cost**: the Edge settings panel renders only when the user actively opens it. They are not in the session conversation hot path.
 
 ## Architecture Summary
 
@@ -70,6 +68,6 @@ Edge also contributes `SlotMap` declaration merges for the two `directoryFlow` k
 | dsh-client-ui-renderer | Reuse | Pre-built plugin |
 | 40+ upstream slot declarations | Reuse | Each upstream plugin declares its own |
 | Edge settings section | New | `ctx.slots.register('settings.section', ...)` |
-| Edge directory flow | New | `ctx.slots.register()` × 2 slot keys |
+| Directory browser slots | Reuse | Owned by `dsh-client-ui-directory-picker-browse` since 0.11.0 |
 
-> **Key observation**: Edge is a pure consumer of the Slot system, contributing 3 components through the standard `inject`+`register` API. Zero custom Slot engine code. The value of this page for Edge developers is understanding available slot keys and injection patterns for future Edge-specific UI additions.
+> **Key observation**: Edge is a pure consumer of the Slot system, contributing one component through the standard `inject`+`register` API. Zero custom Slot engine code. The value of this page for Edge developers is understanding available slot keys and injection patterns for future Edge-specific UI additions.

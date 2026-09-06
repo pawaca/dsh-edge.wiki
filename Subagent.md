@@ -40,7 +40,7 @@ The most viable path is **DO-internal subagent**: the upstream `SubagentRuntime`
 | SubagentRuntime | Missing | Not installed |
 | Session fork | Reuse | `forkSession()` — conversation branching only |
 | Subagent apiproxy | Stub | Returns empty/unsupported |
-| Client subagent UI | Reuse | Included in 33-plugin bundle but no server provider |
+| Client subagent UI | Reuse | Included in the 44-plugin bundle but no server provider |
 
 ## TODO
 

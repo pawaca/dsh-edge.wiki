@@ -21,7 +21,7 @@ Remote 通信使用 Typert Remote 装饰器，生成严格的 descriptor、运�
 ## Edge 改了什么
 
 ### 复用：完整的上游 Web Client
-Edge 不自行编写 Web Client。`dist/index.html` 通过 `window.__DSH_BOOT__` boot graph 加载 **33 个上游预构建插件**，包括 `dsh-client-modules`、`dsh-client-connection`、`dsh-client-ui-renderer`、`dsh-client-ui-conversation`、`dsh-api-gateway`/`dsh-api-remotes` 等。所有插件均来自 `@deepseek-ai/*` 上游包，位于 `dist/plugins/`。
+Edge 不自行编写 Web Client。`dist/index.html` 通过 `window.__DSH_BOOT__` boot graph 加载 **43 个上游预构建插件**（加上 Edge 插件，0.11.0 的 `expected-boot-graph.json` 共 44 条），包括 `dsh-client-modules`、`dsh-client-connection`、`dsh-client-ui-renderer`、`dsh-client-ui-conversation`、`dsh-api-gateway`/`dsh-api-remotes` 等。所有插件均来自 `@deepseek-ai/*` 上游包，位于 `dist/plugins/`。
 
 ### 桥接：WebSocket 双通道传输
 Edge 的 Durable Object 实现两个下行通道：
@@ -38,7 +38,9 @@ Edge 的 Durable Object 实现两个下行通道：
 `packages/client/ui-edge` 是 Edge 唯一自编的浏览器代码，通过 Slot 系统注入：
 
   - `EdgeSettingsSection` — 部署信息、版本检查、退出登录。
-  - `EdgeDirectoryFlow` — 工作区目录创建弹窗。
+  - 对话文件链接的下载回退：包装生成的 `ctx.remote.session.openWorkspacePath`，宿主拒绝原生打开时经 `/api/workspace/file` 以浏览器下载方式提供文件（0.11.0，[#143](https://github.com/pawaca/dsh-edge/pull/143)）。
+
+原先的 `EdgeDirectoryFlow` 弹窗已在 0.11.0 移除；工作区创建改用上游 `dsh-client-ui-directory-picker-browse` 对话框（见[工作区](Workspace-zh)）。
 
 ## Edge 没有改什么
 
@@ -64,11 +66,11 @@ Edge 的 Durable Object 实现两个下行通道：
 
 | 组件 | 分类 | Edge 代码 |
 |---|---|---|
-| 33 个上游 client 插件 | 复用 | `dist/plugins/` 中的预构建 bundle |
+| 43 个上游 client 插件 | 复用 | `dist/plugins/` 中的预构建 bundle |
 | 模块加载器 / boot graph | 复用 | `dist/index.html` 内联脚本 |
 | WebSocket mux + host 通道 | 桥接 | `instance.ts` `openDownlink()` / `broadcast()` |
 | HTTP ApiProxy 实现 | 桥接 | `edge-api.ts` 实现 `ApiProxy` |
-| Edge settings + directory flow | 新增 | `packages/client/ui-edge` |
+| Edge settings + 文件下载回退 | 新增 | `packages/client/ui-edge` |
 
 > **关键观察**：Edge 对 Web Client 的策略是 100% 复用上游浏览器应用。Edge 仅在服务端提供符合上游协议的传输层（WebSocket + HTTP），加上一个通过 Slot 注入的极小 Edge 专属 UI 插件。浏览器侧没有任何 fork、monkey-patch 或自定义渲染器。
 

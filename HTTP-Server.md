@@ -15,8 +15,8 @@ Route matching is fixed: exact table first, then longest prefix, then fallback. 
 
 | # | Handler | Protocol | URL example | Status |
 |---|---|---|---|---|
-| 1 | `handleEdgeRemote()` | A: Typert | `/api/commands/list` | ⚠️ Manual stub |
-| 2 | `handleTypertRpc()` | A: Typert | `/api/goals/edit` | ✅ Auto-routed |
+| 1 | `handleTypertRpc()` | A: Typert | `/api/goals/edit`, `/api/commands/list` | ✅ Auto-routed |
+| 2 | `$events` interceptor | A: Typert | `/api/$events/result` | ✅ Gateway-owned endpoint (0.11.0) |
 | 3 | `openDownlink()` | WebSocket | `/api/events.mux` | ✅ |
 | 4 | `apiFetch()` | B: apiproxy | `/api/session.prompt` | ⚠️ Reimplemented |
 | 5 | `parseSessionRoute()` | C: Edge REST | `/api/sessions/:id/prompt` | ✅ Edge-owned |
@@ -26,7 +26,9 @@ Route matching is fixed: exact table first, then longest prefix, then fallback. 
 
 **A: Typert Remote** (slash format: `goals/edit`) — cordis Service 的 `@Remote` methods, auto-discovered by `TypertGatewayService`. Client calls `ctx.remote.goals.edit()`. Fully upstream — Edge only routes the HTTP request to the gateway.
 
-**B: apiproxy** (dot format: `session.prompt`) — orchestration operations coordinating multiple Services. Upstream provides `ApiProxyService` (cordis plugin) for this, but Edge can't install it due to unsatisfied dependencies. Edge hand-writes `createEdgeApi()` (~800 lines) as a simplified substitute. This is the largest upstream reimplementation in Edge.
+**B: apiproxy** (dot format: `session.prompt`) — orchestration operations coordinating multiple Services. Upstream provides `ApiProxyService` (cordis plugin) for this, but Edge can't install it: of its four `inject` dependencies, `userQuestions` (0.11.0, #136) and `directoryPicker` (0.11.0, #141) are now served and `sessionQuery` is served by `EdgeSessionQuery`, but `subagents` is still missing and upstream has not published `dsh-apiproxy` / `dsh-subagents` at 0.1.2-rc.1. Edge hand-writes `createEdgeApi()` (~800 lines) as a simplified substitute. This is the largest upstream reimplementation in Edge.
+
+Since 0.11.0 the gateway-owned `$events/<method>` endpoints (the browser's answer to a forwarded user question) dispatch through the RPC interceptor the upstream gateway registers on the Edge `connection` seam (`EdgeTypertConnection`), not through Remote `invoke()`, which returned 404 for them. Conversation file links download through `GET /api/workspace/file` ([#143](https://github.com/pawaca/dsh-edge/pull/143)); the host composes `SessionController` through its `SessionControllerInternals` seam so `session/openWorkspacePath` reports that native open is not available on Workers and `session/canOpenWorkspacePath` is false.
 
 **C: Edge REST** (path params: `/sessions/:id/...`) — session lifecycle operations that upstream handles through in-process apiproxy calls. Edge needs separate HTTP endpoints because these cross the Worker → DO boundary. Not new business logic — transport bridges between two Cloudflare runtimes.
 
@@ -36,7 +38,7 @@ Edge uses Durable Object's hibernation API (`WebSocketPair`, `ctx.acceptWebSocke
 ## What Edge Did NOT Change
 
   - Routing priority (Typert before ApiProxy), envelope format, dual-channel push
-  - Client-side connection logic (all 33 client plugins work unchanged)
+  - Client-side connection logic (all 44 client plugins work unchanged)
 
 ## Performance Characteristics
 **Dispatch**: 6 checks max (regex, string, prefix). Sub-millisecond, dominated by handler work.
@@ -49,11 +51,12 @@ Edge uses Durable Object's hibernation API (`WebSocketPair`, `ctx.acceptWebSocke
 | Workers `fetch()` | **Replace** | `ctx.webServer` |
 | DO hibernation WebSocket | **Replace** | Node.js HTTP upgrade |
 | Typert routing | **Bridge** | `Connection.rpc.intercept` |
+| `EdgeTypertConnection` (`$events/result`) | **Bridge** | `ctx.connection` from the Node web server |
 | `createEdgeApi()` | ⚠️ Reimpl | `ApiProxyService` plugin |
 
 > **Key observation**: The HTTP server is the most completely replaced upstream component. The functional contract is preserved — same routing priority, same envelope format, same dual-channel WebSocket. The client can't tell whether the server is Node.js or Workers. The main design debt is `createEdgeApi()`: ~800 lines of reimplemented apiproxy handlers that could be eliminated by satisfying `ApiProxyService`'s dependencies.
 
 ## TODO
-> **TODO**: **Remove `handleEdgeRemote` stub** — blocked on SkillRegistry gaining `@Remote` decorators. ([#95](https://github.com/pawaca/dsh-edge/issues/95))
+> **Done in 0.9.0**: the `handleEdgeRemote` stub was removed once `CommandRuntime` landed ([#95](https://github.com/pawaca/dsh-edge/issues/95), [#122](https://github.com/pawaca/dsh-edge/pull/122)).
 
-> **TODO**: **Replace `createEdgeApi()` with `ApiProxyService`** — blocked on satisfying 4 missing dependencies: `directoryPicker`, `subagents`, `sessionQuery`, `userQuestions`. ([#96](https://github.com/pawaca/dsh-edge/issues/96))
+> **TODO**: **Replace `createEdgeApi()` with `ApiProxyService`** — remaining blockers: `subagents` ([#105](https://github.com/pawaca/dsh-edge/issues/105)) and upstream publication of `dsh-apiproxy`. `userQuestions`, `directoryPicker`, and `sessionQuery` are served since 0.11.0. ([#96](https://github.com/pawaca/dsh-edge/issues/96))

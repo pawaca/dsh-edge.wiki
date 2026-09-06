@@ -17,7 +17,7 @@ Edge 的静态单 preset 组装 vs 上游的动态 per-session YAML preset 系�
 
 ### 一个硬编码的 preset
 
-Edge 没有安装 `dsh-agent-presets`、`cordis-plugin-loader` 或 `dsh-host-plugin-inventory`。所有约 30 个插件在 `EdgeSessionStore.initialize()` 中静态安装——每个 session 得到相同的组装。apiproxy 返回固定的 preset 列表：
+Edge 没有安装 `dsh-agent-presets` 或 `cordis-plugin-loader`；0.11.0 起它安装了 `dsh-host-plugin-inventory`，基于 Edge 的 `loader` 投影（见[插件清单](Plugin-Inventory-zh)）。所有约 40 个插件在 `EdgeSessionStore.initialize()` 中静态安装——每个 session 得到相同的组装。apiproxy 返回固定的 preset 列表：
 
 ```ts
 agentPresets: {
@@ -36,7 +36,7 @@ agentPresets: {
 
 ### 客户端 UI
 
-`dsh-client-ui-agent-preset` 包含在 33 个客户端插件中。它渲染 preset 选择下拉菜单和组装查看器。只有一个 preset（`'dsh-edge'`）时，选择器显示单个选项，组装查看器显示硬编码的 preset 描述。
+`dsh-client-ui-agent-preset` 包含在 44 个客户端插件中。它渲染 preset 选择下拉菜单和组装查看器。只有一个 preset（`'dsh-edge'`）时，选择器显示单个选项，组装查看器显示硬编码的 preset 描述。
 
 ## Edge 没有改什么
 
@@ -53,7 +53,7 @@ agentPresets: {
 | Per-session 组装 | 不同 session 不同 preset | 所有 session 相同组装 |
 | 用户自建 preset | 可通过复制 + 编辑 YAML 创建 | 不可用 |
 | 热切换 (`recompose()`) | 空白 session 上切换 preset | 不可用 |
-| 插件清单 UI | 设置页显示完整插件图 | 空（无 host-plugin-inventory） |
+| 插件清单 UI | 设置页显示完整插件图 | 经 `EdgeLoader` 显示宿主组合 + 已审核启动图（0.11.0） |
 | 客户端 bundle | 运行时模块扫描 + HMR | 构建时静态组装 |
 
 ## 为什么 Edge 使用静态组装
@@ -73,9 +73,9 @@ Cloudflare Workers 有三个硬性约束阻止了上游的动态加载：
 | 插件发现 | `cordis-plugin-loader` 运行时从文件系统读取 `cordis.yml` | `assemble-standalone-web.mjs` 构建时复制已发布的插件包 |
 | 插件加载 | `import()` 动态加载包 | 所有插件打包进一个 Worker JS 文件 |
 | Preset | 每个部署多个 YAML preset；用户可创建/复制/编辑 | 一个硬编码 preset `'dsh-edge'`；所有 session 相同 |
-| 服务端插件 | 按 preset 从 YAML 组合加载 | `EdgeSessionStore.initialize()` 中约 31 个 `ctx.plugin()` 调用 |
-| 客户端插件 | 运行时构建启动图；开发时 HMR | 33 个插件预构建；`expected-boot-graph.json` 在审查时冻结 |
-| 插件清单 | `dsh-host-plugin-inventory` 向 UI 投影实时状态 | 不可用——设置页插件列表为空 |
+| 服务端插件 | 按 preset 从 YAML 组合加载 | `EdgeSessionStore.initialize()` 中约 40 个 `ctx.plugin()` 调用 |
+| 客户端插件 | 运行时构建启动图；开发时 HMR | 44 个插件预构建；`expected-boot-graph.json` 在审查时冻结 |
+| 插件清单 | `dsh-host-plugin-inventory` 向 UI 投影实时 Loader 状态 | 同一个包，基于 `EdgeLoader` 投影（实时宿主注册表 + 已审核启动图） |
 | 热重载 | 通过 `dsh-client-hmr` 实现 HMR | 完整重建 + 重新部署（无 HMR） |
 | 添加插件 | 编辑 `cordis.yml` → 重载 | 编辑 `session-store.ts` + `package.json` → 重建 → 重新部署 |
 
@@ -84,7 +84,7 @@ Cloudflare Workers 有三个硬性约束阻止了上游的动态加载：
 ### 服务端
 
 ```
-session-store.ts（31 个 ctx.plugin() 调用）
+session-store.ts（约 40 个 ctx.plugin() 调用）
   → standalone/scripts/bundle-standalone.mjs
   → worker/direct/index.js（单个 Worker 包）
   → gzip 预算检查：最大 921,600 字节
@@ -95,24 +95,21 @@ session-store.ts（31 个 ctx.plugin() 调用）
 ```
 上游已发布的客户端包
   → standalone/scripts/assemble-standalone-web.mjs
-  → dist/plugins/@deepseek-ai/*（33 个插件目录）
+  → dist/plugins/@deepseek-ai/*（43 个插件目录 + dsh-edge-client-ui）
   → expected-boot-graph.json（冻结的契约）
   → verify-standalone.mjs（CI 门控）
 ```
 
 ### 排除的客户端包
 
-9 个上游客户端包被显式排除，因为它们依赖 Edge 没有的功能：
+截至 0.11.0，4 个上游客户端包被显式排除，因为它们依赖 Edge 没有的功能：
 
 - `dsh-client-hmr` — HMR（无 dev server）
 - `dsh-cordis-client-runner` — 动态加载器客户端半
 - `dsh-client-ui-cordis` — 组合检查器
-- `dsh-client-ui-message-feedback` — 消息评分（服务端未安装）
-- `dsh-client-ui-plan` — 计划模式（服务端未安装）
-- `dsh-client-ui-reference` — @提及（服务端未安装）
-- `dsh-client-ui-settings-plugin-inventory` — 插件列表（无清单服务）
-- `dsh-client-ui-settings-plugins` — 插件设置（无 preset 编辑）
 - `dsh-session-log-export` — 会话导出（未接线）
+
+宿主侧落地后加入装配的原排除项：`dsh-client-ui-message-feedback`（0.8.0）、`dsh-client-ui-settings-plugins` 与 `dsh-client-ui-settings-plugin-inventory`（0.11.0，#137）、`dsh-client-ui-reference`（0.11.0，#138）、`dsh-client-ui-plan`（0.11.0，#140）。上游动态组合的一个包被显式固定（`edgeIncludedPackages`）：`dsh-client-ui-directory-picker-browse`（0.11.0，#141）。
 
 ## 验证
 
@@ -120,7 +117,7 @@ session-store.ts（31 个 ctx.plugin() 调用）
 
 - 所有 `@deepseek-ai/dsh-*` 依赖锁定在同一个上游版本
 - 组装的启动图匹配 `expected-boot-graph.json`
-- 排除的客户端包列表是最新的
+- 排除和固定的客户端包列表是最新的
 - Worker gzip 预算不超过 921,600 字节
 
 任何偏差——上游升级新增客户端插件、新排除项、包大小飙升——都会在到达生产环境之前让 CI 失败。
@@ -140,7 +137,7 @@ session-store.ts（31 个 ctx.plugin() 调用）
 |---|---|---|
 | dsh-agent-presets | 未安装 | edge-api.ts 硬编码单 preset |
 | cordis-plugin-loader | 未安装 | 静态 ctx.plugin() 调用 |
-| dsh-host-plugin-inventory | 未安装 | 设置页无插件列表 |
+| dsh-host-plugin-inventory | 复用（0.11.0） | 基于 `EdgeLoader` 投影安装 |
 | dsh-client-ui-agent-preset | 复用 | 在客户端 bundle 中，显示单 preset |
 
 ## TODO

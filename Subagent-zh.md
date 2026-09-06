@@ -40,7 +40,7 @@ Edge 有 **session 分叉**（`forkSession()`），从父 session 的事件前�
 | SubagentRuntime | 缺失 | 未安装 |
 | Session 分叉 | 复用 | `forkSession()` — 仅对话分支 |
 | Subagent apiproxy | 桩 | 返回 empty/unsupported |
-| 客户端子代理 UI | 复用 | 包含在 33 插件中但无服务端 provider |
+| 客户端子代理 UI | 复用 | 包含在 44 个插件中但无服务端 provider |
 
 ## TODO
 

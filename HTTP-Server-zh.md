@@ -15,8 +15,8 @@ Edge 用 Cloudflare Workers 的 `fetch()` 替换了上游的 Node.js HTTP 服务
 
 | # | 处理器 | 协议 | URL 示例 | 状态 |
 |---|---|---|---|---|
-| 1 | `handleEdgeRemote()` | A: Typert | `/api/commands/list` | ⚠️ 手写桩 |
-| 2 | `handleTypertRpc()` | A: Typert | `/api/goals/edit` | ✅ 自动路由 |
+| 1 | `handleTypertRpc()` | A: Typert | `/api/goals/edit`、`/api/commands/list` | ✅ 自动路由 |
+| 2 | `$events` 拦截器 | A: Typert | `/api/$events/result` | ✅ 网关自有端点（0.11.0） |
 | 3 | `openDownlink()` | WebSocket | `/api/events.mux` | ✅ |
 | 4 | `apiFetch()` | B: apiproxy | `/api/session.prompt` | ⚠️ 重实现 |
 | 5 | `parseSessionRoute()` | C: Edge REST | `/api/sessions/:id/prompt` | ✅ Edge 自有 |
@@ -26,7 +26,9 @@ Edge 用 Cloudflare Workers 的 `fetch()` 替换了上游的 Node.js HTTP 服务
 
 **A: Typert Remote**（斜线格式：`goals/edit`）— cordis Service 的 `@Remote` 方法，由 `TypertGatewayService` 自动发现。客户端调用 `ctx.remote.goals.edit()`。完全上游——Edge 只做 HTTP 到 gateway 的路由。
 
-**B: apiproxy**（点号格式：`session.prompt`）— 协调多个 Service 的编排操作。上游提供 `ApiProxyService`（cordis 插件），但 Edge 因依赖不满足无法安装。Edge 手写了 `createEdgeApi()`（约 800 行）作为简化替代。这是 Edge 中最大的上游重实现。
+**B: apiproxy**（点号格式：`session.prompt`）— 协调多个 Service 的编排操作。上游提供 `ApiProxyService`（cordis 插件），但 Edge 仍无法安装：它的四个 `inject` 依赖中，`userQuestions`（0.11.0，#136）和 `directoryPicker`（0.11.0，#141）现已提供，`sessionQuery` 由 `EdgeSessionQuery` 提供，但 `subagents` 仍缺失，且上游尚未在 0.1.2-rc.1 发布 `dsh-apiproxy` / `dsh-subagents`。Edge 手写了 `createEdgeApi()`（约 800 行）作为简化替代。这是 Edge 中最大的上游重实现。
+
+自 0.11.0 起，网关自有的 `$events/<method>` 端点（浏览器对转发用户提问的回答）经上游网关在 Edge `connection` 接缝（`EdgeTypertConnection`）上注册的 RPC 拦截器分发，而不是经 Remote 的 `invoke()`（后者对它们返回 404）。对话中的文件链接经 `GET /api/workspace/file` 下载（[#143](https://github.com/pawaca/dsh-edge/pull/143)）；宿主通过 `SessionControllerInternals` 接缝组合 `SessionController`，使 `session/openWorkspacePath` 报告原生打开在 Workers 上不可用，`session/canOpenWorkspacePath` 为 false。
 
 **C: Edge REST**（路径参数：`/sessions/:id/...`）— 上游通过进程内 apiproxy 调用完成的 session 生命周期操作。Edge 需要单独的 HTTP 端点，因为这些操作跨 Worker → DO 边界。不是新业务逻辑——是两个 Cloudflare 运行时之间的传输桥。
 
@@ -36,7 +38,7 @@ Edge 用 DO 休眠 API（`WebSocketPair`、`ctx.acceptWebSocket()`、`ctx.getWeb
 ## Edge 没有改什么
 
   - 路由优先级（Typert 在 ApiProxy 之前）、信封格式、双通道推送
-  - 客户端连接逻辑（33 个客户端插件不变）
+  - 客户端连接逻辑（44 个客户端插件不变）
 
 ## 性能特征
 **分发**：最多 6 次检查（正则、字符串、前缀）。亚毫秒，实际耗时取决于 handler。
@@ -49,11 +51,12 @@ Edge 用 DO 休眠 API（`WebSocketPair`、`ctx.acceptWebSocket()`、`ctx.getWeb
 | Workers `fetch()` | **替换** | `ctx.webServer` |
 | DO 休眠 WebSocket | **替换** | Node.js HTTP upgrade |
 | Typert 路由 | **桥接** | `Connection.rpc.intercept` |
+| `EdgeTypertConnection`（`$events/result`） | **桥接** | Node web server 提供的 `ctx.connection` |
 | `createEdgeApi()` | ⚠️ 重实现 | `ApiProxyService` 插件 |
 
 > **关键观察**：HTTP 服务器是被最彻底替换的上游组件。功能契约保留——相同的路由优先级、信封格式、双通道 WebSocket。客户端无法分辨服务端是 Node.js 还是 Workers。主要设计债是 `createEdgeApi()`：约 800 行重实现的 apiproxy handler，可以通过满足 `ApiProxyService` 的依赖来消除。
 
 ## TODO
-> **TODO**: **删除 `handleEdgeRemote` 桩** — 阻塞于 SkillRegistry 获得 `@Remote` 装饰器。（[#95](https://github.com/pawaca/dsh-edge/issues/95)）
+> **已在 0.9.0 完成**：`CommandRuntime` 落地后 `handleEdgeRemote` 桩已删除（[#95](https://github.com/pawaca/dsh-edge/issues/95)、[#122](https://github.com/pawaca/dsh-edge/pull/122)）。
 
-> **TODO**: **用 `ApiProxyService` 替换 `createEdgeApi()`** — 阻塞于满足 4 个缺失依赖：`directoryPicker`、`subagents`、`sessionQuery`、`userQuestions`。（[#96](https://github.com/pawaca/dsh-edge/issues/96)）
+> **TODO**: **用 `ApiProxyService` 替换 `createEdgeApi()`** — 剩余阻塞：`subagents`（[#105](https://github.com/pawaca/dsh-edge/issues/105)）和上游发布 `dsh-apiproxy`。`userQuestions`、`directoryPicker`、`sessionQuery` 自 0.11.0 起已提供。（[#96](https://github.com/pawaca/dsh-edge/issues/96)）

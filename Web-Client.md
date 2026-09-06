@@ -21,7 +21,7 @@ Reconnection is split: Gateway mux restores the physical WebSocket; Connection p
 ## What Edge Changed
 
 ### Reuse: Complete upstream Web Client
-Edge does not author its own Web Client. `dist/index.html` boots **33 upstream pre-built plugins** via `window.__DSH_BOOT__`, including `dsh-client-modules`, `dsh-client-connection`, `dsh-client-ui-renderer`, `dsh-client-ui-conversation`, `dsh-api-gateway`/`dsh-api-remotes`, and many more. All from `@deepseek-ai/*` packages in `dist/plugins/`.
+Edge does not author its own Web Client. `dist/index.html` boots **43 upstream pre-built plugins** (plus the Edge plugin, 44 entries in `expected-boot-graph.json` as of 0.11.0) via `window.__DSH_BOOT__`, including `dsh-client-modules`, `dsh-client-connection`, `dsh-client-ui-renderer`, `dsh-client-ui-conversation`, `dsh-api-gateway`/`dsh-api-remotes`, and many more. All from `@deepseek-ai/*` packages in `dist/plugins/`.
 
 ### Bridge: WebSocket dual-channel transport
 Edge's Durable Object implements two downlink-only channels:
@@ -38,7 +38,9 @@ Uses Cloudflare Hibernatable WebSockets API (`this.ctx.acceptWebSocket()`). On `
 `packages/client/ui-edge` is Edge's only authored browser-side code, injected via Slot system:
 
   - `EdgeSettingsSection` — deployment info, version check, sign-out.
-  - `EdgeDirectoryFlow` — workspace directory creation popover.
+  - A download fallback for conversation file links: it wraps the generated `ctx.remote.session.openWorkspacePath` and, when the Host refuses a native open, streams the file through `/api/workspace/file` as a browser download (0.11.0, [#143](https://github.com/pawaca/dsh-edge/pull/143)).
+
+The former `EdgeDirectoryFlow` popover was removed in 0.11.0; workspace creation now uses the upstream `dsh-client-ui-directory-picker-browse` dialog (see [Workspace](Workspace)).
 
 ## What Edge Did NOT Change
 
@@ -64,11 +66,11 @@ Uses Cloudflare Hibernatable WebSockets API (`this.ctx.acceptWebSocket()`). On `
 
 | Component | Category | Edge Code |
 |---|---|---|
-| 33 upstream client plugins | Reuse | Pre-built bundles in `dist/plugins/` |
+| 43 upstream client plugins | Reuse | Pre-built bundles in `dist/plugins/` |
 | Module loader / boot graph | Reuse | `dist/index.html` inline script |
 | WebSocket mux + host channels | Bridge | `instance.ts` `openDownlink()` / `broadcast()` |
 | HTTP ApiProxy implementation | Bridge | `edge-api.ts` implements `ApiProxy` |
-| Edge settings + directory flow | New | `packages/client/ui-edge` |
+| Edge settings + file download fallback | New | `packages/client/ui-edge` |
 
 > **Key observation**: Edge's strategy for Web Client is 100% upstream reuse of the browser-side application. Edge only provides the server-side transport layer (WebSocket + HTTP) that speaks the upstream protocol, plus a tiny Edge-specific UI plugin injected via Slots. There are no forks, monkey-patches, or custom renderers on the browser side.
 

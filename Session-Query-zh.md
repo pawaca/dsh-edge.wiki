@@ -44,6 +44,7 @@ Edge **没有**安装上游的 `SessionQueryEngine` 或 SQLite FTS 提供者。`
 | 文本提取 | **复用** | 上游 `buildSessionEventSearchDocuments()` |
 | 搜索引擎 | **替换** | `searchApiSessions()` 线性扫描 |
 | FTS 索引 | 未安装 | — |
+| `sessionQuery` 消费方 | 复用 | `dsh-session-reference`（0.11.0）inject `sessionQuery`，经 `EdgeSessionQuery` 解析 `@session` 提及 |
 
  
 

@@ -18,7 +18,7 @@ Merged in [#121](https://github.com/pawaca/dsh-edge/pull/121). The skill subsyst
   - **SkillRegistry** + **ToolSkill** — installed as upstream cordis plugins. The model has the `skill` tool and can load named instructions during a conversation.
   - **EdgeSkillProvider** — custom provider backed by DO KV storage with disjoint key prefixes (`dsh-edge:skill-meta:*` for catalog metadata, `dsh-edge:skill-body:*` for content bodies). Implements the upstream `SkillProvider` interface (`list`/`get`). Registered via `ctx.effect()` for proper cordis lifecycle.
   - **Skill CRUD routes** — owner-authenticated `GET/PUT/DELETE /api/skills` endpoint. Input validation: name 128 chars, description 512 chars, whenToUse 1024 chars, content 65 KiB, envelope 256 KiB.
-  - **Client UI** — `dsh-client-ui-skill` (in the 34-plugin client bundle) provides the `/` input trigger for skill invocation and renders `skill` tool calls as collapsible instruction cards.
+  - **Client UI** — `dsh-client-ui-skill` (in the 44-plugin client bundle) provides the `/` input trigger for skill invocation and renders `skill` tool calls as collapsible instruction cards.
   - **`skills.list` RPC** — wired to the real `SkillRegistry` via the `ApiProxy` handler, filtered by `isUserInvocable`.
 
 The filesystem-based skill discovery (impossible on Workers — no persistent filesystem) is replaced by DO KV storage. Skills are created via the REST API.
@@ -52,4 +52,4 @@ Metadata and content are stored under disjoint key prefixes to keep catalog read
 
 ## TODO
 
-> ([#123](https://github.com/pawaca/dsh-edge/issues/123)) **Register skill management slash commands.** Register `/skill-create`, `/skill-list`, `/skill-delete` as Edge-owned commands via `ctx.commands.register()`, backed by the existing CRUD helpers. Review upstream changes before implementing — a newer version may provide this bridge.
+> ([#123](https://github.com/pawaca/dsh-edge/issues/123)) **Register skill management slash commands.** Register `/skill-create`, `/skill-list`, `/skill-delete` as Edge-owned commands via `ctx.commands.register()`, backed by the existing CRUD helpers. Verified against 0.1.2-rc.1: no upstream package bridges skills to commands, and the host command contract has no interactive input, so `/skill-create` reads its body from `rawInput` and a `/skill-delete` confirmation can use `ctx.userQuestions` (0.11.0).

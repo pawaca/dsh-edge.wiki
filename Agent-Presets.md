@@ -17,7 +17,7 @@ The upstream preset system enables per-session agent composition — different s
 
 ### One hardcoded preset
 
-Edge does not install `dsh-agent-presets`, `cordis-plugin-loader`, or `dsh-host-plugin-inventory`. Instead, all ~30 plugins are installed statically in `EdgeSessionStore.initialize()` — every session gets the same composition. The apiproxy returns a fixed preset list:
+Edge does not install `dsh-agent-presets` or `cordis-plugin-loader`; since 0.11.0 it does install `dsh-host-plugin-inventory` over an Edge `loader` projection (see [Plugin Inventory](Plugin-Inventory)). All ~40 plugins are installed statically in `EdgeSessionStore.initialize()` — every session gets the same composition. The apiproxy returns a fixed preset list:
 
 ```ts
 agentPresets: {
@@ -36,7 +36,7 @@ agentPresets: {
 
 ### Client UI
 
-`dsh-client-ui-agent-preset` is included in the 33-plugin client bundle. It renders the preset selector dropdown and composition viewer. With only one preset (`'dsh-edge'`), the selector shows a single option and the composition viewer displays the hardcoded preset description.
+`dsh-client-ui-agent-preset` is included in the 44-plugin client bundle. It renders the preset selector dropdown and composition viewer. With only one preset (`'dsh-edge'`), the selector shows a single option and the composition viewer displays the hardcoded preset description.
 
 ## What Edge Did NOT Change
 
@@ -53,7 +53,7 @@ agentPresets: {
 | Per-session composition | Different preset per session | Same composition for all sessions |
 | User-created presets | Authorable via copy + edit YAML | Not available |
 | Hot-swap (`recompose()`) | Change preset on blank session | Not available |
-| Plugin inventory UI | Full plugin graph in settings | Empty (no host-plugin-inventory) |
+| Plugin inventory UI | Full plugin graph in settings | Host composition + reviewed boot graph via `EdgeLoader` (0.11.0) |
 | Client bundle | Runtime module scanning + HMR | Build-time static assembly |
 
 ## Why Edge Uses Static Assembly
@@ -73,9 +73,9 @@ The static composition is not a temporary workaround — it's a deliberate desig
 | Plugin discovery | `cordis-plugin-loader` reads `cordis.yml` at runtime | `assemble-standalone-web.mjs` copies published packages at build time |
 | Plugin loading | `import()` dynamically loads packages | All plugins bundled into one Worker JS file |
 | Presets | Multiple YAML presets; users create/copy/edit | One hardcoded preset `'dsh-edge'`; all sessions identical |
-| Server plugins | Loaded per-preset from YAML composition | ~31 `ctx.plugin()` calls in `EdgeSessionStore.initialize()` |
-| Client plugins | Boot graph built at runtime; HMR in dev | 33 plugins pre-built; `expected-boot-graph.json` frozen at review time |
-| Plugin inventory | `dsh-host-plugin-inventory` projects live state to UI | Not available — settings page plugin list is empty |
+| Server plugins | Loaded per-preset from YAML composition | ~40 `ctx.plugin()` calls in `EdgeSessionStore.initialize()` |
+| Client plugins | Boot graph built at runtime; HMR in dev | 44 plugins pre-built; `expected-boot-graph.json` frozen at review time |
+| Plugin inventory | `dsh-host-plugin-inventory` projects live Loader state to UI | Same package over an `EdgeLoader` projection (live host registry + reviewed boot graph) |
 | Hot reload | HMR via `dsh-client-hmr` | Full rebuild + redeploy (no HMR) |
 | Adding a plugin | Edit `cordis.yml` → reload | Edit `session-store.ts` + `package.json` → rebuild → redeploy |
 
@@ -84,7 +84,7 @@ The static composition is not a temporary workaround — it's a deliberate desig
 ### Server side
 
 ```
-session-store.ts (31 ctx.plugin() calls)
+session-store.ts (~40 ctx.plugin() calls)
   → standalone/scripts/bundle-standalone.mjs
   → worker/direct/index.js (single Worker bundle)
   → gzip budget check: 921,600 bytes max
@@ -95,24 +95,21 @@ session-store.ts (31 ctx.plugin() calls)
 ```
 upstream published client packages
   → standalone/scripts/assemble-standalone-web.mjs
-  → dist/plugins/@deepseek-ai/* (33 plugin directories)
+  → dist/plugins/@deepseek-ai/* (43 plugin directories + dsh-edge-client-ui)
   → expected-boot-graph.json (frozen contract)
   → verify-standalone.mjs (CI gate)
 ```
 
 ### Excluded client packages
 
-9 upstream client packages are explicitly excluded because they depend on features Edge doesn't have:
+As of 0.11.0, 4 upstream client packages are explicitly excluded because they depend on features Edge doesn't have:
 
 - `dsh-client-hmr` — HMR (no dev server)
 - `dsh-cordis-client-runner` — dynamic loader client half
 - `dsh-client-ui-cordis` — composition inspector
-- `dsh-client-ui-message-feedback` — message rating (server not installed)
-- `dsh-client-ui-plan` — plan mode (server not installed)
-- `dsh-client-ui-reference` — @mentions (server not installed)
-- `dsh-client-ui-settings-plugin-inventory` — plugin list (no inventory service)
-- `dsh-client-ui-settings-plugins` — plugin settings (no preset editing)
 - `dsh-session-log-export` — session export (not wired)
+
+Former exclusions that joined the assembly once their host side landed: `dsh-client-ui-message-feedback` (0.8.0), `dsh-client-ui-settings-plugins` and `dsh-client-ui-settings-plugin-inventory` (0.11.0, #137), `dsh-client-ui-reference` (0.11.0, #138), `dsh-client-ui-plan` (0.11.0, #140). One package upstream composes dynamically is pinned explicitly (`edgeIncludedPackages`): `dsh-client-ui-directory-picker-browse` (0.11.0, #141).
 
 ## Verification
 
@@ -120,7 +117,7 @@ upstream published client packages
 
 - All `@deepseek-ai/dsh-*` dependencies pin the exact upstream version
 - The assembled boot graph matches `expected-boot-graph.json`
-- The excluded client packages list is up to date
+- The excluded and pinned client package lists are up to date
 - Worker gzip budget stays under 921,600 bytes
 
 Any drift — an upstream upgrade adding a client plugin, a new exclusion, or a bundle size spike — fails CI before reaching production.
@@ -140,7 +137,7 @@ Any drift — an upstream upgrade adding a client plugin, a new exclusion, or a 
 |---|---|---|
 | dsh-agent-presets | Not installed | Hardcoded single preset in edge-api.ts |
 | cordis-plugin-loader | Not installed | Static ctx.plugin() calls |
-| dsh-host-plugin-inventory | Not installed | Settings page shows no plugin list |
+| dsh-host-plugin-inventory | Reuse (0.11.0) | Installed over the `EdgeLoader` projection |
 | dsh-client-ui-agent-preset | Reuse | In client bundle, shows single preset |
 
 ## TODO

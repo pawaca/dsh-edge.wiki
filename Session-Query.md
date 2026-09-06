@@ -44,6 +44,7 @@ Sessions with more than 512 events are skipped entirely (marked as `hasMore`). O
 | Text extraction | **Reuse** | `buildSessionEventSearchDocuments()` from upstream |
 | Search engine | **Replace** | Linear scan in `searchApiSessions()` |
 | FTS index | Not installed | — |
+| `sessionQuery` consumers | Reuse | `dsh-session-reference` (0.11.0) injects `sessionQuery` and resolves `@session` mentions through `EdgeSessionQuery` |
 
  
 

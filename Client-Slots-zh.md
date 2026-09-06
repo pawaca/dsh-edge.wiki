@@ -29,13 +29,11 @@ Slots 是一个类型化的 React 组合系统，由两个包组成：
 所有上游插件各自声明自己的 slot。Edge 不修改任何现有声明。
 
 ### 新增：Edge slot 注册
-`packages/client/ui-edge/src/client/index.ts` 通过标准 API 注册 3 个 entry：
+`packages/client/ui-edge/src/client/index.ts` 通过标准 API 注册 1 个 entry：
 
   - `ctx.slots.inject('settings.section', ...)` → `EdgeSettingsSection`，id `'dsh-edge'`，order 90。
-  - `ctx.slots.inject('conversation.hero.workspace.directoryFlow', ...)` → `EdgeDirectoryFlow` 弹窗。
-  - `ctx.slots.inject('sidebar.workspaces.directoryFlow', ...)` → 同一 `EdgeDirectoryFlow` 组件。
 
-Edge 还贡献了两个 `directoryFlow` key 的 `SlotMap` declaration merge。
+0.11.0 之前它还用 `EdgeDirectoryFlow` 弹窗占用两个 `single` 类型的 `directoryFlow` slot（`conversation.hero.workspace.directoryFlow`、`sidebar.workspaces.directoryFlow`）。这些占用及其 `SlotMap` merge 已在 [#141](https://github.com/pawaca/dsh-edge/pull/141) 移除：上游 `dsh-client-ui-directory-picker-browse` 插件现在拥有这两个 slot，出现第二个占用者会导致组合失败。
 
 ## Edge 没有改什么
 
@@ -53,14 +51,14 @@ Edge 还贡献了两个 `directoryFlow` key 的 `SlotMap` declaration merge。
 | Slot Key | Edge 组件 | 用途 |
 |---|---|---|
 | `settings.section` | EdgeSettingsSection | 部署信息、版本检查、退出登录 |
-| `conversation.hero.workspace.directoryFlow` | EdgeDirectoryFlow | hero 区域的工作区目录创建 |
-| `sidebar.workspaces.directoryFlow` | EdgeDirectoryFlow | 侧边栏的工作区目录创建 |
+| `conversation.hero.workspace.directoryFlow` | （上游 `dsh-client-ui-directory-picker-browse`） | hero 区域的工作区目录浏览器 |
+| `sidebar.workspaces.directoryFlow` | （上游 `dsh-client-ui-directory-picker-browse`） | 侧边栏的工作区目录浏览器 |
 
 ## 性能特征
 
-**注册开销**：3 个 slot entry 通过 `ctx.slots.inject()` 延迟注册。callback 只在目标 slot owner 挂载时执行，不会实例化未使用的组件。
+**注册开销**：1 个 slot entry 通过 `ctx.slots.inject()` 延迟注册。callback 只在目标 slot owner 挂载时执行，不会实例化未使用的组件。
 
-**渲染成本**：Edge 组件（设置面板、目录弹窗）只在用户主动打开时渲染，不参与会话主循环的 hot path。
+**渲染成本**：Edge 设置面板只在用户主动打开时渲染，不参与会话主循环的 hot path。
 
 ## 架构总结
 
@@ -70,6 +68,6 @@ Edge 还贡献了两个 `directoryFlow` key 的 `SlotMap` declaration merge。
 | dsh-client-ui-renderer | 复用 | 预构建插件 |
 | 40+ 上游 slot 声明 | 复用 | 各上游插件自行声明 |
 | Edge settings section | 新增 | `ctx.slots.register('settings.section', ...)` |
-| Edge directory flow | 新增 | `ctx.slots.register()` × 2 slot keys |
+| 目录浏览器 slot | 复用 | 0.11.0 起由 `dsh-client-ui-directory-picker-browse` 拥有 |
 
-> **关键观察**：Edge 是 Slot 系统的纯消费者，通过标准 `inject`+`register` API 贡献 3 个组件。零自定义 Slot 引擎代码。本页面对 Edge 开发者的价值在于理解可用的 slot key 和注入模式，以便未来添加 Edge 专属 UI。
+> **关键观察**：Edge 是 Slot 系统的纯消费者，通过标准 `inject`+`register` API 贡献 1 个组件。零自定义 Slot 引擎代码。本页面对 Edge 开发者的价值在于理解可用的 slot key 和注入模式，以便未来添加 Edge 专属 UI。

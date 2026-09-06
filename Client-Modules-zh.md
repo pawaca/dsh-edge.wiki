@@ -17,11 +17,11 @@ Edge 用构建时流水线替换运行时模块扫描：
   - Bundle 作为 Cloudflare Assets（静态文件）随 Worker 一起部署。
 
 ### **直接复用** 所有客户端插件
-32 个上游客户端插件在浏览器中原样运行。Edge 加了一个自定义插件（`ui-edge`），用于工作区目录选择器和文件下载——共 33 个。
+43 个上游客户端插件在浏览器中原样运行（0.11.0）。Edge 加了一个自定义插件（`ui-edge`），提供设置区块和对话文件链接的下载回退——共 44 个。`assemble-standalone-web.mjs` 排除四个上游客户端包（`dsh-client-hmr`、`dsh-cordis-client-runner`、`dsh-client-ui-cordis`、`dsh-session-log-export`），并固定一个上游动态组合的包（`dsh-client-ui-directory-picker-browse`，经 `edgeIncludedPackages`）。
 
 ## Edge 没有改什么
 
-  - 客户端插件代码——32 个上游 bundle 按发布版运行
+  - 客户端插件代码——43 个上游 bundle 按发布版运行
   - Boot graph 线上格式（`window.__DSH_BOOT__`）
   - 浏览器中的插件依赖解析
   - 客户端 cordis Context 组合
@@ -40,7 +40,7 @@ Edge 用构建时流水线替换运行时模块扫描：
 | 构建时组装 | **替换** | 运行时 `ClientModuleRegistry` |
 | 静态资源投递 | **替换** | Bundle 路由 + HMR |
 | Boot graph 验证 | **替换** | 运行时 graph 组合 |
-| 32 个上游客户端插件 | **复用** | — |
+| 43 个上游客户端插件 | **复用** | — |
 | `ui-edge` | **替换** | 无对应（Edge 专属 UI） |
 
 > **关键观察**：Edge 用部署简单性（静态 bundle、构建时验证）换取了运行时灵活性（HMR、动态扫描）。客户端插件系统完全相同——只有投递机制变了。

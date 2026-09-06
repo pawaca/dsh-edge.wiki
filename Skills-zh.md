@@ -18,7 +18,7 @@
   - **SkillRegistry** + **ToolSkill** — 作为上游 cordis 插件安装。模型拥有 `skill` 工具，可在对话中加载命名指令。
   - **EdgeSkillProvider** — 基于 DO KV 存储的自定义提供者，使用不相交的键前缀（`dsh-edge:skill-meta:*` 存目录元数据，`dsh-edge:skill-body:*` 存内容）。实现上游 `SkillProvider` 接口（`list`/`get`）。通过 `ctx.effect()` 注册以保证 cordis 生命周期。
   - **Skill CRUD 路由** — owner 认证的 `GET/PUT/DELETE /api/skills` 端点。输入校验：name 128 字符、description 512 字符、whenToUse 1024 字符、content 65 KiB、信封 256 KiB。
-  - **客户端 UI** — `dsh-client-ui-skill`（34 个客户端插件之一）提供 `/` 输入触发器用于技能调用，并将 `skill` 工具调用渲染为可折叠的指令卡片。
+  - **客户端 UI** — `dsh-client-ui-skill`（44 个客户端插件之一）提供 `/` 输入触发器用于技能调用，并将 `skill` 工具调用渲染为可折叠的指令卡片。
   - **`skills.list` RPC** — 通过 `ApiProxy` handler 接入真实 `SkillRegistry`，按 `isUserInvocable` 过滤。
 
 文件系统技能发现（Workers 上不可能——无持久化文件系统）由 DO KV 存储替代。技能通过 REST API 创建。
@@ -52,4 +52,4 @@
 
 ## TODO
 
-> ([#123](https://github.com/pawaca/dsh-edge/issues/123)) **注册技能管理斜杠命令。**通过 `ctx.commands.register()` 注册 `/skill-create`、`/skill-list`、`/skill-delete` 作为 Edge 自有命令，底层使用已有 CRUD 辅助函数。实现前应审查上游更新——新版本可能提供此桥接。
+> ([#123](https://github.com/pawaca/dsh-edge/issues/123)) **注册技能管理斜杠命令。**通过 `ctx.commands.register()` 注册 `/skill-create`、`/skill-list`、`/skill-delete` 作为 Edge 自有命令，底层使用已有 CRUD 辅助函数。已按 0.1.2-rc.1 核实：上游没有包桥接技能到命令，且宿主命令契约没有交互式输入，因此 `/skill-create` 从 `rawInput` 读取内容，`/skill-delete` 的确认可以使用 `ctx.userQuestions`（0.11.0）。

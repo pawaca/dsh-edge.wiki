@@ -22,11 +22,14 @@
 
 ### 直接复用 上游工具插件
 
-三个上游工具插件直接安装：
+六个上游工具插件直接安装：
 
   - `ToolFs` — 文件 read/write/edit/read_image（底层 `EdgeFileSystem`）
   - `ToolGoal` — create_goal/get_goal/update_goal
-  - `ToolWeb` — web 搜索（fetch 禁用）
+  - `ToolWeb` — web_search 和 web_fetch（0.10.0 起 fetch 走 Workers 全局 fetch）
+  - `ToolSkill` — `skill`（0.9.0）
+  - `ToolAskUser` — 经 `ctx.userQuestions` 的 `ask_user_question`（0.11.0，见[用户交互](User-Interaction-zh)）
+  - `dsh-plan-mode` — `exit_plan_mode`（0.11.0，见[计划模式](Plan-Mode-zh)）
 
 ### 替换件 Edge bash 工具
 
@@ -69,7 +72,7 @@ bash 工具的性能由 `just-bash` 命令解析和 VFS I/O 决定，而非工�
 | 组件 | 分类 | Edge 代码 |
 |---|---|---|
 | ToolRuntime | 复用 | 一行 `ctx.plugin()` 调用 |
-| ToolFs, ToolGoal, ToolWeb | 复用 | 三行 `ctx.plugin()` 调用 |
+| ToolFs, ToolGoal, ToolWeb, ToolSkill, ToolAskUser, PlanModeController | 复用 | 六行 `ctx.plugin()` 调用 |
 | SpillPolicy, TimeoutPolicy | 复用 | 两行 `ctx.plugin()` 调用 |
 | Edge bash 工具 | 替换 | `createEdgeBashTool()` 通过 `defineTool()` |
 
