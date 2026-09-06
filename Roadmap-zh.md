@@ -1,6 +1,6 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.10.0-alpha.1。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.10.0 之后的 main（版本列为 `main` 的行已合并但尚未发布）。
 
 ## 近期已完成
 
@@ -12,6 +12,11 @@
 | [#103](https://github.com/pawaca/dsh-edge/issues/103) | Skill 工具集成 | [#121](https://github.com/pawaca/dsh-edge/pull/121) | 0.9.0 |
 | [#109](https://github.com/pawaca/dsh-edge/issues/109) | 安装 CommandRegistry | [#122](https://github.com/pawaca/dsh-edge/pull/122) | 0.9.0 |
 | [#95](https://github.com/pawaca/dsh-edge/issues/95) | 删除 handleEdgeRemote 桩 | [#122](https://github.com/pawaca/dsh-edge/pull/122) | 0.9.0 |
+| [#111](https://github.com/pawaca/dsh-edge/issues/111) | 插件清单（上游 gateway 加 Edge loader 投影） | [#137](https://github.com/pawaca/dsh-edge/pull/137) | main |
+| [#107](https://github.com/pawaca/dsh-edge/issues/107) | 用户交互（上游 user questions 加 `ask_user_question`，经转发事件流） | [#136](https://github.com/pawaca/dsh-edge/pull/136) | main |
+| [#93](https://github.com/pawaca/dsh-edge/issues/93) | 会话引用（上游会话/文件引用，Computer VFS 文件 provider） | [#138](https://github.com/pawaca/dsh-edge/pull/138) | main |
+| [#108](https://github.com/pawaca/dsh-edge/issues/108) | 计划模式（上游插件加 Web 端 plan 控件） | [#140](https://github.com/pawaca/dsh-edge/pull/140) | main |
+| [#139](https://github.com/pawaca/dsh-edge/issues/139) | 目录选择器 `browse` 后端（Computer VFS） | [#141](https://github.com/pawaca/dsh-edge/pull/141) | main |
 
 ## 第一层 — 中等集成
 
@@ -19,9 +24,7 @@
 
 | # | 标题 | 依赖 | Plan | 工作量 |
 |---|---|---|---|---|
-| [#123](https://github.com/pawaca/dsh-edge/issues/123) | 技能管理斜杠命令 | 无 | 全部 | 天 |
-| [#107](https://github.com/pawaca/dsh-edge/issues/107) | 用户交互（WebSocket 问答 provider） | 无 | 全部 | 天 |
-| [#108](https://github.com/pawaca/dsh-edge/issues/108) | 计划模式 | 无 | 全部 | 天 |
+| [#123](https://github.com/pawaca/dsh-edge/issues/123) | 技能管理斜杠命令 | 无（确认可用 `ctx.userQuestions`） | 全部 | 天 |
 | [#110](https://github.com/pawaca/dsh-edge/issues/110) | 定时提醒（DO alarm 适配器） | 无 | 全部 | 天 |
 | [#100](https://github.com/pawaca/dsh-edge/issues/100) | 后台任务（DO 注册表） | 无 | 全部 | 天–周 |
 
@@ -32,11 +35,9 @@
 | # | 标题 | 依赖 | Plan | 工作量 |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | 会话查询 — DO SQL FTS5 | 无 | 全部 | 周 |
-| [#93](https://github.com/pawaca/dsh-edge/issues/93) | 会话引用 — @提及 + 文件引用 | 无 | 全部 | 周 |
 | [#105](https://github.com/pawaca/dsh-edge/issues/105) | 子代理 — DO 内多 Agent | #100 | 全部 | 周 |
 | [#113](https://github.com/pawaca/dsh-edge/issues/113) | MCP 客户端 — HTTP transport | 无 | 全部 | 周 |
-| [#111](https://github.com/pawaca/dsh-edge/issues/111) | 插件清单 — 静态投影 | 无 | 全部 | 天 |
-| [#96](https://github.com/pawaca/dsh-edge/issues/96) | 用 ApiProxyService 替换 createEdgeApi() | #107, #92, #105 | 全部 | 周 |
+| [#96](https://github.com/pawaca/dsh-edge/issues/96) | 用 ApiProxyService 替换 createEdgeApi() | #92, #105, 上游发布 `dsh-apiproxy` | 全部 | 周 |
 | [#114](https://github.com/pawaca/dsh-edge/issues/114) | Steer 模式 UI 调查 | 无 | 全部 | 天 |
 | [#43](https://github.com/pawaca/dsh-edge/issues/43) | Agent Preset 在 Workers 上的可行性 | 无 | 全部 | 周 |
 
@@ -64,16 +65,16 @@
 ## 依赖图
 
 ```
-Skill Commands (#123) ──→ （就绪，无阻塞）
+Skill Commands (#123) ──→ （就绪；删除确认可用 ctx.userQuestions）
 
-User Interaction (#107) ─┐
-Session Query (#92) ─────┤
-Subagent (#105) ─────────┼──→ ApiProxyService 替换 (#96)
-(+ directoryPicker)──────┘
+User Interaction (#107) ✓ ─┐
+directoryPicker (#139) ✓ ──┤
+Session Query (#92) ───────┼──→ ApiProxyService 替换 (#96)
+Subagent (#105) ───────────┘     （还需等上游发布 dsh-apiproxy / dsh-subagents）
 
 Background Jobs (#100) ──→ Subagent (#105) ──→ Workflow (#104)
 
 Subprocess (#98) ──→ PTY (#99)
 ```
 
-**关键路径已完成**：**Skills → Commands → handleEdgeRemote 清理**链已完成——Typert 网关覆盖完整，不再有手写 RPC 桩。下一步最高影响的是**用户交互（#107）**和**计划模式（#108）**，它们解锁交互式 agent 能力。
+**交互式 agent 能力已落地**：用户交互（#107）、计划模式（#108）、会话/文件引用（#93）、插件清单（#111）和目录选择器 browse 后端（#139）均已进入 main，全部原样安装上游包，Edge 只提供 Workers 侧的 seam。`ApiProxyService` 替换（#96）的四个阻塞项已清掉两个，仍需等会话查询 FTS（#92）、子代理（#105）以及上游发布 `dsh-apiproxy`。下一步最高影响的是已完全解锁的**技能命令（#123）**，以及**后台任务（#100）→ 子代理（#105）**链。

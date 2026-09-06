@@ -1,6 +1,6 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.10.0-alpha.1.
+Open issues organized by effort, impact, and dependencies. Updated as of main after v0.10.0 (rows marked `main` are merged but not yet released).
 
 ## Recently Completed
 
@@ -12,6 +12,11 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.10.0
 | [#103](https://github.com/pawaca/dsh-edge/issues/103) | Skill tool integration | [#121](https://github.com/pawaca/dsh-edge/pull/121) | 0.9.0 |
 | [#109](https://github.com/pawaca/dsh-edge/issues/109) | Install CommandRegistry | [#122](https://github.com/pawaca/dsh-edge/pull/122) | 0.9.0 |
 | [#95](https://github.com/pawaca/dsh-edge/issues/95) | Remove handleEdgeRemote stub | [#122](https://github.com/pawaca/dsh-edge/pull/122) | 0.9.0 |
+| [#111](https://github.com/pawaca/dsh-edge/issues/111) | Plugin inventory (upstream gateway over an Edge loader projection) | [#137](https://github.com/pawaca/dsh-edge/pull/137) | main |
+| [#107](https://github.com/pawaca/dsh-edge/issues/107) | User interaction (upstream user questions + `ask_user_question` over the forwarded event stream) | [#136](https://github.com/pawaca/dsh-edge/pull/136) | main |
+| [#93](https://github.com/pawaca/dsh-edge/issues/93) | Session Reference (upstream session/file references, Computer VFS file provider) | [#138](https://github.com/pawaca/dsh-edge/pull/138) | main |
+| [#108](https://github.com/pawaca/dsh-edge/issues/108) | Plan mode (upstream plugin + Web plan control) | [#140](https://github.com/pawaca/dsh-edge/pull/140) | main |
+| [#139](https://github.com/pawaca/dsh-edge/issues/139) | Directory picker `browse` backend over the Computer VFS | [#141](https://github.com/pawaca/dsh-edge/pull/141) | main |
 
 ## Tier 1 — Moderate Integration
 
@@ -19,9 +24,7 @@ Upstream plugins with no platform blockers. Require adapter code or dependency w
 
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
-| [#123](https://github.com/pawaca/dsh-edge/issues/123) | Skill management slash commands | None | All | Days |
-| [#107](https://github.com/pawaca/dsh-edge/issues/107) | User interaction (WebSocket question provider) | None | All | Days |
-| [#108](https://github.com/pawaca/dsh-edge/issues/108) | Plan mode | None | All | Days |
+| [#123](https://github.com/pawaca/dsh-edge/issues/123) | Skill management slash commands | None (`ctx.userQuestions` available for confirmations) | All | Days |
 | [#110](https://github.com/pawaca/dsh-edge/issues/110) | Scheduled reminders (DO alarm adapter) | None | All | Days |
 | [#100](https://github.com/pawaca/dsh-edge/issues/100) | Background jobs (DO-based registry) | None | All | Days-week |
 
@@ -32,11 +35,9 @@ Requires investigating Cloudflare products, upstream dependency graphs, or signi
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | Session Query — DO SQL FTS5 | None | All | Week |
-| [#93](https://github.com/pawaca/dsh-edge/issues/93) | Session Reference — @mention + file refs | None | All | Week |
 | [#105](https://github.com/pawaca/dsh-edge/issues/105) | Subagent — DO-internal multi-agent | #100 | All | Weeks |
 | [#113](https://github.com/pawaca/dsh-edge/issues/113) | MCP client — HTTP transport | None | All | Week |
-| [#111](https://github.com/pawaca/dsh-edge/issues/111) | Plugin inventory — static projection | None | All | Days |
-| [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | #107, #92, #105 | All | Weeks |
+| [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | #92, #105, upstream `dsh-apiproxy` release | All | Weeks |
 | [#114](https://github.com/pawaca/dsh-edge/issues/114) | Steer mode UI investigation | None | All | Days |
 | [#43](https://github.com/pawaca/dsh-edge/issues/43) | Agent Presets on Workers | None | All | Weeks |
 
@@ -64,16 +65,16 @@ Long-term architectural evolution. Not blocking current functionality.
 ## Dependency Graph
 
 ```
-Skill Commands (#123) ──→ (ready, no blockers)
+Skill Commands (#123) ──→ (ready; delete confirmation can use ctx.userQuestions)
 
-User Interaction (#107) ─┐
-Session Query (#92) ─────┤
-Subagent (#105) ─────────┼──→ ApiProxyService replacement (#96)
-(+ directoryPicker)──────┘
+User Interaction (#107) ✓ ─┐
+directoryPicker (#139) ✓ ──┤
+Session Query (#92) ───────┼──→ ApiProxyService replacement (#96)
+Subagent (#105) ───────────┘     (also waits for upstream dsh-apiproxy / dsh-subagents to be published)
 
 Background Jobs (#100) ──→ Subagent (#105) ──→ Workflow (#104)
 
 Subprocess (#98) ──→ PTY (#99)
 ```
 
-**Critical path completed**: The **Skills → Commands → handleEdgeRemote cleanup** chain is done — Typert gateway coverage is complete with no manual RPC stubs remaining. The next highest-impact items are **User Interaction (#107)** and **Plan Mode (#108)** which unlock interactive agent capabilities.
+**Interactive agent capabilities landed**: User Interaction (#107), Plan Mode (#108), Session/File References (#93), Plugin Inventory (#111), and the directory picker browse backend (#139) are on main, each installing the upstream package as-is with only a Workers-side seam. Two of the four `ApiProxyService` blockers (#96) are now cleared; it still waits on Session Query FTS (#92), Subagent (#105), and upstream publication of `dsh-apiproxy`. The next highest-impact items are **Skill Commands (#123)**, now fully unblocked, and the **Background Jobs (#100) → Subagent (#105)** chain.
