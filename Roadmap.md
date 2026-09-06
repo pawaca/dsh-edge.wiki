@@ -1,6 +1,6 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of main after v0.10.0 (rows marked `main` are merged but not yet released).
+Open issues organized by effort, impact, and dependencies. Updated as of v0.11.0.
 
 ## Recently Completed
 
