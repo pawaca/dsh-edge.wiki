@@ -8,46 +8,51 @@
 用户交互子系统（`ctx.userQuestions`）允许 agent 在工具或权限插件需要人类批准时暂停执行并请求输入。
 
   - **提问协议** — 结构化问题，带稳定 ID、可选多选、自由文本"其他"选项，以及展示意图（如 `plan-review` 用于计划审批）。
-  - **提供者接缝** — 一个 context 中只能有一个活跃的 `UserQuestionProvider`。UI 注册提供者，宿主运行时转发问题给已连接的客户端。
-  - **回答契约** — 响应携带所选选项标签和可选自定义文本，按问题 ID 索引。
-  - **错误分类** — `EMPTY_QUESTIONS`、`NO_PROVIDER`、`ASK_ABORTED`、`CALLER_NOT_LIVE`。
+  - **回答者 waterfall** — `ctx.userQuestions.ask()` 是 Agent 作用域的 cordis waterfall；宿主的 `dsh-api-remotes` 入口和 `dsh-api-gateway` 把它作为 `user-questions/request` 事件转发给已连接的浏览器，并通过网关自有的 `$events/result` 端点结算。
+  - **回答契约** — 响应携带所选选项标签和可选自定义文本，按问题 ID 索引。多选允许自定义文本与选项并存；单选时自定义文本覆盖选项。
+  - **错误分类** — `UserQuestionError` 的 `EMPTY_QUESTIONS`、`NO_PROVIDER`、`ASK_CANCELLED`、`CALLER_NOT_LIVE` 等 code。
 
-此能力供审批系统、计划模式和任何需要人类确认的插件使用。
+此能力供 `ask_user_question` 工具、计划模式的评审退出，以及任何需要人类确认的插件使用。
 
 ## 当前 Edge 状态
 
-### 未实现
+### 已在 0.11.0 实现
 
-Edge 未安装 `dsh-user-questions` 包，也未注册 `UserQuestionProvider`。不存在用户提问流程——调用 `ctx.userQuestions.ask()` 的工具和插件会收到 `NO_PROVIDER` 错误。
+[#136](https://github.com/pawaca/dsh-edge/pull/136)（关闭 [#107](https://github.com/pawaca/dsh-edge/issues/107)）按 0.1.2-rc.1 发布版原样安装上游包：
 
-`edge-api.ts` 中的 `respond` 处理器无条件返回 `{ accepted: false, reason: 'not-pending' }`——永远没有待回答的问题。
+  - **`dsh-user-questions`** — `UserQuestionService` 提供 `ctx.userQuestions`、校验、取消语义和错误类。安装在 `AgentRegistry` 之后。
+  - **`dsh-tool-ask-user`** — 在根 `ToolRuntime` 上注册面向模型的 `ask_user_question` 工具，每个 Edge agent 都能提出结构化问题。Edge 系统提示要求模型在需要决策或缺少信息时使用它。
+  - **`dsh-api-remotes`**（宿主入口）— 拥有转发事件的选择集（`api-session/*`、`user-questions/request`、`commands/change`、`settings/document-updated` 等），经网关的待处理事件记账送达浏览器 `$events` 流。它取代了 Edge 手写的只发不收 `$events` 事件源（净减 47 行）。断线重连后待处理问题由网关自行重新投递。
+  - **`dsh-scope`** — 两者的 peer 依赖，显式钉死。
 
-`userQuestions` 也是 `ApiProxyService` 四个未满足 `inject` 依赖之一（还有 `directoryPicker`、`subagents`、`sessionQuery`），这是 Edge 手写 `createEdgeApi()` 而非安装上游插件的原因之一。
+### Edge 自有接缝
+上游宿主运行 Node web server，其 `ctx.connection.rpc.intercept('/api', claims, dispatch)` 把网关声明的每个 Remote RPC（包括 `$events/result`）交给一条分发路径。Workers 没有这样的服务器，所以 `EdgeTypertConnection`（`edge-typert-connection.ts`，约 50 行）提供一个最小的 `ctx.connection`，只捕获网关注册的拦截器。`instance.ts` 把 `POST /api/$events/<method>` 经该拦截器分发，而不是 Remote 的 `invoke()` 路径（后者此前对 `$events/result` 返回 404，浏览器永远无法结算 waterfall）。Edge 代码中不含任何协议逻辑。
 
-### 影响
+### 线路契约（全部上游）
+  - `$events` 流打开 → `{ type: 'ready', clientId, host: { home } }`
+  - 问题 → `{ type: 'waterfall', event: 'user-questions/request', eventId, agentId, request: { questions } }`
+  - 取消 → `{ type: 'cancel', eventId }`
+  - 回答 → `POST /api/$events/result`，载荷 `{ rpcId, payload: { args: { clientId, eventId, outcome } } }` → `{ type: 'server-response', rpcId, result: { ok, … } }`
 
-  - **审批系统** — 无法在执行危险操作前请求用户批准。
-  - **计划模式** — 无法向用户展示计划以供审批。
-  - **工具确认** — 任何委托给用户提问的工具守卫会静默失败。
+该路由与其他 `/api/*` 路径一样位于 owner 鉴权之后。
 
-### 需要什么
-`dsh-user-questions` 包（`ctx.userQuestions`）是纯能力接缝，无平台依赖。缺失的是一个**提供者**——基于 WebSocket 的实现，将问题转发给浏览器并收集响应。客户端问题 UI 已在 33 插件包中（`dsh-client-ui-conversation` 渲染问题节点）。服务端提供者需要：
+### 客户端
+`dsh-client-ui-user-questions` 本就在已审核的启动图中；它把问题渲染为接管 composer 的卡片，关闭卡片不作答会向调用者返回 `ASK_CANCELLED`。
 
-  - 通过 mux WebSocket 广播 `session/question` 帧
-  - 等待客户端的 `respond` POST
-  - 将结构化回答返回给调用插件
-
-这遵循与投影推送和事件广播相同的传输桥模式。所有计划均可用。
+### 尚存限制
+  - Edge API 中遗留的 `respond` 处理器与此路径无关，仍返回 `not-pending`；浏览器只通过 `$events/result` 结算问题。
+  - 尚未安装审批或权限插件，目前的提问方只有 `ask_user_question` 和计划模式。
 
 ## 架构总结
 
 | 组件 | 分类 | 状态 |
 |---|---|---|
-| UserQuestionService | 缺失 | 包可用但未安装 |
-| WebSocket 问题提供者 | 缺失 | 需要 Edge 传输桥实现 |
-| 客户端问题 UI | 可用 | 已在客户端包中 |
+| `UserQuestionService`（`dsh-user-questions`） | 复用 | ✅ 已安装 |
+| `ask_user_question` 工具（`dsh-tool-ask-user`） | 复用 | ✅ 已安装 |
+| 转发事件（`dsh-api-remotes`） | 复用 | ✅ 取代 Edge 事件源 |
+| `EdgeTypertConnection` + `/api/$events/result` 路由 | 桥接 | ✅ Edge 自有传输接缝 |
+| 客户端问题 UI | 复用 | ✅ 已在客户端包中 |
 
-## TODO
+## 历史
 
-> ([#107](https://github.com/pawaca/dsh-edge/issues/107)) 
-  **安装 `dsh-user-questions` 并实现基于 WebSocket 的提供者。**上游接缝无平台依赖。提供者模式与已有的投影推送桥一致：向 mux 广播，等待客户端响应，传递给调用者。也会解除审批系统、计划模式的阻塞，并是 `ApiProxyService` 四个依赖之一。
+0.11.0 之前本页假定需要编写一个 WebSocket `UserQuestionProvider`。上游并没有 provider 接口；该接缝是网关本就会转发的 waterfall，Edge 只需要连接接缝和 `$events/result` 路由。

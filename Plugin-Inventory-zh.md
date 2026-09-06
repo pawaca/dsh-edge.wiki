@@ -1,28 +1,30 @@
 # 插件清单
-上游插件状态投影和组合查看器——为什么 Edge 设置页没有插件列表。
+基于 Edge loader 投影服务的上游插件状态投影——0.11.0 起设置页如何列出插件。
 
-> 无对应的上游文档页。包：`@deepseek-ai/dsh-host-plugin-inventory` + `@deepseek-ai/dsh-cordis-host-runner`
+> 无对应的上游文档页。包：`@deepseek-ai/dsh-host-plugin-inventory`（上游另有 `@deepseek-ai/dsh-cordis-host-runner`）
 
 ## 上游提供了什么
 
-两个包协同工作，将运行时插件图暴露给浏览器：
+上游用两个包协同把运行时插件图暴露给浏览器：
 
-- **dsh-host-plugin-inventory** — 当前 cordis Loader 插件状态的只读 Typert Remote 投影。暴露 `pluginInventory/list` 端点，返回每个已加载包的版本、信任级别和活跃状态。
-  - **dsh-cordis-host-runner** — 动态包定义注册表，管理宿主侧沙箱生命周期和模型挂载双半包的 invoke handler。提供清单服务读取的运行时数据。
+- **dsh-host-plugin-inventory** — cordis Loader 非分组条目的只读 Typert Remote 投影（`PluginInventoryGateway`，`pluginInventory/list`）：id、模块名、启用状态和 fiber 阶段（`pending`、`loading`、`active`、`failed`、`unloading`）。它只 inject `loader`；存在 `agentPresets` 服务时还会调用 `compositionInventory()` 获取按 preset 的行。
+  - **dsh-cordis-host-runner** — 动态包定义注册表，管理模型挂载双半包的宿主侧沙箱生命周期。与清单的 `loader` inject 无关。
 
-客户端插件 `dsh-client-ui-agent-preset`（包含在 Edge 的 33 插件包中）消费这些数据来渲染设置页的 preset 组合查看器和插件列表。
+客户端插件 `dsh-client-ui-settings-plugins` 和 `dsh-client-ui-settings-plugin-inventory` 消费这些数据渲染"设置 → 插件"。（本页早期版本把消费方写成 `dsh-client-ui-agent-preset`，是错的。）
 
 ## 当前 Edge 状态
 
-**未实现。**两个包均未安装。影响：
+**已在 0.11.0 实现**（[#137](https://github.com/pawaca/dsh-edge/pull/137)，关闭 [#111](https://github.com/pawaca/dsh-edge/issues/111)）。上游 `dsh-host-plugin-inventory@0.1.2-rc.1` 网关连同其 TYPERT face 原样安装；Edge 用一个投影而非 cordis Loader 满足它唯一的 `loader` inject：
 
-- 设置页插件列表为空——客户端通过 Typert Remote 调用 `pluginInventory/list` 但服务端没有提供者，网关返回错误。
-  - Edge 在 `edge-api.ts` 中硬编码单个 preset `'dsh-edge'`。`agentPresets.list` handler 返回一个 `trust: 'system'`、`authorable: false`、`hasDocument: false` 的 preset。
-  - `agentPresets.read` handler 从运行时状态生成合成 YAML 描述（已安装插件、部署配置、模型配置）。
+- **`EdgeLoader`**（`edge-plugin-loader.ts`，服务键 `loader`）只实现 `entries()`。宿主条目（`host:` 前缀）来自实时 cordis 注册表并带真实 fiber 阶段；浏览器条目（`web:` 前缀）来自已审核的 `expected-boot-graph.json` 并报告 `active`，因为静态装配在启动时加载每个已审核条目。不提供其他 Loader API——Edge 没有可供创建、更新或删除条目的配置树。
+- Edge 的 `agentPresets` 桩增加了返回空列表的 `compositionInventory()`，因为上游网关在该服务存在时会调用它。
+- `dsh-client-ui-settings-plugins` 和 `dsh-client-ui-settings-plugin-inventory` 从排除名单移出，进入启动图。
 
-## 为什么没有安装
+"设置 → 插件"现在显示带真实阶段的宿主组合。它一上线就暴露 `DirectoryPickerController` 处于 `pending`（其 `directoryPicker` inject 从未被提供）；0.11.0 在 [#141](https://github.com/pawaca/dsh-edge/pull/141) 中修复了这一点，该行现在显示 `active`。
 
-Edge 使用**静态组装**而非动态加载。所有插件在部署时由 `assemble-standalone-web.mjs` 预构建，通过 `expected-boot-graph.json` 验证，作为 Cloudflare Assets 分发。没有 cordis Loader，没有运行时包发现，没有 per-session preset 切换。插件清单服务没有东西可读，因为它依赖的加载基础设施不存在。
+## 为什么不是 Loader
+
+Edge 使用**静态组装**而非动态加载。所有插件在部署时由 `assemble-standalone-web.mjs` 预构建，通过 `expected-boot-graph.json` 验证，作为 Cloudflare Assets 分发。没有 cordis Loader，没有运行时包发现，没有 per-session preset 切换。因此清单读取的是两个静态来源的投影，而不是实时 Loader。
 
 这是有意的架构选择：静态组装消除了冷启动插件解析，保持 bundle 确定性，避免 Workers 中受限的动态 `import()`。
 
@@ -30,14 +32,13 @@ Edge 使用**静态组装**而非动态加载。所有插件在部署时由 `ass
 
 | 组件 | 状态 | Edge 方式 |
 |---|---|---|
-| dsh-host-plugin-inventory | 🚫 未安装 | 没有 loader 可读 |
+| dsh-host-plugin-inventory | ✅ 复用 | 连同 TYPERT face 原样安装 |
+| `loader` inject | 桥接 | `EdgeLoader` 只读 `entries()` 投影 |
 | dsh-cordis-host-runner | 🚫 未安装 | 没有动态包 |
-| dsh-client-ui-agent-preset | ✅ 在 bundle 中 | 显示硬编码的 'dsh-edge' preset |
-| agentPresets API | ⚠️ 硬编码 | 单个 preset，无 YAML 文件 |
-> **关键观察**：插件清单的缺失是 Edge 静态组装模型的必然结果——不是需要修复的遗漏功能。安装清单服务需要动态 loader 基础设施，这与 Edge 的确定性 bundle 方式冲突。前进方向不是添加动态加载，而是提供一个静态清单投影来报告构建时的插件列表。
+| dsh-client-ui-settings-plugins / -plugin-inventory | ✅ 复用 | 在 Web 装配中取消排除 |
+| agentPresets API | ⚠️ 硬编码 | 单个 preset；`compositionInventory()` 不返回行 |
+> **关键观察**：清单契约、类型、阶段映射和设置页接线全部来自上游。Edge 只拥有一个 78 行的投影，数据源本来就有。
 
 ## TODO
 
-> **评估静态插件清单投影。**一个轻量适配器可以读取构建时的插件列表（来自 `expected-boot-graph.json` 或组装清单），暴露为 Typert Remote 端点，这样设置页就能显示当前组合而不需要完整的动态 loader。这会满足 `pluginInventory/list` 的客户端调用而不改变静态组装模型。所有 plan 可用。
-
-> **与 Agent Presets 的关系（#43）。**如果 Edge 将来支持多个 preset（每个 session 不同的工具集），清单和 loader 基础设施需要重新考虑。参见 [#43](https://github.com/pawaca/dsh-edge/issues/43) 的 preset 系统调研。
+> **与 Agent Presets 的关系（#43）。**如果 Edge 将来支持多个 preset（每个 session 不同的工具集），loader 投影需要提供按 preset 的行。参见 [#43](https://github.com/pawaca/dsh-edge/issues/43) 的 preset 系统调研。

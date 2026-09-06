@@ -1,28 +1,30 @@
 # Plugin Inventory
-Upstream plugin state projection and composition viewer — why Edge's settings page shows no plugin list.
+Upstream plugin state projection served from an Edge loader projection — how the settings page lists plugins since 0.11.0.
 
-> No dedicated upstream documentation page. Packages: `@deepseek-ai/dsh-host-plugin-inventory` + `@deepseek-ai/dsh-cordis-host-runner`
+> No dedicated upstream documentation page. Packages: `@deepseek-ai/dsh-host-plugin-inventory` (+ `@deepseek-ai/dsh-cordis-host-runner` upstream)
 
 ## What Upstream Provides
 
-Two packages work together to expose the runtime plugin graph to the browser:
+Two packages work together upstream to expose the runtime plugin graph to the browser:
 
-- **dsh-host-plugin-inventory** — a read-only Typert Remote projection of the current cordis Loader plugin state. Exposes a `pluginInventory/list` endpoint that returns every loaded package, its version, trust level, and active status.
-  - **dsh-cordis-host-runner** — the dynamic package definition registry that manages host-half sandbox lifecycle and invoke handlers for model-mounted dual-half packages. Provides the runtime that the inventory reads from.
+- **dsh-host-plugin-inventory** — a read-only Typert Remote projection (`PluginInventoryGateway`, `pluginInventory/list`) of the cordis Loader's non-group entries: id, module name, enablement, and the fiber phase (`pending`, `loading`, `active`, `failed`, `unloading`). It injects only `loader`, and when an `agentPresets` service exists it also calls `compositionInventory()` for per-preset rows.
+  - **dsh-cordis-host-runner** — the dynamic package definition registry that manages host-half sandbox lifecycle for model-mounted dual-half packages. Not related to the inventory's `loader` inject.
 
-The client plugin `dsh-client-ui-agent-preset` (included in Edge's 33-plugin bundle) consumes this data to render the preset composition viewer and plugin list in the settings page.
+The client plugins `dsh-client-ui-settings-plugins` and `dsh-client-ui-settings-plugin-inventory` consume this data to render Settings → Plugins. (Earlier versions of this page named `dsh-client-ui-agent-preset` as the consumer; that was wrong.)
 
 ## Current Edge State
 
-**Not implemented.** Neither package is installed. The effects are:
+**Implemented in 0.11.0** ([#137](https://github.com/pawaca/dsh-edge/pull/137), closes [#111](https://github.com/pawaca/dsh-edge/issues/111)). The upstream `dsh-host-plugin-inventory@0.1.2-rc.1` gateway is installed as-is together with its TYPERT face; the Edge satisfies its single `loader` inject with a projection instead of a cordis Loader:
 
-- The settings page plugin list section is empty — the client calls `pluginInventory/list` via Typert Remote but the server has no provider, so the gateway returns an error.
-  - Edge hardcodes a single preset `'dsh-edge'` in `edge-api.ts`. The `agentPresets.list` handler returns one preset with `trust: 'system'`, `authorable: false`, `hasDocument: false`.
-  - The `agentPresets.read` handler generates a synthetic YAML description of the Edge composition from runtime state (installed plugins, deployment profile, model config).
+- **`EdgeLoader`** (`edge-plugin-loader.ts`, service key `loader`) implements only `entries()`. Host entries (`host:` prefix) come from the live cordis registry with their real fiber phase; browser entries (`web:` prefix) come from the reviewed `expected-boot-graph.json` and report `active`, because the static assembly loads every reviewed entry at boot. No other Loader API is provided — the Edge has no config tree to create, update, or remove entries in.
+- The Edge `agentPresets` stub gained `compositionInventory()` returning an empty list, because the upstream gateway calls it when the service exists.
+- `dsh-client-ui-settings-plugins` and `dsh-client-ui-settings-plugin-inventory` left the exclusion list and joined the boot graph.
 
-## Why Not Installed
+Settings → Plugins now shows the host composition with real phases. It surfaced `DirectoryPickerController` as `pending` (its `directoryPicker` inject was never provided); 0.11.0 fixed that in [#141](https://github.com/pawaca/dsh-edge/pull/141), so the row reads `active` now.
 
-Edge uses **static assembly** instead of dynamic loading. All plugins are pre-built at deploy time by `assemble-standalone-web.mjs`, verified against `expected-boot-graph.json`, and served as Cloudflare Assets. There is no cordis Loader, no runtime package discovery, and no per-session preset switching. The plugin inventory service has nothing to read from because the loading infrastructure it depends on doesn't exist.
+## Why Not a Loader
+
+Edge uses **static assembly** instead of dynamic loading. All plugins are pre-built at deploy time by `assemble-standalone-web.mjs`, verified against `expected-boot-graph.json`, and served as Cloudflare Assets. There is no cordis Loader, no runtime package discovery, and no per-session preset switching. The inventory therefore reads a projection of the two static sources rather than a live Loader.
 
 This is a deliberate architectural choice: static assembly eliminates cold-start plugin resolution, keeps the bundle deterministic, and avoids dynamic `import()` which is restricted in Workers.
 
@@ -30,14 +32,13 @@ This is a deliberate architectural choice: static assembly eliminates cold-start
 
 | Component | Status | Edge Approach |
 |---|---|---|
-| dsh-host-plugin-inventory | 🚫 Not installed | No loader to read from |
+| dsh-host-plugin-inventory | ✅ Reuse | Installed as-is with its TYPERT face |
+| `loader` inject | Bridge | `EdgeLoader` read-only `entries()` projection |
 | dsh-cordis-host-runner | 🚫 Not installed | No dynamic packages |
-| dsh-client-ui-agent-preset | ✅ In bundle | Shows hardcoded 'dsh-edge' preset |
-| agentPresets API | ⚠️ Hardcoded | Single preset, no YAML files |
-> **Key observation**: The plugin inventory gap is a consequence of Edge's static assembly model — not a missing feature to fix. Installing the inventory service requires the dynamic loader infrastructure, which conflicts with Edge's deterministic bundle approach. The path forward is not to add dynamic loading, but to provide a static inventory projection that reports the build-time plugin list.
+| dsh-client-ui-settings-plugins / -plugin-inventory | ✅ Reuse | Un-excluded in the Web assembly |
+| agentPresets API | ⚠️ Hardcoded | Single preset; `compositionInventory()` returns no rows |
+> **Key observation**: the inventory contract, types, phase mapping, and settings-page wiring are all upstream. The Edge owns one 78-line projection of the sources it already had.
 
 ## TODO
 
-> **Evaluate static plugin inventory projection.** A lightweight adapter could read the build-time plugin list (from `expected-boot-graph.json` or the assembled manifest) and expose it as a Typert Remote endpoint, so the settings page shows the current composition without needing the full dynamic loader. This would satisfy the `pluginInventory/list` client call without changing the static assembly model. All plans.
-
-> **Relationship to Agent Presets (#43).** If Edge ever supports multiple presets (different tool sets per session), the inventory and loader infrastructure would need to be reconsidered. See [#43](https://github.com/pawaca/dsh-edge/issues/43) for the preset system spike.
+> **Relationship to Agent Presets (#43).** If Edge ever supports multiple presets (different tool sets per session), the loader projection would need per-preset rows. See [#43](https://github.com/pawaca/dsh-edge/issues/43) for the preset system spike.

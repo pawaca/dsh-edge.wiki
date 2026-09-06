@@ -1,31 +1,46 @@
 # Session Reference
-Upstream cross-session reference system — not implemented in Edge.
+Upstream cross-session and file reference system — implemented in Edge since 0.11.0.
 
 Upstream reference: [Session Reference documentation](https://deepseek-harness.github.io/deepseek-harness/reference/s/session-reference)
 
 ## What Upstream Provides
-The Session Reference  enables two capabilities:
+The Session Reference enables two capabilities:
 
- - **File Reference** (`dsh-file-reference`) — cancellable file discovery within an agent's working directory, returning path-only completion candidates filtered by query text. Powers the `@file` mention syntax in the composer.
- - **Session Reference** (`dsh-session-reference`) — cross-session context via structured `@session` mentions. Lists reference candidates ranked by working-directory affinity, prepares immutable aggregated context from multiple referenced sessions, and excludes self-references.
+ - **File Reference** (`dsh-file-reference`) — an abstract `FileReferenceService` seam for cancellable file discovery within an agent's working directory, returning path-only completion candidates. Powers the `@file` mention syntax in the composer. Upstream's only provider, `dsh-file-reference-local`, walks the native filesystem with `node:fs` into a fuzzy index.
+ - **Session Reference** (`dsh-session-reference`) — cross-session context via structured `@session` mentions. `SessionReferenceResolver` lists candidates ranked by working-directory affinity, rewrites canonical `@[label](dsh-session:…)` mentions in an `agent/pre-step` listener, and appends the referenced sessions' snapshot as untrusted context.
 
-Both services expose Typert Remote methods, so the client accesses them through the `ctx.remote.fileReference` and `ctx.remote.sessionReference` namespaces.
+Both services expose Typert Remote methods (`fileReferences/list`, `sessionReferenceResolver/candidates`), which the client reaches through `ctx.remote`.
 
 ## Edge Status
 
-### **Not Implemented**
-Neither `dsh-file-reference` nor `dsh-session-reference` is in Edge's dependencies. No host-side plugins are installed. The client-side Typert remote contributions for these namespaces are mounted by `dsh-api-remotes` (part of the 33-plugin client bundle), but without a host-side service the Typert gateway returns `service-unavailable` for any RPC call.
+### Implemented in 0.11.0
+[#138](https://github.com/pawaca/dsh-edge/pull/138) (closes [#93](https://github.com/pawaca/dsh-edge/issues/93)):
 
-### User-visible impact
+ - **`dsh-session-reference@0.1.2-rc.1` runs unchanged.** It injects only `sessionQuery`, which `EdgeSessionQuery` already serves. Its TYPERT face is registered so the gateway routes `sessionReferenceResolver/candidates`.
+ - **`dsh-file-reference@0.1.2-rc.1` runs unchanged as the seam; the Edge supplies the provider.** `EdgeFileReferenceService` (`edge-file-reference.ts`) extends the upstream abstract service and answers each query from exactly one Computer VFS directory listing: the session working directory for a bare fragment, or the directory a trailing slash names. It refuses paths that escape the working directory, hides dot-prefixed entries unless the fragment starts with `.`, ranks by exact/prefix/substring match with directories first, and installs the upstream `FILE_REFERENCE_PROMPT` section so the model reads a mentioned file before claiming to have inspected it.
+ - **`withWorkspaceFiles`** (`instance.ts` → `EdgeSessionStoreConfig`) runs one bounded Computer VFS read outside an agent turn, because completion happens before a turn exists and `EdgeFileSystem` has no bound VFS then. The directory picker (0.11.0) reuses the same accessor.
+ - **`dsh-client-ui-reference`** left the exclusion list and joined the reviewed boot graph, so the composer's `@` picker is upstream UI.
 
- - `@file` mentions in the composer do not produce file completion suggestions
- - `@session` mentions do not produce cross-session context references
- - The model can still access files via `read`/`write` tools; only the composer mention UX is missing
+### User-visible behavior
 
-## TODO
+ - `@` in the composer lists workspace entries; typing `dir/` descends one level (one VFS call per keystroke, no recursive index).
+ - `@` also lists other sessions, filterable by title; a mentioned session's snapshot is appended to the model request as untrusted context.
+ - Paths outside the working directory (`@../`) produce no candidates.
 
-> 
- **Evaluate file-reference installation.** ([#93](https://github.com/pawaca/dsh-edge/issues/93)) `FileReferenceService` discovers files via the filesystem. Edge has `EdgeFileSystem` on `ctx.fs`, so the service's dependency may already be satisfied. If `inject` requirements are met, installing it could enable `@file` mentions with zero adapter code — the Typert gateway would auto-route the RPC.
+### Notes
+ - Agent-scoped Remotes (`fileReferences/list`, `sessionReferenceResolver/candidates`, like `commands/*` before them) resume a cold session through the upstream `SessionController` and keep it resident until Durable Object eviction; turns still open one agent per turn.
+ - The Edge ranker cannot reuse upstream scoring: it is private to the `node:fs`-bound `WorkspaceFileSearch` in `dsh-file-reference-local`.
 
-> 
- **Evaluate session-reference installation.** ([#93](https://github.com/pawaca/dsh-edge/issues/93)) `SessionReferenceResolver` reads transcripts from other sessions. This requires `ctx.sessions` (available) and potentially `ctx.sessionPersistence` for cold session reads. May need Edge-specific cold-read support similar to the projection cache's cold-snapshot path.
+## Architecture Summary
+
+| Component | Category | Edge Code |
+|---|---|---|
+| `SessionReferenceResolver` | Reuse | One `ctx.plugin()` call + TYPERT registration |
+| `FileReferenceService` seam | Reuse | — |
+| `EdgeFileReferenceService` | Bridge | Computer VFS provider (`edge-file-reference.ts`) |
+| `withWorkspaceFiles` accessor | Bridge | VFS access outside a turn |
+| `dsh-client-ui-reference` | Reuse | Un-excluded in the Web assembly |
+
+## History
+
+Before 0.11.0 neither host package was installed; the "already mounted" client contribution was only the generated Remote client in `dsh-api-remotes`, while the composer UI was explicitly excluded from the assembly.
