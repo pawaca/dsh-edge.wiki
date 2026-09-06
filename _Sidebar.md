@@ -11,7 +11,7 @@
 - **Session & Persistence**
   - [Session](Session)
   - [Session Query](Session-Query) ⚠️
-  - [Session Reference](Session-Reference) 🚫
+  - [Session Reference](Session-Reference)
   - [Session Title](Session-Title)
   - [Session Projection](Session-Projection)
   - [Session Persistence](Session-Persistence)
@@ -40,8 +40,8 @@
   - [Approval](Approval) 🚫
   - [Permission Presets](Permission-Presets) 🚫
   - [Sandbox](Sandbox) ⚠️
-  - [Plan Mode](Plan-Mode) 🚫
-  - [User Interaction](User-Interaction) 🚫
+  - [Plan Mode](Plan-Mode)
+  - [User Interaction](User-Interaction)
   - [Commands](Commands)
   - [Schedule](Schedule) 🚫
   - [Message Feedback](Message-Feedback)
@@ -56,7 +56,7 @@
   - [Workspace](Workspace)
   - [User Settings](User-Settings)
   - [User Credentials](User-Credentials)
-  - [Plugin Inventory](Plugin-Inventory) 🚫
+  - [Plugin Inventory](Plugin-Inventory)
   - [MCP Client](MCP-Client) 🚫
 - **Development**
   - [Roadmap](Roadmap)
@@ -75,7 +75,7 @@
 - **会话与持久化**
   - [会话](Session-zh)
   - [会话查询](Session-Query-zh) ⚠️
-  - [会话引用](Session-Reference-zh) 🚫
+  - [会话引用](Session-Reference-zh)
   - [会话标题](Session-Title-zh)
   - [会话投影](Session-Projection-zh)
   - [会话持久化](Session-Persistence-zh)
@@ -104,8 +104,8 @@
   - [审批](Approval-zh) 🚫
   - [权限预设](Permission-Presets-zh) 🚫
   - [沙箱](Sandbox-zh) ⚠️
-  - [计划模式](Plan-Mode-zh) 🚫
-  - [用户交互](User-Interaction-zh) 🚫
+  - [计划模式](Plan-Mode-zh)
+  - [用户交互](User-Interaction-zh)
   - [命令](Commands-zh)
   - [定时任务](Schedule-zh) 🚫
   - [消息反馈](Message-Feedback-zh)
@@ -120,7 +120,7 @@
   - [工作区](Workspace-zh)
   - [用户设置](User-Settings-zh)
   - [用户凭据](User-Credentials-zh)
-  - [插件清单](Plugin-Inventory-zh) 🚫
+  - [插件清单](Plugin-Inventory-zh)
   - [MCP 客户端](MCP-Client-zh) 🚫
 - **开发**
   - [路线图](Roadmap-zh)

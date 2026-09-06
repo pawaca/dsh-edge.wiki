@@ -17,7 +17,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 
 - [Session](Session) / [会话](Session-zh)
 - [Session Query](Session-Query) / [会话查询](Session-Query-zh) — ⚠️ Partial
-- [Session Reference](Session-Reference) / [会话引用](Session-Reference-zh) — 🚫 Not implemented
+- [Session Reference](Session-Reference) / [会话引用](Session-Reference-zh)
 - [Session Title](Session-Title) / [会话标题](Session-Title-zh)
 - [Session Projection](Session-Projection) / [会话投影](Session-Projection-zh)
 - [Session Persistence](Session-Persistence) / [会话持久化](Session-Persistence-zh)
@@ -52,8 +52,8 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Approval](Approval) / [审批](Approval-zh) — 🚫 Not implemented
 - [Permission Presets](Permission-Presets) / [权限预设](Permission-Presets-zh) — 🚫 Not implemented
 - [Sandbox](Sandbox) / [沙箱](Sandbox-zh) — ⚠️ Patch only
-- [Plan Mode](Plan-Mode) / [计划模式](Plan-Mode-zh) — 🚫 Not implemented
-- [User Interaction](User-Interaction) / [用户交互](User-Interaction-zh) — 🚫 Not implemented
+- [Plan Mode](Plan-Mode) / [计划模式](Plan-Mode-zh)
+- [User Interaction](User-Interaction) / [用户交互](User-Interaction-zh)
 - [Commands](Commands) / [命令](Commands-zh)
 - [Schedule](Schedule) / [定时任务](Schedule-zh) — 🚫 Not implemented
 - [Message Feedback](Message-Feedback) / [消息反馈](Message-Feedback-zh)
@@ -70,7 +70,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Workspace](Workspace) / [工作区](Workspace-zh)
 - [User Settings](User-Settings) / [用户设置](User-Settings-zh)
 - [User Credentials](User-Credentials) / [用户凭据](User-Credentials-zh)
-- [Plugin Inventory](Plugin-Inventory) / [插件清单](Plugin-Inventory-zh) — 🚫 Not implemented
+- [Plugin Inventory](Plugin-Inventory) / [插件清单](Plugin-Inventory-zh)
 - [MCP Client](MCP-Client) / [MCP 客户端](MCP-Client-zh) — 🚫 Not implemented
 
 ## Development
