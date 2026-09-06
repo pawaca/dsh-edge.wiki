@@ -12,11 +12,11 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.11.0
 | [#103](https://github.com/pawaca/dsh-edge/issues/103) | Skill tool integration | [#121](https://github.com/pawaca/dsh-edge/pull/121) | 0.9.0 |
 | [#109](https://github.com/pawaca/dsh-edge/issues/109) | Install CommandRegistry | [#122](https://github.com/pawaca/dsh-edge/pull/122) | 0.9.0 |
 | [#95](https://github.com/pawaca/dsh-edge/issues/95) | Remove handleEdgeRemote stub | [#122](https://github.com/pawaca/dsh-edge/pull/122) | 0.9.0 |
-| [#111](https://github.com/pawaca/dsh-edge/issues/111) | Plugin inventory (upstream gateway over an Edge loader projection) | [#137](https://github.com/pawaca/dsh-edge/pull/137) | main |
-| [#107](https://github.com/pawaca/dsh-edge/issues/107) | User interaction (upstream user questions + `ask_user_question` over the forwarded event stream) | [#136](https://github.com/pawaca/dsh-edge/pull/136) | main |
-| [#93](https://github.com/pawaca/dsh-edge/issues/93) | Session Reference (upstream session/file references, Computer VFS file provider) | [#138](https://github.com/pawaca/dsh-edge/pull/138) | main |
-| [#108](https://github.com/pawaca/dsh-edge/issues/108) | Plan mode (upstream plugin + Web plan control) | [#140](https://github.com/pawaca/dsh-edge/pull/140) | main |
-| [#139](https://github.com/pawaca/dsh-edge/issues/139) | Directory picker `browse` backend over the Computer VFS | [#141](https://github.com/pawaca/dsh-edge/pull/141) | main |
+| [#111](https://github.com/pawaca/dsh-edge/issues/111) | Plugin inventory (upstream gateway over an Edge loader projection) | [#137](https://github.com/pawaca/dsh-edge/pull/137) | 0.11.0 |
+| [#107](https://github.com/pawaca/dsh-edge/issues/107) | User interaction (upstream user questions + `ask_user_question` over the forwarded event stream) | [#136](https://github.com/pawaca/dsh-edge/pull/136) | 0.11.0 |
+| [#93](https://github.com/pawaca/dsh-edge/issues/93) | Session Reference (upstream session/file references, Computer VFS file provider) | [#138](https://github.com/pawaca/dsh-edge/pull/138) | 0.11.0 |
+| [#108](https://github.com/pawaca/dsh-edge/issues/108) | Plan mode (upstream plugin + Web plan control) | [#140](https://github.com/pawaca/dsh-edge/pull/140) | 0.11.0 |
+| [#139](https://github.com/pawaca/dsh-edge/issues/139) | Directory picker `browse` backend over the Computer VFS | [#141](https://github.com/pawaca/dsh-edge/pull/141) | 0.11.0 |
 
 ## Tier 1 — Moderate Integration
 

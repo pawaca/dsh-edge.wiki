@@ -12,11 +12,11 @@
 | [#103](https://github.com/pawaca/dsh-edge/issues/103) | Skill 工具集成 | [#121](https://github.com/pawaca/dsh-edge/pull/121) | 0.9.0 |
 | [#109](https://github.com/pawaca/dsh-edge/issues/109) | 安装 CommandRegistry | [#122](https://github.com/pawaca/dsh-edge/pull/122) | 0.9.0 |
 | [#95](https://github.com/pawaca/dsh-edge/issues/95) | 删除 handleEdgeRemote 桩 | [#122](https://github.com/pawaca/dsh-edge/pull/122) | 0.9.0 |
-| [#111](https://github.com/pawaca/dsh-edge/issues/111) | 插件清单（上游 gateway 加 Edge loader 投影） | [#137](https://github.com/pawaca/dsh-edge/pull/137) | main |
-| [#107](https://github.com/pawaca/dsh-edge/issues/107) | 用户交互（上游 user questions 加 `ask_user_question`，经转发事件流） | [#136](https://github.com/pawaca/dsh-edge/pull/136) | main |
-| [#93](https://github.com/pawaca/dsh-edge/issues/93) | 会话引用（上游会话/文件引用，Computer VFS 文件 provider） | [#138](https://github.com/pawaca/dsh-edge/pull/138) | main |
-| [#108](https://github.com/pawaca/dsh-edge/issues/108) | 计划模式（上游插件加 Web 端 plan 控件） | [#140](https://github.com/pawaca/dsh-edge/pull/140) | main |
-| [#139](https://github.com/pawaca/dsh-edge/issues/139) | 目录选择器 `browse` 后端（Computer VFS） | [#141](https://github.com/pawaca/dsh-edge/pull/141) | main |
+| [#111](https://github.com/pawaca/dsh-edge/issues/111) | 插件清单（上游 gateway 加 Edge loader 投影） | [#137](https://github.com/pawaca/dsh-edge/pull/137) | 0.11.0 |
+| [#107](https://github.com/pawaca/dsh-edge/issues/107) | 用户交互（上游 user questions 加 `ask_user_question`，经转发事件流） | [#136](https://github.com/pawaca/dsh-edge/pull/136) | 0.11.0 |
+| [#93](https://github.com/pawaca/dsh-edge/issues/93) | 会话引用（上游会话/文件引用，Computer VFS 文件 provider） | [#138](https://github.com/pawaca/dsh-edge/pull/138) | 0.11.0 |
+| [#108](https://github.com/pawaca/dsh-edge/issues/108) | 计划模式（上游插件加 Web 端 plan 控件） | [#140](https://github.com/pawaca/dsh-edge/pull/140) | 0.11.0 |
+| [#139](https://github.com/pawaca/dsh-edge/issues/139) | 目录选择器 `browse` 后端（Computer VFS） | [#141](https://github.com/pawaca/dsh-edge/pull/141) | 0.11.0 |
 
 ## 第一层 — 中等集成
 
