@@ -15,32 +15,23 @@ All reminders are event-sourced: `schedule/change` events (create, delete, dispa
 
 ## Current Edge Status
 
-**Not implemented.** No schedule-related packages are installed. The upstream `dsh-schedule` package is not in Edge's dependencies.
+**Implemented in 0.12.0** ([#151](https://github.com/pawaca/dsh-edge/pull/151), [#110](https://github.com/pawaca/dsh-edge/issues/110)). The upstream `dsh-schedule` package is installed with a DO alarm adapter as the timer backend. Reminders fire even when all browser tabs are closed. Limits are 128 active reminders per owner and a 4 KiB JSON-encoded prompt per reminder. Repeating intervals must be at least 300 seconds.
 
 ## Cloudflare Enablers
 
-The primary building block already exists in Edge: **Durable Object alarms**. Edge currently uses `ctx.storage.setAlarm()` for WebSocket downlink expiry management. The same mechanism could power scheduled reminders.
+The primary building block is **Durable Object alarms**. Edge uses `ctx.storage.setAlarm()` to multiplex multiple pending reminders via earliest-wins scheduling, re-arming after each fire.
 
-| Enabler | Plan | Feasibility | Notes |
+| Enabler | Plan | Status | Notes |
 |---|---|---|---|
-| DO alarms | Free | High | Already used by Edge for downlink expiry. One alarm per DO — would need multiplexing (earliest-wins scheduling, re-arm after each fire). |
-| Cron Triggers | Free | Medium | Global Worker-level cron, not per-session. Could poll DOs for due reminders, but adds latency and complexity. |
-| Queues | Paid | Low | Message queues with delayed delivery. Over-engineered for session-local reminders. |
-
-### Integration path
-The most natural approach: install the upstream Schedule service and replace its in-process timer with a DO alarm adapter. The upstream service already handles event sourcing, timezone parsing, and DST — only the timer backend needs replacement. The DO alarm would fire at the earliest pending reminder time, the handler would dispatch due reminders via `agent.followup()`, then re-arm for the next one.
-
-Key constraint: DOs support only one alarm at a time. The adapter must maintain a sorted list of pending reminders and always set the alarm to the earliest. This is the same earliest-wins pattern Edge already uses for downlink expiry.
+| DO alarms | Free | ✅ In use | Earliest-wins multiplexing. One alarm per DO, re-armed after each dispatch. |
+| Cron Triggers | Free | Not used | Global Worker-level cron, not per-session. |
+| Queues | Paid | Not used | Over-engineered for session-local reminders. |
 
 ## Architecture Summary
 
 | Component | Status | Enabler |
 |---|---|---|
-| Schedule service (event sourcing, timezone, types) | 🚫 Not installed | Upstream plugin — likely direct reuse |
-| Timer backend | 🚫 Not implemented | DO alarm adapter (free plan) |
-| Reminder delivery | 🚫 Not implemented | `agent.followup()` — same as GoalRoundDriver |
-
-## TODO
-
-> ([#110](https://github.com/pawaca/dsh-edge/issues/110)) 
-  **Evaluate upstream Schedule service installation.** Check `inject` requirements. The service needs a timer backend — evaluate whether a DO alarm adapter can satisfy the upstream interface. Reminder delivery via `agent.followup()` follows the same pattern as GoalRoundDriver. All functionality could work on the free plan.
+| Schedule service (event sourcing, timezone, types) | ✅ Installed | Upstream `dsh-schedule` plugin |
+| Timer backend | ✅ Implemented | DO alarm adapter (free plan) |
+| Reminder delivery | ✅ Implemented | Queue admission via durable main-session queue |
+| Failure isolation | ✅ Implemented | Per-session backoff; broken reminders cannot block healthy sessions |

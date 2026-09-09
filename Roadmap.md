@@ -1,6 +1,6 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.11.0.
+Open issues organized by effort, impact, and dependencies. Updated as of v0.12.0.
 
 ## Recently Completed
 
@@ -17,6 +17,7 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.11.0
 | [#93](https://github.com/pawaca/dsh-edge/issues/93) | Session Reference (upstream session/file references, Computer VFS file provider) | [#138](https://github.com/pawaca/dsh-edge/pull/138) | 0.11.0 |
 | [#108](https://github.com/pawaca/dsh-edge/issues/108) | Plan mode (upstream plugin + Web plan control) | [#140](https://github.com/pawaca/dsh-edge/pull/140) | 0.11.0 |
 | [#139](https://github.com/pawaca/dsh-edge/issues/139) | Directory picker `browse` backend over the Computer VFS | [#141](https://github.com/pawaca/dsh-edge/pull/141) | 0.11.0 |
+| [#110](https://github.com/pawaca/dsh-edge/issues/110) | Scheduled reminders (DO alarm adapter) | [#151](https://github.com/pawaca/dsh-edge/pull/151) | 0.12.0 |
 
 ## Tier 1 — Moderate Integration
 
@@ -25,7 +26,6 @@ Upstream plugins with no platform blockers. Require adapter code or dependency w
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
 | [#123](https://github.com/pawaca/dsh-edge/issues/123) | Skill management slash commands | None (`ctx.userQuestions` available for confirmations) | All | Days |
-| [#110](https://github.com/pawaca/dsh-edge/issues/110) | Scheduled reminders (DO alarm adapter) | None | All | Days |
 | [#100](https://github.com/pawaca/dsh-edge/issues/100) | Background jobs (DO-based registry) | None | All | Days-week |
 
 ## Tier 2 — Architecture Evaluation
@@ -77,4 +77,4 @@ Background Jobs (#100) ──→ Subagent (#105) ──→ Workflow (#104)
 Subprocess (#98) ──→ PTY (#99)
 ```
 
-**Interactive agent capabilities landed**: User Interaction (#107), Plan Mode (#108), Session/File References (#93), Plugin Inventory (#111), and the directory picker browse backend (#139) are on main, each installing the upstream package as-is with only a Workers-side seam. Two of the four `ApiProxyService` blockers (#96) are now cleared; it still waits on Session Query FTS (#92), Subagent (#105), and upstream publication of `dsh-apiproxy`. The next highest-impact items are **Skill Commands (#123)**, now fully unblocked, and the **Background Jobs (#100) → Subagent (#105)** chain.
+**Interactive agent capabilities landed**: User Interaction (#107), Plan Mode (#108), Session/File References (#93), Plugin Inventory (#111), the directory picker browse backend (#139), and **Scheduled Reminders (#110)** are on main, each installing the upstream package as-is with only a Workers-side seam. Schedule uses a DO alarm adapter for timer delivery; reminders fire even when all browser tabs are closed. Two of the four `ApiProxyService` blockers (#96) are now cleared; it still waits on Session Query FTS (#92), Subagent (#105), and upstream publication of `dsh-apiproxy`. The next highest-impact items are **Skill Commands (#123)**, now fully unblocked, and the **Background Jobs (#100) → Subagent (#105)** chain.

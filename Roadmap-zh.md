@@ -1,6 +1,6 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.11.0。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.12.0。
 
 ## 近期已完成
 
@@ -17,6 +17,7 @@
 | [#93](https://github.com/pawaca/dsh-edge/issues/93) | 会话引用（上游会话/文件引用，Computer VFS 文件 provider） | [#138](https://github.com/pawaca/dsh-edge/pull/138) | 0.11.0 |
 | [#108](https://github.com/pawaca/dsh-edge/issues/108) | 计划模式（上游插件加 Web 端 plan 控件） | [#140](https://github.com/pawaca/dsh-edge/pull/140) | 0.11.0 |
 | [#139](https://github.com/pawaca/dsh-edge/issues/139) | 目录选择器 `browse` 后端（Computer VFS） | [#141](https://github.com/pawaca/dsh-edge/pull/141) | 0.11.0 |
+| [#110](https://github.com/pawaca/dsh-edge/issues/110) | 定时提醒（DO alarm 适配器） | [#151](https://github.com/pawaca/dsh-edge/pull/151) | 0.12.0 |
 
 ## 第一层 — 中等集成
 
@@ -25,7 +26,6 @@
 | # | 标题 | 依赖 | Plan | 工作量 |
 |---|---|---|---|---|
 | [#123](https://github.com/pawaca/dsh-edge/issues/123) | 技能管理斜杠命令 | 无（确认可用 `ctx.userQuestions`） | 全部 | 天 |
-| [#110](https://github.com/pawaca/dsh-edge/issues/110) | 定时提醒（DO alarm 适配器） | 无 | 全部 | 天 |
 | [#100](https://github.com/pawaca/dsh-edge/issues/100) | 后台任务（DO 注册表） | 无 | 全部 | 天–周 |
 
 ## 第二层 — 架构评估
@@ -77,4 +77,4 @@ Background Jobs (#100) ──→ Subagent (#105) ──→ Workflow (#104)
 Subprocess (#98) ──→ PTY (#99)
 ```
 
-**交互式 agent 能力已落地**：用户交互（#107）、计划模式（#108）、会话/文件引用（#93）、插件清单（#111）和目录选择器 browse 后端（#139）均已进入 main，全部原样安装上游包，Edge 只提供 Workers 侧的 seam。`ApiProxyService` 替换（#96）的四个阻塞项已清掉两个，仍需等会话查询 FTS（#92）、子代理（#105）以及上游发布 `dsh-apiproxy`。下一步最高影响的是已完全解锁的**技能命令（#123）**，以及**后台任务（#100）→ 子代理（#105）**链。
+**交互式 agent 能力已落地**：用户交互（#107）、计划模式（#108）、会话/文件引用（#93）、插件清单（#111）、目录选择器 browse 后端（#139）以及**定时提醒（#110）**均已进入 main，全部原样安装上游包，Edge 只提供 Workers 侧的 seam。Schedule 使用 DO alarm 适配器投递定时器；即使所有浏览器 tab 关闭，提醒也会触发。`ApiProxyService` 替换（#96）的四个阻塞项已清掉两个，仍需等会话查询 FTS（#92）、子代理（#105）以及上游发布 `dsh-apiproxy`。下一步最高影响的是已完全解锁的**技能命令（#123）**，以及**后台任务（#100）→ 子代理（#105）**链。

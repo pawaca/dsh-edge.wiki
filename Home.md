@@ -55,7 +55,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Plan Mode](Plan-Mode) / [计划模式](Plan-Mode-zh)
 - [User Interaction](User-Interaction) / [用户交互](User-Interaction-zh)
 - [Commands](Commands) / [命令](Commands-zh)
-- [Schedule](Schedule) / [定时任务](Schedule-zh) — 🚫 Not implemented
+- [Schedule](Schedule) / [定时任务](Schedule-zh)
 - [Message Feedback](Message-Feedback) / [消息反馈](Message-Feedback-zh)
 
 ## Platform & Access
