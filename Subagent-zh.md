@@ -1,5 +1,5 @@
 # 子代理
-未实现。Edge 有 session 分叉但没有 agent 委派。
+一次性前台委派。在 0.13.0 中发布。
 
 上游参考：[子代理](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/subagent)
 
@@ -14,36 +14,40 @@
 
 ## Edge 当前状态
 
-未实现 `SubagentRuntime` 未安装。apiproxy 返回桩响应：
+**一次性委派已实现**（0.13.0）。上游 `SubagentRuntime`、`spawn-in-process` provider 和 `dsh-tool-subagent` 在 owner Durable Object 内原样挂载。
 
-  - `subagents.list` → 空数组，`parentAvailable: false`
-  - `subagents.history`、`subagents.prompt`、`subagents.interrupt` → `unsupported`
+### 已实现
 
-### Edge 已有的能力
+- LLM 可通过 `subagent` 工具委派聚焦的子任务。子 agent 在同一 cordis Context 内运行，与父代理共享工作区 VFS、Shell 后端和 LLM 适配器。
+- 委派深度上限为一级（`maxDepth: 1`）。
+- 子会话事件通过现有的 mux WebSocket 下行链路广播。上游 `dsh-client-ui-subagent` 血缘关系切换器在浏览器横幅中渲染。
+- `EdgeAgentPresets` 实现了 `composedPreset()` 和 `composeFrom()`，子会话 header 记录正确的 preset，子代理的作用域链继承全局组合。
+- 子代理 typert 已注册，浏览器的 `subagents/list` RPC 可用。
+- `subagent` 工具豁免短工具池的 60 秒执行期限。子 Agent 调度的子工具仍正常通过工具池。
+- 用户取消级联到子代理。取消原因携带可读消息。
 
-Edge 有 **session 分叉**（`forkSession()`），从父 session 的事件前缀创建子 session。保留 `parentSession` 血统关系并复制模型选择、cwd 和平衡的 turn 历史。但 session 分叉是对话分支——子 session 独立运行，没有委派契约、结构化输出、父通知或生命周期协调。
+### 尚未实现
 
-## Cloudflare 使能技术
-
-| 方案 | 实现方式 | Plan | 复杂度 |
-|---|---|---|---|
-| DO 内部子代理 | 一个 cordis Context 中运行多个 `Agent` 实例。现有的 `AgentRegistry` 已支持多 agent。安装 `SubagentRuntime` 搭配进程内 fork provider。 | 免费 | 中等 — 需验证 inject 依赖和单 DO 内并发 turn 管理 |
-| DO 间委派 | 父 DO 通过内部 `fetch()` 在同一个或新的 DO 中生成子 session。子代理运行自己的 agent loop。结果通过 session 事件或 KV 通信。 | 免费 | 高 — 需要跨 DO 协调协议，无共享 cordis Context |
-| Container 隔离子代理 | 子 agent 在 Cloudflare Container 中运行，拥有完整 Linux 能力。父 DO 通过 Container API 协调。 | 付费（Enterprise/beta） | 非常高 — 不同运行时，需自定义 provider |
-
-最可行的路径是 **DO 内部子代理**：上游的 `SubagentRuntime` 是一个 cordis 插件，有进程内 fork provider。如果其 `inject` 依赖可满足，可以直接安装——Edge 的 `AgentRegistry` 已管理多个 agent 实例，现有的 session 分叉基础设施（`forkSession()`）提供了种子事件机制。
+- **可续跑的子代理** — 需要 `ctx.jobs`（Background Jobs #100）。目前仅一次性。
+- **后台模式** — `enableRunInBackground: false`。模型等待子代理完成。
+- **多级嵌套** — `maxDepth: 1`。子代理不能再委派。
+- **每个子代理的模型选择** — 未启用。子代理继承父代理的 provider 和 model。
 
 ## 架构总结
 
 | 组件 | 状态 | Edge 代码 |
 |---|---|---|
-| SubagentRuntime | 缺失 | 未安装 |
-| Session 分叉 | 复用 | `forkSession()` — 仅对话分支 |
-| Subagent apiproxy | 桩 | 返回 empty/unsupported |
-| 客户端子代理 UI | 复用 | 包含在 44 个插件中但无服务端 provider |
+| SubagentRuntime | ✅ 已安装 | `session-store.ts` — 上游插件，typert 已注册 |
+| Spawn-in-process provider | ✅ 已安装 | `session-store.ts` — `providerName: 'spawn'` |
+| Tool subagent | ✅ 已安装 | `session-store.ts` — `maxDepth: 1`，仅前台 |
+| EdgeAgentPresets | ✅ 完整 | `session-store.ts` — `resolve`、`mount`、`composedPreset`、`composeFrom` |
+| 子代理 Shell 绑定 | ✅ 自动 | `session-store.ts` — `agent/created` 监听器继承父 shell |
+| 短工具豁免 | ✅ 已应用 | `short-tool-pool.ts` — `LONG_TOOLS` 集合 |
+| 子代理 typert | ✅ 已注册 | `session-store.ts` — `dsh-subagent/typert` |
+| Session 分叉 | 复用 | `forkSession()` — 对话分支，与委派独立 |
 
-## TODO
+## 下一步
 
-> **评估 DO 内部 SubagentRuntime 安装。**检查 `SubagentRuntime` 的 `inject` 要求。进程内 fork provider 可能需要 `ctx.subprocess` 或 `ctx.jobs`——如果是，最小桩或 Edge 自有的 fork-only provider 可以满足契约。关键问题是一次性委派能否在单个 DO 的执行时间限制内工作（免费 30s，付费 30min）。
+> **Background Jobs（#100）解锁可续跑的子代理。**一旦 `ctx.jobs` 可用，可启用 `enableRunInBackground` 和可续跑模式。上游 `dsh-subagent` 已支持这些模式；Edge 只需要任务注册表。
 
-> **评估与 Background Jobs 的关系。**可续跑的子代理依赖 `ctx.jobs` 进行生命周期管理。如果 Background Jobs 先实现，可续跑子代理支持可能自然跟随。
+> **多级嵌套**可以在理解单个 DO 执行预算内的资源影响后，通过修改 `maxDepth` 提升。

@@ -1,5 +1,5 @@
 # Subagent
-Not implemented. Edge has session fork but not agent delegation.
+One-shot foreground delegation. Shipped in 0.13.0.
 
 Upstream reference: [Subagent](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/subagent)
 
@@ -14,36 +14,40 @@ Key capabilities: depth-limited delegation, tool filtering per child, per-child 
 
 ## Current Edge State
 
-Not Implemented `SubagentRuntime` is not installed. The apiproxy returns stubs:
+**One-shot delegation is implemented** (0.13.0). The upstream `SubagentRuntime`, `spawn-in-process` provider, and `dsh-tool-subagent` are mounted as-is inside the owner Durable Object.
 
-  - `subagents.list` → empty array with `parentAvailable: false`
-  - `subagents.history`, `subagents.prompt`, `subagents.interrupt` → `unsupported`
+### What works
 
-### What Edge does have
+- The LLM can delegate focused subtasks via the `subagent` tool. The child agent runs inside the same cordis Context and shares the parent's workspace VFS, shell backend, and LLM adapter.
+- Delegation depth is capped at one level (`maxDepth: 1`).
+- Child session events broadcast through the existing mux WebSocket downlink. The upstream `dsh-client-ui-subagent` lineage switcher renders in the browser banner.
+- `EdgeAgentPresets` implements `composedPreset()` and `composeFrom()` so the child session header records the correct preset and the child's scope chain inherits the global composition.
+- The subagent typert is registered, enabling the browser's `subagents/list` RPC.
+- The `subagent` tool is exempt from the short-tool pool's 60-second execution deadline. Child tools dispatched by the child agent still go through the pool normally.
+- User cancellation cascades to the child. The cancel cause carries a readable message.
 
-Edge has **session fork** (`forkSession()`) which creates a child session from a parent's event prefix. This preserves `parentSession` lineage and copies the model selection, cwd, and balanced turn history. However, session fork is conversation branching — the child runs independently with no delegation contract, no structured output, no parent notification, and no lifecycle coordination.
+### What is not yet implemented
 
-## Cloudflare Enablers
-
-| Approach | How | Plan | Complexity |
-|---|---|---|---|
-| DO-internal subagent | Multiple `Agent` instances in one cordis Context. The existing `AgentRegistry` already supports multiple agents. Install `SubagentRuntime` with an in-process fork provider. | Free | Medium — need to verify inject requirements and concurrent turn management within a single DO |
-| DO-to-DO delegation | Parent DO spawns a child session in the same or a new DO via internal `fetch()`. Child runs its own agent loop. Results communicated via session events or KV. | Free | High — need cross-DO coordination protocol, no shared cordis Context |
-| Container-isolated subagent | Child agent runs in a Cloudflare Container with full Linux capabilities. Parent DO coordinates via Container API. | Paid (Enterprise/beta) | Very high — different runtime, needs custom provider |
-
-The most viable path is **DO-internal subagent**: the upstream `SubagentRuntime` is a cordis plugin with an in-process fork provider. If its `inject` dependencies are satisfiable, it could be installed directly — Edge's `AgentRegistry` already manages multiple agent instances, and the existing session fork infrastructure (`forkSession()`) provides the seed event mechanism.
+- **Continuable children** — requires `ctx.jobs` (Background Jobs #100). One-shot only.
+- **Background mode** — `enableRunInBackground: false`. The model waits for the child to finish.
+- **Multi-level nesting** — `maxDepth: 1`. A child cannot delegate further.
+- **Per-child model selection** — not enabled. Children inherit the parent's provider and model.
 
 ## Architecture Summary
 
 | Component | Status | Edge Code |
 |---|---|---|
-| SubagentRuntime | Missing | Not installed |
-| Session fork | Reuse | `forkSession()` — conversation branching only |
-| Subagent apiproxy | Stub | Returns empty/unsupported |
-| Client subagent UI | Reuse | Included in the 44-plugin bundle but no server provider |
+| SubagentRuntime | ✅ Installed | `session-store.ts` — upstream plugin, typert registered |
+| Spawn-in-process provider | ✅ Installed | `session-store.ts` — `providerName: 'spawn'` |
+| Tool subagent | ✅ Installed | `session-store.ts` — `maxDepth: 1`, foreground only |
+| EdgeAgentPresets | ✅ Complete | `session-store.ts` — `resolve`, `mount`, `composedPreset`, `composeFrom` |
+| Child shell binding | ✅ Automatic | `session-store.ts` — `agent/created` listener inherits parent shell |
+| Short-tool exemption | ✅ Applied | `short-tool-pool.ts` — `LONG_TOOLS` set |
+| Subagent typert | ✅ Registered | `session-store.ts` — `dsh-subagent/typert` |
+| Session fork | Reuse | `forkSession()` — conversation branching, independent from delegation |
 
-## TODO
+## Next Steps
 
-> **Evaluate DO-internal SubagentRuntime installation.** Check `SubagentRuntime`'s `inject` requirements. The in-process fork provider may need `ctx.subprocess` or `ctx.jobs` — if so, a minimal stub or Edge-owned fork-only provider could satisfy the contract. The key question is whether one-shot delegation can work within a single DO's execution time limits (30s free, 30min paid).
+> **Background Jobs (#100) unblocks continuable subagents.** Once `ctx.jobs` is available, `enableRunInBackground` and continuable mode can be enabled. The upstream `dsh-subagent` already supports these patterns; the Edge just needs the job registry.
 
-> **Evaluate relationship with Background Jobs.** Continuable subagents depend on `ctx.jobs` for lifecycle management. If Background Jobs (#95) is implemented first, continuable subagent support may follow naturally.
+> **Multi-level nesting** can be raised by changing `maxDepth` once the resource implications are understood within a single DO's execution budget.

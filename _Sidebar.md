@@ -34,7 +34,7 @@
   - [Web Access](Web-Access)
   - [Skills](Skills)
   - [Workflow](Workflow) 🚫
-  - [Subagent](Subagent) 🚫
+  - [Subagent](Subagent)
 - **Policy & Interaction**
   - [Goal](Goal)
   - [Approval](Approval) 🚫
@@ -43,7 +43,7 @@
   - [Plan Mode](Plan-Mode)
   - [User Interaction](User-Interaction)
   - [Commands](Commands)
-  - [Schedule](Schedule) 🚫
+  - [Schedule](Schedule)
   - [Message Feedback](Message-Feedback)
 - **Platform & Access**
   - [HTTP Server](HTTP-Server) ⚠️
@@ -98,7 +98,7 @@
   - [Web 访问](Web-Access-zh)
   - [技能](Skills-zh)
   - [工作流](Workflow-zh) 🚫
-  - [子代理](Subagent-zh) 🚫
+  - [子代理](Subagent-zh)
 - **策略与交互**
   - [目标](Goal-zh)
   - [审批](Approval-zh) 🚫
@@ -107,7 +107,7 @@
   - [计划模式](Plan-Mode-zh)
   - [用户交互](User-Interaction-zh)
   - [命令](Commands-zh)
-  - [定时任务](Schedule-zh) 🚫
+  - [定时任务](Schedule-zh)
   - [消息反馈](Message-Feedback-zh)
 - **平台与接入**
   - [HTTP 服务器](HTTP-Server-zh) ⚠️

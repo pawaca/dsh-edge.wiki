@@ -1,6 +1,6 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.12.0.
+Open issues organized by effort, impact, and dependencies. Updated as of v0.13.0.
 
 ## Recently Completed
 
@@ -18,6 +18,7 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.12.0
 | [#108](https://github.com/pawaca/dsh-edge/issues/108) | Plan mode (upstream plugin + Web plan control) | [#140](https://github.com/pawaca/dsh-edge/pull/140) | 0.11.0 |
 | [#139](https://github.com/pawaca/dsh-edge/issues/139) | Directory picker `browse` backend over the Computer VFS | [#141](https://github.com/pawaca/dsh-edge/pull/141) | 0.11.0 |
 | [#110](https://github.com/pawaca/dsh-edge/issues/110) | Scheduled reminders (DO alarm adapter) | [#151](https://github.com/pawaca/dsh-edge/pull/151) | 0.12.0 |
+| [#105](https://github.com/pawaca/dsh-edge/issues/105) | Subagent — one-shot DO-internal delegation | [#156](https://github.com/pawaca/dsh-edge/pull/156), [#158](https://github.com/pawaca/dsh-edge/pull/158), [#160](https://github.com/pawaca/dsh-edge/pull/160) | 0.13.0 |
 
 ## Tier 1 — Moderate Integration
 
@@ -35,9 +36,8 @@ Requires investigating Cloudflare products, upstream dependency graphs, or signi
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | Session Query — DO SQL FTS5 | None | All | Week |
-| [#105](https://github.com/pawaca/dsh-edge/issues/105) | Subagent — DO-internal multi-agent | #100 | All | Weeks |
 | [#113](https://github.com/pawaca/dsh-edge/issues/113) | MCP client — HTTP transport | None | All | Week |
-| [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | #92, #105, upstream `dsh-apiproxy` release | All | Weeks |
+| [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | #92, upstream `dsh-apiproxy` release | All | Weeks |
 | [#114](https://github.com/pawaca/dsh-edge/issues/114) | Steer mode UI investigation | None | All | Days |
 | [#43](https://github.com/pawaca/dsh-edge/issues/43) | Agent Presets on Workers | None | All | Weeks |
 
@@ -51,7 +51,7 @@ Requires Cloudflare Containers or other paid-plan features. Extends Edge beyond 
 | [#99](https://github.com/pawaca/dsh-edge/issues/99) | PTY sessions via Containers | #98 | Paid | Weeks |
 | [#101](https://github.com/pawaca/dsh-edge/issues/101) | LSP via Tree-sitter WASM or Containers | None | Free (WASM) / Paid (LSP) | Weeks |
 | [#102](https://github.com/pawaca/dsh-edge/issues/102) | Code runtime via Workers isolate or Containers | None | Free (JS) / Paid (multi-lang) | Weeks |
-| [#104](https://github.com/pawaca/dsh-edge/issues/104) | Workflow engine | #105, #100 | All | Weeks |
+| [#104](https://github.com/pawaca/dsh-edge/issues/104) | Workflow engine | #100 | All | Weeks |
 
 ## Tier 4 — Future Direction
 
@@ -70,11 +70,12 @@ Skill Commands (#123) ──→ (ready; delete confirmation can use ctx.userQues
 User Interaction (#107) ✓ ─┐
 directoryPicker (#139) ✓ ──┤
 Session Query (#92) ───────┼──→ ApiProxyService replacement (#96)
-Subagent (#105) ───────────┘     (also waits for upstream dsh-apiproxy / dsh-subagents to be published)
+Subagent (#105) ✓ ─────────┘     (also waits for upstream dsh-apiproxy)
 
-Background Jobs (#100) ──→ Subagent (#105) ──→ Workflow (#104)
+Background Jobs (#100) ──→ Workflow (#104)
+                       ──→ Continuable subagents (extends #105)
 
 Subprocess (#98) ──→ PTY (#99)
 ```
 
-**Interactive agent capabilities landed**: User Interaction (#107), Plan Mode (#108), Session/File References (#93), Plugin Inventory (#111), the directory picker browse backend (#139), and **Scheduled Reminders (#110)** are on main, each installing the upstream package as-is with only a Workers-side seam. Schedule uses a DO alarm adapter for timer delivery; reminders fire even when all browser tabs are closed. Two of the four `ApiProxyService` blockers (#96) are now cleared; it still waits on Session Query FTS (#92), Subagent (#105), and upstream publication of `dsh-apiproxy`. The next highest-impact items are **Skill Commands (#123)**, now fully unblocked, and the **Background Jobs (#100) → Subagent (#105)** chain.
+**Interactive agent capabilities landed**: User Interaction (#107), Plan Mode (#108), Session/File References (#93), Plugin Inventory (#111), the directory picker browse backend (#139), Scheduled Reminders (#110), and **Subagent one-shot delegation (#105)** are on main. Subagent installs the upstream `SubagentRuntime`, `spawn-in-process` provider, and `dsh-tool-subagent` with `maxDepth: 1` and foreground-only execution. Three of the four `ApiProxyService` blockers (#96) are now cleared; it still waits on Session Query FTS (#92) and upstream publication of `dsh-apiproxy`. The next highest-impact items are **Skill Commands (#123)** and **Background Jobs (#100)**, which unblocks continuable subagents and the Workflow engine (#104).

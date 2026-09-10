@@ -44,7 +44,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Web Access](Web-Access) / [Web 访问](Web-Access-zh)
 - [Skills](Skills) / [技能](Skills-zh)
 - [Workflow](Workflow) / [工作流](Workflow-zh) — 🚫 Not implemented
-- [Subagent](Subagent) / [子代理](Subagent-zh) — 🚫 Not implemented
+- [Subagent](Subagent) / [子代理](Subagent-zh)
 
 ## Policy & Interaction
 
