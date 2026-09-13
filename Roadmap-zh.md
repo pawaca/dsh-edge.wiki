@@ -60,7 +60,6 @@
 | # | 标题 | 备注 |
 |---|---|---|
 | [#94](https://github.com/pawaca/dsh-edge/issues/94) | 会话遥测 | 可选能力。评估自托管使用分析是否有价值。 |
-| — | Session-per-DO 架构 | 每个 session 独立 DO，实现内存/存储隔离。支持真正的子代理隔离和分层 VFS。见 [Core wiki](Core-zh)。 |
 
 ## 依赖图
 

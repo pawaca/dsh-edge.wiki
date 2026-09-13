@@ -60,7 +60,6 @@ Long-term architectural evolution. Not blocking current functionality.
 | # | Title | Notes |
 |---|---|---|
 | [#94](https://github.com/pawaca/dsh-edge/issues/94) | Session Telemetry | Optional capability. Evaluate if self-hosted usage analytics are valuable. |
-| — | Session-per-DO architecture | Each session in its own DO for memory/storage isolation. Enables true subagent isolation and layered VFS. See [Core wiki](Core). |
 
 ## Dependency Graph
 
