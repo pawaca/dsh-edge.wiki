@@ -61,20 +61,3 @@
 |---|---|---|
 | [#94](https://github.com/pawaca/dsh-edge/issues/94) | 会话遥测 | 可选能力。评估自托管使用分析是否有价值。 |
 
-## 依赖图
-
-```
-Skill Commands (#123) ──→ （就绪；删除确认可用 ctx.userQuestions）
-
-User Interaction (#107) ✅ ─┐
-directoryPicker (#139) ✅ ──┤
-Session Query (#92) ───────┼──→ ApiProxyService 替换 (#96)
-Subagent (#105) ✅ ─────────┘     （还需等上游发布 dsh-apiproxy）
-
-Background Jobs (#100) ✅ ──→ Workflow (#104)
-                       ──→ 可续跑子代理（扩展 #105）
-
-Subprocess (#98) ──→ PTY (#99)
-```
-
-**后台任务 → 子代理链已完成**：后台任务（#100）在 0.14.0 落地，安装 `LocalJobRegistry` 和模型侧任务工具。子代理（#105）跨 0.13.0（一次性委派）和 0.14.0（后台模式、常驻生命周期）落地。通往工作流引擎（#104）的关键依赖链已完全解除阻塞。`ApiProxyService`（#96）的四个阻塞项已清掉三个，仍需等会话查询 FTS（#92）以及上游发布 `dsh-apiproxy`。下一步最高影响的是**技能命令（#123）**。

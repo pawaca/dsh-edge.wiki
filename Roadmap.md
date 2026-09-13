@@ -61,20 +61,3 @@ Long-term architectural evolution. Not blocking current functionality.
 |---|---|---|
 | [#94](https://github.com/pawaca/dsh-edge/issues/94) | Session Telemetry | Optional capability. Evaluate if self-hosted usage analytics are valuable. |
 
-## Dependency Graph
-
-```
-Skill Commands (#123) ──→ (ready; delete confirmation can use ctx.userQuestions)
-
-User Interaction (#107) ✅ ─┐
-directoryPicker (#139) ✅ ──┤
-Session Query (#92) ───────┼──→ ApiProxyService replacement (#96)
-Subagent (#105) ✅ ─────────┘     (also waits for upstream dsh-apiproxy)
-
-Background Jobs (#100) ✅ ──→ Workflow (#104)
-                       ──→ Continuable subagents (extends #105)
-
-Subprocess (#98) ──→ PTY (#99)
-```
-
-**Background Jobs → Subagent chain completed**: Background Jobs (#100) landed in 0.14.0 with `LocalJobRegistry` and model-facing job tools. Subagent (#105) landed across 0.13.0 (one-shot delegation) and 0.14.0 (background mode, resident lifecycle). The critical dependency chain through to Workflow (#104) is fully unblocked. Three of the four `ApiProxyService` blockers (#96) are cleared; it still waits on Session Query FTS (#92) and upstream publication of `dsh-apiproxy`. The next highest-impact item is **Skill Commands (#123)**.
