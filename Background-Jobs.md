@@ -1,5 +1,6 @@
 # Background Jobs
-Not implemented. Upstream's job lifecycle registry has no server-side provider in Edge.
+
+Implemented in 0.14.0. Edge installs the upstream `LocalJobRegistry` for in-memory job lifecycle management, with model-facing tools for job control.
 
 Upstream reference: [Background Jobs](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/jobs)
 
@@ -12,31 +13,41 @@ The jobs subsystem manages long-running producer work through `ctx.jobs` (JobReg
   - **Consumer view** — `JobSnapshot` projections with status lifecycle: `running` → `stopping` → `completed`/`killed`/`failed`.
   - **Session integration** — the apiproxy subscribes to `onJobsChanged` and broadcasts `session/jobs` frames over the mux channel.
 
-## Current Edge Status
+## Edge Implementation
 
-Not implemented No `dsh-jobs` packages in dependencies. `ctx.jobs` is not available. No server-side job management exists.
+### Job Registry (0.14.0, #163)
 
-The client-side UI plugin `dsh-client-ui-jobs` **is** included in the 33-plugin bundle — it renders job status panels and controls. But without a server-side `JobRegistry`, it has nothing to display.
+Edge installs `LocalJobRegistry` (`dsh-jobs-local`) with a concurrency cap of 3 active jobs per owner. The registry is process-local (in-memory); job state lives for the duration of the DO activation.
 
-## Cloudflare Enablers
+Model-facing job control tools (`dsh-tool-jobs`):
+  - `job_output` — read the output of a completed or running job
+  - `job_list` — list active and recent jobs
+  - `job_kill` — cancel a running job
 
-| Cloudflare Product | What It Enables | Plan Requirement |
+The client-side UI plugin `dsh-client-ui-jobs` renders job status panels and controls, connected to the server-side registry via `session/jobs` frames.
+
+### Resident Agent Lifecycle (0.14.0, #165)
+
+The `LocalJobRegistry` binds job ownership to the agent's cordis scope. Before 0.14.0-alpha.2, agents were disposed after each turn, which deleted all jobs at turn end. With the resident agent lifecycle, the agent stays alive in idle phase between turns — jobs persist until the agent is explicitly disposed (session deletion or DO shutdown).
+
+### Subagent Background Mode (0.14.0, #163)
+
+The subagent tool has `enableRunInBackground` enabled. The model can dispatch a subagent with `run_in_background: true` to get a job id immediately and continue working on other tasks. When the child finishes, the parent receives a completion notice. The model collects results with `job_output` and cancels with `job_kill`. The concurrency cap rejects a 4th concurrent job.
+
+## Limitations
+
+  - **Process-local only** — job state is in-memory and does not survive DO eviction. No KV persistence for cold-session recovery.
+  - **No Container delegation** — all jobs run inside the DO's isolate, subject to Workers CPU time limits (30s free, 30min paid). Long-running jobs requiring real processes are not supported.
+  - **Concurrency cap** — 3 concurrent jobs per owner, hardcoded.
+
+## Architecture Summary
+
+| Component | Status | Notes |
 |---|---|---|
-| DO alarms | Scheduled wake-ups for deferred work. Edge already uses these for WebSocket downlink expiry. Could schedule periodic job status checks or timeout enforcement. | Free plan |
-| DO in-process execution | Short-lived jobs could run inside the DO's isolate directly — same approach as the current just-bash execution. Limited by Workers CPU time (30s free, 30min paid). | Free (30s) / Paid (30min) |
-| Cloudflare Containers | Long-running jobs needing real processes (native builds, test suites, large file operations). A Container can run alongside the DO, coordinated via fetch. Full Linux environment. | Enterprise / Workers Paid (beta) |
-
-## Architecture Gap
-
-The gap is the **JobRegistry provider**, not the concept. Upstream's `LocalJobRegistry` manages in-memory state with process-scoped cleanup. Edge would need a `DurableObjectJobRegistry` that:
-
-  - Tracks job state in DO memory (same lifecycle as the DO activation)
-  - Persists job metadata to DO KV for cold-session recovery
-  - Delegates execution to the current shell backend (just-bash) for simple jobs, or Containers for heavy work
-  - Broadcasts `session/jobs` frames through the existing WebSocket downlink
-
-The just-bash shell already runs commands synchronously in the DO. A job is essentially "a command that runs asynchronously with lifecycle tracking" — the execution engine exists, the lifecycle wrapper doesn't.
-
-## TODO
-
-> **Evaluate JobRegistry with DO-backed state.** The upstream `JobRegistry` is abstract — a DO-specific subclass could track jobs in DO memory with KV persistence for recovery. Short jobs use the existing just-bash engine; long jobs could use Containers (paid plan) when available. Start with DO-only jobs (free plan compatible) and add Container delegation as an upgrade path.
+| LocalJobRegistry | Installed | `dsh-jobs-local`, 3-job concurrency cap |
+| Job tools | Installed | `dsh-tool-jobs`: `job_output`, `job_list`, `job_kill` |
+| Subagent background mode | Enabled | `enableRunInBackground` on the subagent tool |
+| Resident agent lifecycle | Implemented | Jobs persist across turns via resident cordis scope |
+| Client UI | Connected | `dsh-client-ui-jobs` renders job panels |
+| KV persistence | Not implemented | Jobs lost on DO eviction |
+| Container delegation | Not implemented | Requires Cloudflare Containers (paid) |

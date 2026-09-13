@@ -37,7 +37,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Bash](Bash) / [Bash](Bash-zh)
 - [Subprocess](Subprocess) / [子进程](Subprocess-zh) — 🚫 Not implemented
 - [PTY Session](PTY-Session) / [PTY 会话](PTY-Session-zh) — 🚫 Not implemented
-- [Background Jobs](Background-Jobs) / [后台任务](Background-Jobs-zh) — 🚫 Not implemented
+- [Background Jobs](Background-Jobs) / [后台任务](Background-Jobs-zh)
 - [Filesystem](Filesystem) / [文件系统](Filesystem-zh)
 - [LSP Navigation](LSP-Navigation) / [LSP 导航](LSP-Navigation-zh) — 🚫 Not implemented
 - [Code Runtime](Code-Runtime) / [代码运行时](Code-Runtime-zh) — 🚫 Not implemented

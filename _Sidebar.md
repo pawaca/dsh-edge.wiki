@@ -27,7 +27,7 @@
   - [Bash](Bash)
   - [Subprocess](Subprocess) 🚫
   - [PTY Session](PTY-Session) 🚫
-  - [Background Jobs](Background-Jobs) 🚫
+  - [Background Jobs](Background-Jobs)
   - [Filesystem](Filesystem)
   - [LSP Navigation](LSP-Navigation) 🚫
   - [Code Runtime](Code-Runtime) 🚫
@@ -91,7 +91,7 @@
   - [Bash](Bash-zh)
   - [子进程](Subprocess-zh) 🚫
   - [PTY 会话](PTY-Session-zh) 🚫
-  - [后台任务](Background-Jobs-zh) 🚫
+  - [后台任务](Background-Jobs-zh)
   - [文件系统](Filesystem-zh)
   - [LSP 导航](LSP-Navigation-zh) 🚫
   - [代码运行时](Code-Runtime-zh) 🚫

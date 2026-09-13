@@ -1,5 +1,6 @@
 # Subagent
-One-shot foreground delegation. Shipped in 0.13.0.
+
+Implemented in 0.13.0 (one-shot delegation) and 0.14.0 (background mode, resident lifecycle). The upstream `SubagentRuntime` with the in-process spawn provider runs inside the same Durable Object as the parent agent.
 
 Upstream reference: [Subagent](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/subagent)
 
@@ -12,42 +13,51 @@ Upstream reference: [Subagent](https://deepseek-harness.github.io/deepseek-harne
 
 Key capabilities: depth-limited delegation, tool filtering per child, per-child persona, structured output schema, tree-scoped cancellation, and three-tier child enumeration (live → cache → persistence).
 
-## Current Edge State
+## Edge Implementation
 
-**One-shot delegation is implemented** (0.13.0). The upstream `SubagentRuntime`, `spawn-in-process` provider, and `dsh-tool-subagent` are mounted as-is inside the owner Durable Object.
+### One-Shot Delegation (0.13.0, #156)
 
-### What works
+The upstream `SubagentRuntime`, `spawn-in-process` provider, and `dsh-tool-subagent` are mounted as-is inside the owner Durable Object. The child agent runs inside the same cordis Context and shares the parent's workspace VFS, shell backend, and LLM adapter. Delegation depth is capped at one level (`maxDepth: 1`).
 
-- The LLM can delegate focused subtasks via the `subagent` tool. The child agent runs inside the same cordis Context and shares the parent's workspace VFS, shell backend, and LLM adapter.
-- Delegation depth is capped at one level (`maxDepth: 1`).
-- Child session events broadcast through the existing mux WebSocket downlink. The upstream `dsh-client-ui-subagent` lineage switcher renders in the browser banner.
-- `EdgeAgentPresets` implements `composedPreset()` and `composeFrom()` so the child session header records the correct preset and the child's scope chain inherits the global composition.
-- The subagent typert is registered, enabling the browser's `subagents/list` RPC.
-- The `subagent` tool is exempt from the short-tool pool's 60-second execution deadline. Child tools dispatched by the child agent still go through the pool normally.
-- User cancellation cascades to the child. The cancel cause carries a readable message.
+  - Child session events broadcast through the existing mux WebSocket downlink. The upstream `dsh-client-ui-subagent` lineage switcher renders in the browser banner.
+  - `EdgeAgentPresets` implements `composedPreset()` and `composeFrom()` so the child session header records the correct preset and the child's scope chain inherits the global composition.
+  - The subagent typert is registered, enabling the browser's `subagents/list` RPC.
+  - The `subagent` tool is exempt from the short-tool pool's 60-second execution deadline (#160). Child tools dispatched by the child agent still go through the pool normally.
+  - User cancellation cascades to the child. The cancel cause carries a readable message (#160).
+  - Child agents inherit the parent's Computer shell binding through an `agent/created` listener. Disposal releases the child binding automatically.
 
-### What is not yet implemented
+### Background Mode (0.14.0, #163)
 
-- **Continuable children** — requires `ctx.jobs` (Background Jobs #100). One-shot only.
-- **Background mode** — `enableRunInBackground: false`. The model waits for the child to finish.
-- **Multi-level nesting** — `maxDepth: 1`. A child cannot delegate further.
-- **Per-child model selection** — not enabled. Children inherit the parent's provider and model.
+`enableRunInBackground` is enabled on the subagent tool. The model can dispatch a subagent with `run_in_background: true` to get a job id immediately and continue working. When the child finishes, the parent receives a completion notice. Results are collected with `job_output`; running children are cancelled with `job_kill`. See [Background Jobs](Background-Jobs) for the registry details.
+
+### Resident Agent Lifecycle (0.14.0, #165)
+
+The resident agent lifecycle ensures that background subagents survive across turns:
+
+  - The workspace handle opens once on first turn and persists alongside the agent, so background subagents no longer hit a closed handle.
+  - The spill store filesystem binding persists alongside the workspace, so large tool results from background subagents no longer fail with "no workspace filesystem bound".
+  - The `LocalJobRegistry` scope stays alive between turns, so jobs are not deleted at turn end.
+
+## Limitations
+
+  - **Depth cap** — delegation depth is limited to one level (`maxDepth: 1`). No nested subagents.
+  - **Continuable mode not enabled** — only one-shot delegation is supported. No persistent child sessions, FIFO inbox, or cold recovery.
+  - **DO-internal only** — child agents run inside the same Durable Object as the parent. No cross-DO or Container-isolated delegation.
+  - **Concurrency cap** — background subagents share the 3-job concurrency limit from the `LocalJobRegistry`.
+  - **Per-child model selection** — not enabled. Children inherit the parent's provider and model.
 
 ## Architecture Summary
 
-| Component | Status | Edge Code |
+| Component | Status | Notes |
 |---|---|---|
-| SubagentRuntime | ✅ Installed | `session-store.ts` — upstream plugin, typert registered |
-| Spawn-in-process provider | ✅ Installed | `session-store.ts` — `providerName: 'spawn'` |
-| Tool subagent | ✅ Installed | `session-store.ts` — `maxDepth: 1`, foreground only |
-| EdgeAgentPresets | ✅ Complete | `session-store.ts` — `resolve`, `mount`, `composedPreset`, `composeFrom` |
-| Child shell binding | ✅ Automatic | `session-store.ts` — `agent/created` listener inherits parent shell |
-| Short-tool exemption | ✅ Applied | `short-tool-pool.ts` — `LONG_TOOLS` set |
-| Subagent typert | ✅ Registered | `session-store.ts` — `dsh-subagent/typert` |
+| SubagentRuntime | Installed | `dsh-subagent` + `spawn-in-process` provider, typert registered |
+| Subagent tool | Installed | `dsh-tool-subagent`, `maxDepth: 1`, short-tool exempt |
+| EdgeAgentPresets | Complete | `resolve`, `mount`, `composedPreset`, `composeFrom` |
+| Background mode | Enabled | `enableRunInBackground`, via `LocalJobRegistry` |
+| Child shell binding | Automatic | `agent/created` listener, auto-disposed |
+| Session events | Broadcast | Child events via mux WebSocket downlink |
+| Lineage switcher | Connected | Browser banner shows child sessions |
+| Resident lifecycle | Implemented | Workspace, spill, jobs persist across turns |
 | Session fork | Reuse | `forkSession()` — conversation branching, independent from delegation |
-
-## Next Steps
-
-> **Background Jobs (#100) unblocks continuable subagents.** Once `ctx.jobs` is available, `enableRunInBackground` and continuable mode can be enabled. The upstream `dsh-subagent` already supports these patterns; the Edge just needs the job registry.
-
-> **Multi-level nesting** can be raised by changing `maxDepth` once the resource implications are understood within a single DO's execution budget.
+| Continuable mode | Not enabled | One-shot only |
+| Cross-DO delegation | Not implemented | DO-internal only |

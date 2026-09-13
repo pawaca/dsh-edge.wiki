@@ -1,5 +1,6 @@
 # 子代理
-一次性前台委派。在 0.13.0 中发布。
+
+已在 0.13.0（一次性委派）和 0.14.0（后台模式、常驻生命周期）实现。上游 `SubagentRuntime` 搭配进程内 spawn provider 在与父代理相同的 Durable Object 内运行。
 
 上游参考：[子代理](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/subagent)
 
@@ -12,42 +13,51 @@
 
 核心能力：深度限制委派、每个子 agent 的工具过滤、独立 persona、结构化输出 schema、树作用域取消、三级子代理枚举（活跃 → 缓存 → 持久化）。
 
-## Edge 当前状态
+## Edge 实现
 
-**一次性委派已实现**（0.13.0）。上游 `SubagentRuntime`、`spawn-in-process` provider 和 `dsh-tool-subagent` 在 owner Durable Object 内原样挂载。
+### 一次性委派（0.13.0，#156）
 
-### 已实现
+上游 `SubagentRuntime`、`spawn-in-process` provider 和 `dsh-tool-subagent` 在 owner Durable Object 内原样挂载。子 agent 在同一 cordis Context 内运行，与父代理共享工作区 VFS、Shell 后端和 LLM 适配器。委派深度上限为一级（`maxDepth: 1`）。
 
-- LLM 可通过 `subagent` 工具委派聚焦的子任务。子 agent 在同一 cordis Context 内运行，与父代理共享工作区 VFS、Shell 后端和 LLM 适配器。
-- 委派深度上限为一级（`maxDepth: 1`）。
-- 子会话事件通过现有的 mux WebSocket 下行链路广播。上游 `dsh-client-ui-subagent` 血缘关系切换器在浏览器横幅中渲染。
-- `EdgeAgentPresets` 实现了 `composedPreset()` 和 `composeFrom()`，子会话 header 记录正确的 preset，子代理的作用域链继承全局组合。
-- 子代理 typert 已注册，浏览器的 `subagents/list` RPC 可用。
-- `subagent` 工具豁免短工具池的 60 秒执行期限。子 Agent 调度的子工具仍正常通过工具池。
-- 用户取消级联到子代理。取消原因携带可读消息。
+  - 子会话事件通过现有的 mux WebSocket 下行链路广播。上游 `dsh-client-ui-subagent` 血缘关系切换器在浏览器横幅中渲染。
+  - `EdgeAgentPresets` 实现了 `composedPreset()` 和 `composeFrom()`，子会话 header 记录正确的 preset，子代理的作用域链继承全局组合。
+  - 子代理 typert 已注册，浏览器的 `subagents/list` RPC 可用。
+  - `subagent` 工具豁免短工具池的 60 秒执行期限（#160）。子 Agent 调度的子工具仍正常通过工具池。
+  - 用户取消级联到子代理。取消原因携带可读消息（#160）。
+  - 子代理通过 `agent/created` 监听器自动继承父代理的 Computer Shell 绑定。销毁时自动释放。
 
-### 尚未实现
+### 后台模式（0.14.0，#163）
 
-- **可续跑的子代理** — 需要 `ctx.jobs`（Background Jobs #100）。目前仅一次性。
-- **后台模式** — `enableRunInBackground: false`。模型等待子代理完成。
-- **多级嵌套** — `maxDepth: 1`。子代理不能再委派。
-- **每个子代理的模型选择** — 未启用。子代理继承父代理的 provider 和 model。
+子代理工具启用 `enableRunInBackground`。模型可以使用 `run_in_background: true` 派出子代理，立即获得 job id 并继续工作。子代理完成后，父代理收到完成通知。使用 `job_output` 收集结果；使用 `job_kill` 取消运行中的子代理。注册表详情见[后台任务](Background-Jobs-zh)。
+
+### 常驻 Agent 生命周期（0.14.0，#165）
+
+常驻 Agent 生命周期确保后台子代理跨 turn 存活：
+
+  - 工作区句柄在首次 turn 时打开一次并随 Agent 常驻，后台子代理不再访问到已关闭的句柄。
+  - Spill 存储的文件系统绑定随工作区一起常驻，后台子代理的大型工具结果不再报错"no workspace filesystem bound"。
+  - `LocalJobRegistry` 的 scope 在 turn 之间保持存活，job 不再在 turn 结束时删除。
+
+## 限制
+
+  - **深度上限** — 委派深度限于一级（`maxDepth: 1`）。不支持嵌套子代理。
+  - **可续跑模式未启用** — 仅支持一次性委派。无持久子 session、FIFO 收件箱或冷恢复。
+  - **仅 DO 内部** — 子代理在与父代理相同的 Durable Object 内运行。无跨 DO 或 Container 隔离委派。
+  - **并发上限** — 后台子代理共享 `LocalJobRegistry` 的 3 任务并发限制。
+  - **每个子代理的模型选择** — 未启用。子代理继承父代理的 provider 和 model。
 
 ## 架构总结
 
-| 组件 | 状态 | Edge 代码 |
+| 组件 | 状态 | 备注 |
 |---|---|---|
-| SubagentRuntime | ✅ 已安装 | `session-store.ts` — 上游插件，typert 已注册 |
-| Spawn-in-process provider | ✅ 已安装 | `session-store.ts` — `providerName: 'spawn'` |
-| Tool subagent | ✅ 已安装 | `session-store.ts` — `maxDepth: 1`，仅前台 |
-| EdgeAgentPresets | ✅ 完整 | `session-store.ts` — `resolve`、`mount`、`composedPreset`、`composeFrom` |
-| 子代理 Shell 绑定 | ✅ 自动 | `session-store.ts` — `agent/created` 监听器继承父 shell |
-| 短工具豁免 | ✅ 已应用 | `short-tool-pool.ts` — `LONG_TOOLS` 集合 |
-| 子代理 typert | ✅ 已注册 | `session-store.ts` — `dsh-subagent/typert` |
+| SubagentRuntime | 已安装 | `dsh-subagent` + `spawn-in-process` provider，typert 已注册 |
+| 子代理工具 | 已安装 | `dsh-tool-subagent`，`maxDepth: 1`，短工具豁免 |
+| EdgeAgentPresets | 完整 | `resolve`、`mount`、`composedPreset`、`composeFrom` |
+| 后台模式 | 已启用 | `enableRunInBackground`，通过 `LocalJobRegistry` |
+| 子代理 Shell 绑定 | 自动 | `agent/created` 监听器，自动释放 |
+| 会话事件 | 广播 | 子事件通过 mux WebSocket 下行链路 |
+| 血缘关系切换器 | 已连接 | 浏览器横幅显示子会话 |
+| 常驻生命周期 | 已实现 | 工作区、Spill、任务跨 turn 保留 |
 | Session 分叉 | 复用 | `forkSession()` — 对话分支，与委派独立 |
-
-## 下一步
-
-> **Background Jobs（#100）解锁可续跑的子代理。**一旦 `ctx.jobs` 可用，可启用 `enableRunInBackground` 和可续跑模式。上游 `dsh-subagent` 已支持这些模式；Edge 只需要任务注册表。
-
-> **多级嵌套**可以在理解单个 DO 执行预算内的资源影响后，通过修改 `maxDepth` 提升。
+| 可续跑模式 | 未启用 | 仅一次性 |
+| 跨 DO 委派 | 未实现 | 仅 DO 内部 |

@@ -1,5 +1,6 @@
 # 后台任务
-未实现。上游的任务生命周期注册表在 Edge 中没有服务端提供者。
+
+已在 0.14.0 实现。Edge 安装上游 `LocalJobRegistry` 进行内存内任务生命周期管理，并提供模型侧任务控制工具。
 
 上游参考：[后台任务](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/jobs)
 
@@ -12,31 +13,41 @@
   - **消费者视图** — `JobSnapshot` 投影，状态生命周期：`running` → `stopping` → `completed`/`killed`/`failed`。
   - **Session 集成** — apiproxy 订阅 `onJobsChanged`，通过 mux 通道广播 `session/jobs` 帧。
 
-## Edge 当前状态
+## Edge 实现
 
-未实现 依赖中没有 `dsh-jobs` 包。`ctx.jobs` 不可用。没有服务端任务管理。
+### 任务注册表（0.14.0，#163）
 
-客户端 UI 插件 `dsh-client-ui-jobs` **已包含**在 33 个插件的 bundle 中——可以渲染任务状态面板和控件。但没有服务端的 `JobRegistry`，它无内容可显示。
+Edge 安装 `LocalJobRegistry`（`dsh-jobs-local`），每个 owner 最多 3 个并发活跃任务。注册表为进程内实现（纯内存）；任务状态在 DO 激活期间有效。
 
-## Cloudflare 可用能力
+模型侧任务控制工具（`dsh-tool-jobs`）：
+  - `job_output` — 读取已完成或运行中任务的输出
+  - `job_list` — 列出活跃和近期任务
+  - `job_kill` — 取消运行中的任务
 
-| Cloudflare 产品 | 可实现的功能 | Plan 要求 |
+客户端 UI 插件 `dsh-client-ui-jobs` 通过 `session/jobs` 帧连接服务端注册表，渲染任务状态面板和控件。
+
+### 常驻 Agent 生命周期（0.14.0，#165）
+
+`LocalJobRegistry` 通过 Agent 的 cordis scope 绑定任务所有权。0.14.0-alpha.2 之前，Agent 每 turn 结束时销毁，所有 job 随之删除。常驻 Agent 生命周期下，Agent 在 turn 之间保持 idle 状态——job 持续存在直到 Agent 被显式销毁（session 删除或 DO 关闭）。
+
+### 子代理后台模式（0.14.0，#163）
+
+子代理工具启用 `enableRunInBackground`。模型可以使用 `run_in_background: true` 派出子代理，立即获得 job id 并继续处理其他任务。子代理完成后，父代理收到完成通知。模型使用 `job_output` 收集结果，使用 `job_kill` 取消任务。并发上限会拒绝第 4 个并发任务。
+
+## 限制
+
+  - **仅进程内** — 任务状态在内存中，不会在 DO 驱逐后存活。没有 KV 持久化用于冷 session 恢复。
+  - **无 Container 委托** — 所有任务在 DO isolate 内运行，受 Workers CPU 时间限制（免费 30s，付费 30min）。不支持需要真实进程的长任务。
+  - **并发上限** — 每个 owner 3 个并发任务，硬编码。
+
+## 架构总结
+
+| 组件 | 状态 | 备注 |
 |---|---|---|
-| DO alarms | 定时唤醒用于延迟工作。Edge 已用于 WebSocket downlink 过期。可用于定期任务状态检查或超时强制。 | 免费 |
-| DO 进程内执行 | 短任务可直接在 DO isolate 内运行——和当前 just-bash 执行方式相同。受 Workers CPU 时间限制（免费 30s，付费 30min）。 | 免费 (30s) / 付费 (30min) |
-| Cloudflare Containers | 需要真实进程的长任务（原生构建、测试套件、大文件操作）。Container 可以和 DO 并行运行，通过 fetch 协调。完整 Linux 环境。 | Enterprise / Workers Paid（beta） |
-
-## 架构缺口
-
-缺口是 **JobRegistry 提供者**，不是概念本身。上游的 `LocalJobRegistry` 管理进程内存中的状态并做进程级清理。Edge 需要一个 `DurableObjectJobRegistry`：
-
-  - 在 DO 内存中追踪任务状态（与 DO 激活生命周期一致）
-  - 将任务元数据持久化到 DO KV 用于冷 session 恢复
-  - 简单任务委托给当前的 shell 后端（just-bash），重任务委托给 Container
-  - 通过现有的 WebSocket downlink 广播 `session/jobs` 帧
-
-just-bash shell 已经在 DO 内同步运行命令。任务本质上是"一个带生命周期跟踪的异步运行命令"——执行引擎已有，生命周期包装还没有。
-
-## TODO
-
-> **评估基于 DO 状态的 JobRegistry。**上游 `JobRegistry` 是抽象的——一个 DO 专属的子类可以在 DO 内存中跟踪任务并用 KV 持久化恢复。短任务用现有的 just-bash 引擎；长任务可在 Container（付费 plan）可用时使用。先做仅 DO 的任务（兼容免费 plan），Container 委托作为升级路径。
+| LocalJobRegistry | 已安装 | `dsh-jobs-local`，3 任务并发上限 |
+| 任务工具 | 已安装 | `dsh-tool-jobs`：`job_output`、`job_list`、`job_kill` |
+| 子代理后台模式 | 已启用 | 子代理工具上的 `enableRunInBackground` |
+| 常驻 Agent 生命周期 | 已实现 | 任务通过常驻 cordis scope 跨 turn 保留 |
+| 客户端 UI | 已连接 | `dsh-client-ui-jobs` 渲染任务面板 |
+| KV 持久化 | 未实现 | DO 驱逐时任务丢失 |
+| Container 委托 | 未实现 | 需要 Cloudflare Containers（付费） |
