@@ -11,13 +11,13 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Core](Core) / [核心](Core-zh)
 - [Scope](Scope) / [作用域](Scope-zh)
 - [Runtime Invariants](Runtime-Invariants) / [运行时不变量](Runtime-Invariants-zh)
-- [Agent Presets](Agent-Presets) / [Agent Preset](Agent-Presets-zh)
+- [Agent Presets](Agent-Presets) / [Agent Preset](Agent-Presets-zh) — ⚠️ Stub (hardcoded single preset, no upstream cordis.yml composition)
 
 ## Session & Persistence
 
 - [Session](Session) / [会话](Session-zh)
 - [Session Format](Session-Format) / [会话格式](Session-Format-zh)
-- [Session Query](Session-Query) / [会话查询](Session-Query-zh)
+- [Session Query](Session-Query) / [会话查询](Session-Query-zh) — ⚠️ No FTS index (memory scan instead of SQLite full-text search)
 - [Session Reference](Session-Reference) / [会话引用](Session-Reference-zh)
 - [Session Title](Session-Title) / [会话标题](Session-Title-zh)
 - [Session Projection](Session-Projection) / [会话投影](Session-Projection-zh)
