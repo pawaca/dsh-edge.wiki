@@ -11,7 +11,14 @@ Upstream reference: [Subagent](https://deepseek-harness.github.io/deepseek-harne
   - **One-shot runs** — a parent spawns a child that executes once and returns structured output. Provider-based: multiple backends (spawn, fork, ACP) coexist.
   - **Continuable children** — persistent child sessions with FIFO inbox, cold recovery, and lifecycle management. The parent can follow up, interrupt, or receive reports from the child.
 
-Key capabilities: depth-limited delegation, tool filtering per child, per-child persona, structured output schema, tree-scoped cancellation, and three-tier child enumeration (live → cache → persistence).
+Key capabilities: depth-limited delegation, tool filtering per child, per-child persona, structured output schema, tree-scoped cancellation, three-tier child enumeration (live → cache → persistence), inter-agent messaging (`sendMessage()`), and parent-owned `subagentCatalog` projection for direct-child discovery.
+
+### New in upstream 0.1.5
+
+  - **`subagentCatalog` projection** — each local child creation appends a `subagent/catalog` fact to the parent Session. The `subagentCatalog` projection exposes a direct-child list in Session observations and client snapshots, backed by `dsh-chunked-list` for immutable storage and O(D) view construction. Fork-inherited facts are excluded.
+  - **`sendMessage()` API** — exact live Agent can message a direct continuable child; a resident continuable child can also message its direct parent. Browser continuation prompts independently select Queue or Steer and may carry image parts, with attachment admission enforced before inbox acceptance.
+  - **Agent route defaults** — DSH SDK provider publishes immutable `agentRouteDefaults` for instance provider/model defaults before exact-route preflight; `start()` retains ownership of direct callers and the output cap.
+  - **Controller attachment** — `attachController(name)` must be present before `start()` can accept work for that owner; `dsh-tool-jobs` attaches one automatically.
 
 ## Edge Implementation
 
@@ -45,6 +52,9 @@ The resident agent lifecycle ensures that background subagents survive across tu
   - **DO-internal only** — child agents run inside the same Durable Object as the parent. No cross-DO or Container-isolated delegation.
   - **Concurrency cap** — background subagents share the 3-job concurrency limit from the `LocalJobRegistry`.
   - **Per-child model selection** — not enabled. Children inherit the parent's provider and model.
+  - **`subagentCatalog` projection** — upstream now records child creation as session events; Edge does not yet expose this projection via the API.
+  - **Inter-agent messaging** — upstream `sendMessage()` allows model-authored parent↔child messages; Edge does not enable this (one-shot children have no inbox after settlement).
+  - **Browser image delivery** — upstream admits image parts in browser continuation prompts to continuable children; Edge does not support this path.
 
 ## Architecture Summary
 

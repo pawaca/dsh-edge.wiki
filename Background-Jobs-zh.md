@@ -11,6 +11,7 @@
   - **JobRegistry**（`ctx.jobs`）— 抽象服务，提供 `start()`、`list()`、`get()`、`read()`、`kill()`、`wait()`。`LocalJobRegistry` 是进程本地的实现。
   - **生产者契约** — 生产者声明种类（`bash`、`subagent`），提供 `cancel()` + `done` promise + 可选的 `readOutput()` 用于流式输出。
   - **消费者视图** — `JobSnapshot` 投影，状态生命周期：`running` → `stopping` → `completed`/`killed`/`failed`。
+  - **控制器挂载** — 生产者只有在通过 `attachController(name)` 挂载了服务该 owner 的控制器后，才能启动工作。加载 `dsh-tool-jobs` 会自动挂载。没有加载控制器的 agent 组合无法启动后台工作。
   - **Session 集成** — apiproxy 订阅 `onJobsChanged`，通过 mux 通道广播 `session/jobs` 帧。
 
 ## Edge 实现

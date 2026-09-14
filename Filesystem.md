@@ -7,7 +7,7 @@ Upstream reference: [Filesystem](https://deepseek-harness.github.io/deepseek-har
 
 The filesystem subsystem gives the model safe, guarded file operations through four packages:
 
-  - **dsh-fs** — abstract `FileSystem` service (`ctx.fs`) defining `resolve`, `stat`, `lstat`, `readText`, `streamText`, `writeText`, `editText`, `readBytes`, `listDir`.
+  - **dsh-fs** — abstract `FileSystem` service (`ctx.fs`) defining `resolve`, `stat`, `lstat`, `readText`, `streamText`, `readBytes`, `readByteRange`, `writeText`, `editText`, `listDir`.
   - **dsh-fs-local** — local disk backend using `node:fs`.
   - **dsh-tool-fs** — registers four model-facing tools: `read`, `write`, `edit`, `read_image`.
   - **dsh-sandbox** — enforces writable-root policies and path canonicalization.
@@ -18,13 +18,18 @@ Write guards (`createIfAbsent`, `replaceIfVersion`) prevent stale overwrites. Ed
 
 ### Replacement EdgeFileSystem → Cloudflare Computer VFS
 
-`EdgeFileSystem` (309 lines) extends the upstream abstract `FileSystem` class. Every method delegates to the Cloudflare Computer VFS API (`vfs.readFile`, `vfs.writeFile`, `vfs.stat`, `vfs.mkdir`, `vfs.readdir`). Key adaptations:
+`EdgeFileSystem` (386 lines) extends the upstream abstract `FileSystem` class. Every method delegates to the Cloudflare Computer VFS API (`vfs.readFile`, `vfs.writeFile`, `vfs.stat`, `vfs.mkdir`, `vfs.readdir`). Key adaptations:
 
   - **AsyncLocalStorage** for turn-scoped VFS bindings — each active turn gets its own `{vfs, cwd}` pair via `runInScope()`, so concurrent sessions on the same DO never cross-contaminate.
   - **readText calls stat after read** to get the real `mtime:size` version token, matching upstream's freshness guard contract.
-  - **streamText returns a single-yield async iterable** — VFS has no streaming API, so the entire content is read then yielded once.
+  - **streamText uses real chunked streaming** — `openReadStream()` acquires a `ReadableStreamDefaultReader` from the VFS byte stream, decodes chunks through a `TextDecoder('utf-8', { fatal: true })`, normalizes `\r\n` / `\r` line endings, and yields text as chunks arrive. NUL bytes trigger `FS_NOT_TEXT`. A pending-CR state machine correctly handles chunk boundaries that split `\r\n` pairs. Failed reads close the reader with error preservation so the original cause is not masked by cleanup failures.
+  - **readBytes and readByteRange** read raw binary from the VFS byte stream. `readBytes` enforces a `maxBytes` cap and rejects with `FS_TOO_LARGE` when exceeded. `readByteRange` skips an `offset` prefix and collects up to `length` bytes — used by the workspace-files controller for bounded file previews.
   - **writeText creates parent directories** via `vfs.mkdir(parentDir, { recursive: true })` before writing, since VFS paths may not exist yet.
   - **stat/lstat return undefined for ENOENT**; other errors propagate as `FS_IO_ERROR`.
+
+### Stub EdgeFileUploadsStub
+
+`EdgeFileUploadsStub` (29 lines) registers as `ctx.fileUploads` and rejects all upload operations. The upstream workspace-files controller expects this service to exist; the stub prevents runtime errors while clearly communicating that file uploads are not supported on Edge.
 
 ### Direct Reuse ToolFs
 
@@ -51,7 +56,15 @@ Removal condition: upstream provides a VFS-compatible sandbox or removes the Nod
 
 ### VFS I/O
 
-All file operations go through Cloudflare Computer's VFS, which is an in-memory filesystem scoped to the workspace container. Reads and writes are fast (no disk I/O in the traditional sense) but bounded by the container's memory allocation. Large files may hit VFS memory limits before the upstream `FS_TOO_LARGE` byte cap.
+All file operations go through Cloudflare Computer's VFS, which is a SQLite-backed virtual filesystem scoped to the workspace. Reads and writes are fast (no disk I/O in the traditional sense) but bounded by the DO's storage limits. Large files may hit VFS memory limits before the upstream `FS_TOO_LARGE` byte cap.
+
+### Streaming vs buffered reads
+
+`streamText` now yields text in chunks as they arrive from the VFS `ReadableStream`, instead of buffering the entire file first. This reduces peak memory usage for large text files and matches the upstream contract's streaming semantics. The UTF-8 decoder operates in streaming mode (`{ stream: true }`) to handle multi-byte characters that span chunk boundaries. Line-ending normalization handles `\r` at chunk boundaries via a one-character pending state.
+
+### readByteRange for file previews
+
+The workspace-files controller uses `readByteRange` to serve bounded file previews in the browser sidebar. The implementation skips bytes before `offset` without buffering them, then collects up to `length` bytes. This avoids loading entire large files into memory for preview rendering.
 
 ### AsyncLocalStorage overhead
 
@@ -69,8 +82,9 @@ Each turn's VFS binding is scoped via `AsyncLocalStorage`, so two sessions shari
 
 | Component | Category | Edge Code |
 |---|---|---|
-| EdgeFileSystem | Replace | 309 lines — VFS delegation + AsyncLocalStorage |
+| EdgeFileSystem | Replace | 386 lines — VFS delegation + streaming + AsyncLocalStorage |
+| EdgeFileUploadsStub | Stub | 29 lines — rejects uploads |
 | ToolFs (read/write/edit/read_image) | Reuse | One `ctx.plugin()` call |
 | dsh-sandbox patch | Patch | Removes `node:fs` + `node:os` imports |
 
-> **Key observation**: EdgeFileSystem is a textbook capability-seam replacement — upstream defines the abstract `FileSystem` class, Edge provides the platform-specific backend. The tool layer and guard logic run entirely upstream code. The only patch is on the sandbox (Node.js imports), not on the filesystem itself.
+> **Key observation**: EdgeFileSystem is a textbook capability-seam replacement — upstream defines the abstract `FileSystem` class, Edge provides the platform-specific backend. The 0.15.0-alpha.1 upgrade brought real chunked streaming (`streamText`) and binary reads (`readBytes`, `readByteRange`) to close the gap with upstream's contract. The tool layer and guard logic run entirely upstream code.

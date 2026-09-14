@@ -11,7 +11,14 @@
   - **一次性运行** — 父 agent 生成一个子 agent，执行一次并返回结构化输出。基于 provider：多个后端（spawn、fork、ACP）共存。
   - **可续跑的子代理** — 持久的子 session，有 FIFO 收件箱、冷恢复和生命周期管理。父 agent 可以跟进、中断或接收子 agent 的报告。
 
-核心能力：深度限制委派、每个子 agent 的工具过滤、独立 persona、结构化输出 schema、树作用域取消、三级子代理枚举（活跃 → 缓存 → 持久化）。
+核心能力：深度限制委派、每个子 agent 的工具过滤、独立 persona、结构化输出 schema、树作用域取消、三级子代理枚举（活跃 → 缓存 → 持久化）、Agent 间消息传递（`sendMessage()`）以及父拥有的 `subagentCatalog` 投影用于直接子代理发现。
+
+### 上游 0.1.5 新增
+
+  - **`subagentCatalog` 投影** — 每次本地创建子代理时，向父 Session 追加 `subagent/catalog` 事实。`subagentCatalog` 投影在 Session 观察和客户端快照中暴露直接子代理列表，底层使用 `dsh-chunked-list` 进行不可变存储，O(D) 复杂度构建视图。分叉继承的事实被排除。
+  - **`sendMessage()` API** — 精确存活的 Agent 可以向直接可续跑子代理发送消息；驻留的可续跑子代理也可以向直接父代理发送消息。浏览器续跑提示独立选择 Queue 或 Steer，并可携带图片部件，在收件箱接受前执行附件准入。
+  - **Agent 路由默认值** — DSH SDK provider 发布不可变的 `agentRouteDefaults`，在精确路由预检前提供实例 provider/model 默认值；`start()` 仍拥有直接调用者和输出上限的控制权。
+  - **控制器挂载** — `attachController(name)` 必须在 `start()` 能为该 owner 接受工作之前就位；`dsh-tool-jobs` 自动挂载控制器。
 
 ## Edge 实现
 
@@ -45,6 +52,9 @@
   - **仅 DO 内部** — 子代理在与父代理相同的 Durable Object 内运行。无跨 DO 或 Container 隔离委派。
   - **并发上限** — 后台子代理共享 `LocalJobRegistry` 的 3 任务并发限制。
   - **每个子代理的模型选择** — 未启用。子代理继承父代理的 provider 和 model。
+  - **`subagentCatalog` 投影** — 上游现在将子代理创建记录为 session 事件；Edge 尚未通过 API 暴露此投影。
+  - **Agent 间消息传递** — 上游 `sendMessage()` 允许模型编写的父子消息；Edge 未启用（一次性子代理在结算后没有收件箱）。
+  - **浏览器图片投递** — 上游在浏览器续跑提示中准入图片部件到可续跑子代理；Edge 不支持此路径。
 
 ## 架构总结
 

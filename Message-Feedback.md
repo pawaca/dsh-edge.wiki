@@ -1,33 +1,70 @@
 # Message Feedback
-Per-message rating and note sidecar — installed and operational in Edge.
+Per-message rating and note service — installed as a pure upstream plugin with zero Edge-owned storage.
 
-> No dedicated upstream documentation. Package: `@deepseek-ai/dsh-message-feedback`
+Upstream reference: [`@deepseek-ai/dsh-message-feedback`](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/feedback)
 
 ## What Upstream Provides
 
-`MessageFeedbackService` is a cordis Service (extending `TypertRemoteService`) that lets users rate individual assistant messages with thumbs up/down and optional text notes:
+`MessageFeedbackService` records positive or negative ratings, an optional category from a fixed taxonomy, and optional verbatim notes for finalized assistant messages. Every creation, edit, and deletion appends canonical Session log events (`feedback/message-put`, `feedback/message-delete`). Current state is derived from these events — no second feedback store exists. Feedback is log-only and does not enter model history.
 
-- **Rating vocabulary**: `positive` or `negative`, per message id.
-  - **Notes**: optional free-text annotation attached to a rating (up to 8 KiB).
-  - **Persistence**: stored via a dedicated feedback store, with per-item versioning for conflict detection.
-  - **Typert Remote**: exposes `messageFeedback/put`, `messageFeedback/delete`, `messageFeedback/list` via `@Remote` decorators — auto-routed by `TypertGatewayService`.
-  - **Lifecycle-bound**: feedback references message ids from the session log. Items are validated against the authoritative event stream.
+Key characteristics:
 
-## Current Edge Status: Implemented
+- **Operations**: `list` (current items in creation order), `put` (create or edit with version token), `delete` (with version token).
+- **Targets**: non-empty assistant messages from append-origin events. User messages, empty placeholders, and replacement-origin messages are rejected.
+- **Persistence**: canonical Session log events appended through `Session.append`, flushed via `sessions.flush`, then verified through a persistence read handle. Cold mutations hold a persistence write handle for exclusive access.
+- **Notes**: optional free-text up to `maxNoteBytes` (8 KiB). Must contain at least one non-whitespace character.
+- **Categories**: optional, from a fixed taxonomy. Invalid values are rejected at the Remote schema level.
+- **Versioning**: optimistic concurrency via per-item version tokens. Stale mutations return `version-conflict` with the current item.
+- **Fork behavior**: forked sessions start without owned feedback even when the inherited prefix contains parent feedback.
 
-Merged in [#117](https://github.com/pawaca/dsh-edge/pull/117) (v0.8.0). Message feedback is fully operational:
+## What Edge Changed
 
-  - **MessageFeedbackService** installed as an upstream cordis plugin with `DurableObjectMessageFeedbackStore` backing.
-  - **Typert TYPERT registered** — `messageFeedback/put`, `messageFeedback/delete`, `messageFeedback/list` RPC endpoints are auto-routed by the gateway.
-  - **Note limit**: 8 KiB per note, enforced at the service level.
-  - **Persistence**: feedback data persists in DO KV across Worker restarts. Verified by dual-mode integration tests (direct + isolated).
-  - **Client UI**: thumbs up/down buttons appear on assistant messages. Notes are supported.
+### 0.1.5-rc.2 simplification (current)
+
+The `MessageFeedbackService` plugin is installed directly from upstream with a single config line:
+
+```typescript
+await this.context.plugin(MessageFeedbackService, {
+  maxNoteBytes: MAX_MESSAGE_FEEDBACK_NOTE_BYTES,  // 8192
+})
+```
+
+Its Typert remote is registered for RPC routing:
+
+```typescript
+const { TYPERT: MESSAGE_FEEDBACK_TYPERT } = await import(
+  '@deepseek-ai/dsh-message-feedback/typert' as string
+)
+this.context.typert.register(MESSAGE_FEEDBACK_TYPERT as never)
+```
+
+No Edge-specific code. The upstream service handles everything — event derivation, persistence through Session log, cold read/write ownership, versioning, and note validation.
+
+### What was removed in this upgrade
+
+Before 0.1.5-rc.2, Edge maintained two custom components:
+
+- **`DurableObjectMessageFeedbackStore`** (`do-message-feedback-store.ts`) — a DO KV-backed store that replicated the upstream persistence contract. **Deleted**: the upstream service now derives state directly from canonical session log events, making a separate store unnecessary.
+- **`@deepseek-ai__dsh-message-feedback@0.1.2-rc.1.patch`** — a pnpm patch that adapted the upstream package for Edge's persistence model. **Deleted**: the 0.1.5-rc.2 upstream version works without patching.
+
+## What Edge Did NOT Change
+
+- Rating vocabulary (positive/negative)
+- Note limits and validation
+- Version-based optimistic concurrency
+- Target validation against session log events
+- Cold mutation via persistence write handles
+- Fork behavior (child starts with empty feedback)
+- Typert Remote routing (`messageFeedback/put`, `messageFeedback/delete`, `messageFeedback/list`)
+- Telemetry export policy (FEEDBACK_ONLY mode releases prefix after explicit feedback)
 
 ## Architecture Summary
 
-| Component | Category | Status |
+| Component | Category | Edge Code |
 |---|---|---|
-| MessageFeedbackService | Reuse | ✅ Installed |
-| DurableObjectMessageFeedbackStore | Native adaptation | ✅ DO KV-backed |
-| Typert remote (client) | Reuse | ✅ Mounted in `dsh-api-remotes` |
-| Typert gateway routing | Reuse | ✅ Auto-routed via `@Remote` |
+| MessageFeedbackService | Reuse | One `ctx.plugin()` call |
+| Typert remote registration | Reuse | One `typert.register()` call |
+| DurableObjectMessageFeedbackStore | ~~Removed~~ | Upstream derives from session log |
+| Persistence patch | ~~Removed~~ | Upstream 0.1.5-rc.2 needs no patch |
+
+> **Key observation**: Message feedback went from "upstream + Edge store + patch" to "pure upstream plugin install" in the 0.1.5-rc.2 upgrade. The upstream service's shift to canonical log-derived state eliminated the need for any Edge-specific persistence.

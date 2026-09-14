@@ -10,11 +10,14 @@
   - [Agent Presets](Agent-Presets) 🚫
 - **Session & Persistence**
   - [Session](Session)
+  - [Session Format](Session-Format)
   - [Session Query](Session-Query) ⚠️
   - [Session Reference](Session-Reference)
   - [Session Title](Session-Title)
   - [Session Projection](Session-Projection)
+  - [Session Projection Cache](Session-Projection-Cache)
   - [Session Persistence](Session-Persistence)
+  - [Attachment](Attachment)
   - [Spill Storage](Spill-Storage)
   - [Session Telemetry](Session-Telemetry) 🚫
 - **Model & Context**
@@ -29,6 +32,8 @@
   - [PTY Session](PTY-Session) 🚫
   - [Background Jobs](Background-Jobs)
   - [Filesystem](Filesystem)
+  - [Workspace Files API](Workspace-Files-API)
+  - [Tool Call Timeout](Tool-Call-Timeout)
   - [LSP Navigation](LSP-Navigation) 🚫
   - [Code Runtime](Code-Runtime) 🚫
   - [Web Access](Web-Access)
@@ -37,6 +42,7 @@
   - [Subagent](Subagent)
 - **Policy & Interaction**
   - [Goal](Goal)
+  - [Goal Round Driver](Goal-Round-Driver)
   - [Approval](Approval) 🚫
   - [Permission Presets](Permission-Presets) 🚫
   - [Sandbox](Sandbox) ⚠️
@@ -74,11 +80,14 @@
   - [Agent Preset](Agent-Presets-zh) 🚫
 - **会话与持久化**
   - [会话](Session-zh)
+  - [会话格式](Session-Format-zh)
   - [会话查询](Session-Query-zh) ⚠️
   - [会话引用](Session-Reference-zh)
   - [会话标题](Session-Title-zh)
   - [会话投影](Session-Projection-zh)
+  - [投影缓存](Session-Projection-Cache-zh)
   - [会话持久化](Session-Persistence-zh)
+  - [附件](Attachment-zh)
   - [Spill 存储](Spill-Storage-zh)
   - [遥测](Session-Telemetry-zh) 🚫
 - **模型与上下文**
@@ -93,6 +102,8 @@
   - [PTY 会话](PTY-Session-zh) 🚫
   - [后台任务](Background-Jobs-zh)
   - [文件系统](Filesystem-zh)
+  - [工作区文件 API](Workspace-Files-API-zh)
+  - [工具调用超时](Tool-Call-Timeout-zh)
   - [LSP 导航](LSP-Navigation-zh) 🚫
   - [代码运行时](Code-Runtime-zh) 🚫
   - [Web 访问](Web-Access-zh)
@@ -101,6 +112,7 @@
   - [子代理](Subagent-zh)
 - **策略与交互**
   - [目标](Goal-zh)
+  - [目标轮次驱动](Goal-Round-Driver-zh)
   - [审批](Approval-zh) 🚫
   - [权限预设](Permission-Presets-zh) 🚫
   - [沙箱](Sandbox-zh) ⚠️

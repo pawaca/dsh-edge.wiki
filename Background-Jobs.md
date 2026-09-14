@@ -11,6 +11,7 @@ The jobs subsystem manages long-running producer work through `ctx.jobs` (JobReg
   - **JobRegistry** (`ctx.jobs`) — abstract service with `start()`, `list()`, `get()`, `read()`, `kill()`, `wait()`. `LocalJobRegistry` is the process-local implementation.
   - **Producer contract** — producers declare kind (`bash`, `subagent`), provide `cancel()` + `done` promise + optional `readOutput()` for streaming.
   - **Consumer view** — `JobSnapshot` projections with status lifecycle: `running` → `stopping` → `completed`/`killed`/`failed`.
+  - **Controller attachment** — a producer can only start work while a controller serving the owner is attached via `attachController(name)`. Loading `dsh-tool-jobs` attaches one. An agent whose composition loads no controller cannot start background work.
   - **Session integration** — the apiproxy subscribes to `onJobsChanged` and broadcasts `session/jobs` frames over the mux channel.
 
 ## Edge Implementation

@@ -1,63 +1,96 @@
 # 会话持久化
 上游会话事件持久化后端在 Edge 中的适配。
 
-上游参考：[会话文档](https://deepseek-harness.github.io/deepseek-harness/reference/s/session)
+上游参考：[会话持久化](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/persistence)
 
 ## 上游提供了什么
-上游将会话事件以追加式 JSONL 文件持久化——每个 session 一个文件。`SessionPersistence` 接口定义契约：物化 session、追加事件批次、列出 session、读取历史页面、提交崩溃恢复修复、刷新持久性检查点。事件是无损 JSON，连续序列号。
+
+上游通过基于句柄的 API 持久化会话事件。五个服务方法操作存储的会话：
+
+```text
+create(header)       → SessionHandle (write)   // 存储新 session，获取写所有权
+open(id, 'write')    → SessionHandle (write)   // 获取单写者所有权
+open(id, 'read')     → SessionHandle (read)    // 无所有权观察
+stat(id)             → snapshot                 // 无需读取日志的 header + revision
+list()               → snapshots[]             // 每个可见 session 一个快照
+flush()                                        // 后端级持久性屏障
+```
+
+所有读写都通过 `SessionHandle` 进行——没有基于 id 的 append 或 load 方法。句柄提供 `read(offset?, length?)`、`append(events)`、`flush()` 和 `close()`。每个后端实例强制单写者所有权：重复打开写句柄抛 `SessionAlreadyOwnedError`，对读句柄的写操作抛 `SessionReadOnlyError`，对已关闭句柄的操作抛 `SessionHandleClosedError`。
+
+活跃写入路径通过 `session/event`、`session/flush` 和 `session/disposed` 监听器按 id 将已发布 session 的事件路由到活跃写句柄。`flush` 完成即为持久性屏障。崩溃恢复保留已持久追加的事件，仅截断未确认 append 的残尾。
+
+历史会话格式通过静态格式目录（`dsh-session-format-catalog`）迁移。当前格式版本为 V3。
 
 ## Edge 改了什么
 
-### **替换件** JSONL → DO SQL
-`DurableObjectSessionPersistence` 使用五张 Durable Object SQL 表实现上游 `SessionPersistence` 接口：
+### **替换件** 基于 SessionHandle 的 DO SQL 实现
+`DurableObjectSessionPersistence` 扩展抽象 `SessionPersistence` 服务，使用五张 Durable Object SQL 表实现 `SessionHandle` 契约：
 
 | 表 | 用途 |
 |---|---|
 | `dsh_session_persistence_state` | Schema 版本追踪 |
-| `dsh_sessions` | Session 头信息 |
-| `dsh_session_events` | 事件日志 |
+| `dsh_sessions` | Session 头信息（id、cwd、version、parent、origin、incarnation、revision） |
+| `dsh_session_events` | 事件日志（session_id、seq、type、time、data JSON 文本） |
 | `dsh_edge_blank_sessions` | 等待首次 prompt 的空白 session |
 | `dsh_session_summaries` | 物化的会话列表元数据 |
 
- 
+每个 `DurableObjectSessionHandle` 实现上游 `SessionHandle` 接口：
 
-### **替换件** Chunk packing
-连续的 `assistant/chunk`、`reasoning/chunk` 和 `tool-call/chunk` 事件在写入时通过 `packChunkRuns()` 压缩为单条存储行。读取时通过 `decodeStorageRecord()` 解码回单独事件。长 session 的 DO SQL 行数减少 5–10 倍。
+- **`read(offset?, length?)`** 返回 `{ eventState: 'detached', events }` — 事件每次从 SQL 行新解码，始终分离。
+- **`append(events)`** 委托给 `appendBatch()`，在 `storage.transactionSync()` 内执行 chunk 打包、插入存储记录、递增 revision、更新物化摘要。
+- **`flush()`** 排空活跃缓冲区并物化空白 session。
+- **`close()`** 排空待处理事件、放弃未物化 session、释放写所有权。
+
+写所有权通过 `activeWriteOwners: Set<SessionId>` 追踪。活跃写入路径通过句柄上的 `enqueueLive()` 路由事件，`session/flush` 时调用 `drainAndFlush()`，`session/disposed` 时调用 `close()`。
+
+### **替换件** Chunk packing（Edge 自有模块）
+连续的 `assistant/chunk` 事件通过 `packChunkRuns()` 压缩为单条存储行，通过 `decodeStorageRecord()` 展开。两个函数位于 `chunk-rows.ts` — 从上游代码适配的 Edge 自有模块（上游在 0.1.5 中从公开 API 移除）。打包行类型：`text-chunks`、`reasoning-chunks`、`tool-call-chunks`。最小运行长度：3 个连续同类 delta。长 session 的 DO SQL 行数减少 5–10 倍。
+
+### **替换件** 格式迁移
+`migrateSession()` 使用上游 `sessionFormatCatalog` 将存储的 session 从旧格式（V0、V1、V2）转换为 V3。读取所有事件行，通过目录的恢复管道处理，然后原子替换 session 的事件并更新 header 版本。V0 session 需要在迁移前执行特殊的 `reorderV0SurfaceEvents()` 处理。
 
 ### **替换件** 物化摘要
-`dsh_session_summaries` 存储预计算的会话列表元数据。在 `appendBatch()` 的事务内原子更新。列表操作通过 `SESSION_SUMMARY_MATERIALIZED` 读取——单次 JOIN，无子查询。子查询版 `SESSION_SUMMARY_SELECT` 仅用于启动时修复过期行。
+`dsh_session_summaries` 存储预计算的会话列表元数据（updated_at、last_prompt_at、last_seq、blank、title）。在 `appendBatch()` 的事务内通过 `updateSummaryFromBatch()` 原子更新。列表操作通过 `SESSION_SUMMARY_MATERIALIZED` 读取 — 单次 JOIN，无子查询。子查询版 `SESSION_SUMMARY_SELECT` 仅用于 `recomputeSummary()` 进行启动时过期行修复。
+
+### **新增** 残尾修复
+`repairTornTail()` 检测并截断 session 日志末尾不完整的事件数据。写句柄在首次完整读取（`read(0)`）时调用此方法，确保恢复的 session 从干净的前缀开始。仅保留已提交事件（最后一个 `turn/end` 之前）；未提交的残尾被删除。
 
 ## Edge 没有改什么
 
- - SessionPersistence 接口契约
- - 事件格式、序列号和追加式保证
- - Flush/checkpoint 语义
- - 崩溃恢复修复（`commitRepair()`）
- - Session fork 和 seed 机制
+- SessionHandle 接口契约（read/append/flush/close 语义）
+- 事件格式、序列号和追加式保证
+- 单写者所有权模型及错误类型
+- Flush 作为持久性屏障
+- Session fork 和 seed 机制（通过 create 时的 `inheritedEventCount`）
+- 格式版本守门（`assertVersion`、`validateStoredEvents`）
 
 ## 性能特征
 
 ### 写入路径
-`appendBatch()` 在 `storage.transactionSync()` 内运行：打包 chunk、插入存储记录、递增 revision、更新物化摘要——全部原子。典型的 50 事件 turn 在 chunk packing 后产生约 10 条存储行。
+`appendBatch()` 在 `storage.transactionSync()` 内运行：打包 chunk、插入存储记录、递增 revision、更新物化摘要、确认主队列输入、持久化定时任务变更 — 全部原子。典型的 50 事件 turn 在 chunk packing 后产生约 10 条存储行。
 
 ### 读取路径 — 会话列表
 `SESSION_SUMMARY_MATERIALIZED` 是 `SELECT ... FROM dsh_sessions JOIN dsh_session_summaries`，按 `updated_at DESC` 分页。不访问事件表。O(页面大小)。
 
 ### 读取路径 — 历史页面
-历史读取使用 `SELECT ... FROM dsh_session_events WHERE session_id = ? AND seq BETWEEN ? AND ?`，可配置页面限制（最多 65,536 事件）。打包行在读取时解码。客户端向后分页；goal/title 状态来自投影缓存，不需要扫描完整日志。
+`readHistoryPage()` 使用边界查询定位消息产出的 surface 事件，然后只加载所需的事件窗口。受 `EDGE_HISTORY_PAGE_LIMITS` 约束（最多 65,536 事件、8 MiB 存储字节、每页 50 条消息）。打包行在读取时解码。
 
 ### 启动时修复
 `syncSummaries()` 每次 DO 激活运行一次。检测摘要 revision 与 session revision 不一致的条目并重算。受限于过期 session 数量（正常关闭后通常为零）。
+
+### 格式迁移
+`migrateSession()` 在首次 `open()` 非当前格式版本的 session 时运行。读取所有事件、通过格式目录转换、原子替换。每个遗留 session 一次性成本；后续打开跳过迁移。
 
 ## 架构总结
 
 | 组件 | 分类 | 上游对应 |
 |---|---|---|
 | DurableObjectSessionPersistence | **替换** | JSONL 文件后端 |
-| Chunk packing | **替换** | 不需要（文件 I/O 无行数限制） |
+| DurableObjectSessionHandle | **替换** | JSONL 文件句柄 |
+| Chunk packing（`chunk-rows.ts`） | **替换** | 不需要（文件 I/O 无行数限制） |
+| 格式迁移 | **复用** | `sessionFormatCatalog`（上游，直接使用） |
 | 物化摘要 | **替换** | 内存扫描（上游不需要） |
+| 残尾修复 | **替换** | JSONL 截断修复 |
 
- 
-
-> 
- **关键观察**：会话持久化是 Edge 最大的替换件——约 1,000 行 DO SQL 代码。但它严格遵循上游的 `SessionPersistence` 接口。所有优化（chunk packing、物化摘要）对上游插件不可见——它们看到的是相同的 append/read/flush 契约。
+> **关键观察**：会话持久化是 Edge 最大的替换件 — 约 1,500 行 DO SQL 代码加 ~260 行 chunk packing。它忠实实现了上游的 `SessionHandle` 契约，包括单写者所有权、通过上游目录的格式迁移、以及活跃事件路由模式。所有优化（chunk packing、物化摘要）对上游插件不可见 — 它们看到的是相同的基于句柄的 read/append/flush/close 契约。
