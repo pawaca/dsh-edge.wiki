@@ -11,18 +11,21 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Core](Core) / [核心](Core-zh)
 - [Scope](Scope) / [作用域](Scope-zh)
 - [Runtime Invariants](Runtime-Invariants) / [运行时不变量](Runtime-Invariants-zh)
-- [Agent Presets](Agent-Presets) / [Agent Preset](Agent-Presets-zh) — 🚫 Not implemented
+- [Agent Presets](Agent-Presets) / [Agent Preset](Agent-Presets-zh)
 
 ## Session & Persistence
 
 - [Session](Session) / [会话](Session-zh)
-- [Session Query](Session-Query) / [会话查询](Session-Query-zh) — ⚠️ Partial
+- [Session Format](Session-Format) / [会话格式](Session-Format-zh)
+- [Session Query](Session-Query) / [会话查询](Session-Query-zh)
 - [Session Reference](Session-Reference) / [会话引用](Session-Reference-zh)
 - [Session Title](Session-Title) / [会话标题](Session-Title-zh)
 - [Session Projection](Session-Projection) / [会话投影](Session-Projection-zh)
+- [Session Projection Cache](Session-Projection-Cache) / [投影缓存](Session-Projection-Cache-zh)
 - [Session Persistence](Session-Persistence) / [会话持久化](Session-Persistence-zh)
+- [Attachment](Attachment) / [附件](Attachment-zh)
 - [Spill Storage](Spill-Storage) / [Spill 存储](Spill-Storage-zh)
-- [Session Telemetry](Session-Telemetry) / [遥测](Session-Telemetry-zh) — 🚫 Not implemented
+- [Session Telemetry](Session-Telemetry) / [遥测](Session-Telemetry-zh) — 🚫 Not implemented (Cloudflare platform observability used instead)
 
 ## Model & Context
 
@@ -35,23 +38,26 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 
 - [Tools](Tools) / [工具](Tools-zh)
 - [Bash](Bash) / [Bash](Bash-zh)
-- [Subprocess](Subprocess) / [子进程](Subprocess-zh) — 🚫 Not implemented
-- [PTY Session](PTY-Session) / [PTY 会话](PTY-Session-zh) — 🚫 Not implemented
+- [Subprocess](Subprocess) / [子进程](Subprocess-zh) — 🚫 Platform limitation (requires Cloudflare Containers)
+- [PTY Session](PTY-Session) / [PTY 会话](PTY-Session-zh) — 🚫 Platform limitation (requires Cloudflare Containers)
 - [Background Jobs](Background-Jobs) / [后台任务](Background-Jobs-zh)
 - [Filesystem](Filesystem) / [文件系统](Filesystem-zh)
-- [LSP Navigation](LSP-Navigation) / [LSP 导航](LSP-Navigation-zh) — 🚫 Not implemented
-- [Code Runtime](Code-Runtime) / [代码运行时](Code-Runtime-zh) — 🚫 Not implemented
+- [Workspace Files API](Workspace-Files-API) / [工作区文件 API](Workspace-Files-API-zh)
+- [Tool Call Timeout](Tool-Call-Timeout) / [工具调用超时](Tool-Call-Timeout-zh)
+- [LSP Navigation](LSP-Navigation) / [LSP 导航](LSP-Navigation-zh) — 🚫 Platform limitation (requires persistent language server)
+- [Code Runtime](Code-Runtime) / [代码运行时](Code-Runtime-zh) — 🚫 Platform limitation (requires isolated worker threads)
 - [Web Access](Web-Access) / [Web 访问](Web-Access-zh)
 - [Skills](Skills) / [技能](Skills-zh)
-- [Workflow](Workflow) / [工作流](Workflow-zh) — 🚫 Not implemented
+- [Workflow](Workflow) / [工作流](Workflow-zh) — 🚫 Not implemented (requires workflow engine)
 - [Subagent](Subagent) / [子代理](Subagent-zh)
 
 ## Policy & Interaction
 
 - [Goal](Goal) / [目标](Goal-zh)
-- [Approval](Approval) / [审批](Approval-zh) — 🚫 Not implemented
-- [Permission Presets](Permission-Presets) / [权限预设](Permission-Presets-zh) — 🚫 Not implemented
-- [Sandbox](Sandbox) / [沙箱](Sandbox-zh) — ⚠️ Patch only
+- [Goal Round Driver](Goal-Round-Driver) / [目标轮次驱动](Goal-Round-Driver-zh)
+- [Approval](Approval) / [审批](Approval-zh) — ⚠️ VFS isolation provides implicit sandbox; no interactive approval UI
+- [Permission Presets](Permission-Presets) / [权限预设](Permission-Presets-zh) — ⚠️ VFS isolation provides implicit sandbox
+- [Sandbox](Sandbox) / [沙箱](Sandbox-zh) — ⚠️ VFS isolation provides hardware-level sandbox
 - [Plan Mode](Plan-Mode) / [计划模式](Plan-Mode-zh)
 - [User Interaction](User-Interaction) / [用户交互](User-Interaction-zh)
 - [Commands](Commands) / [命令](Commands-zh)
@@ -60,7 +66,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 
 ## Platform & Access
 
-- [HTTP Server](HTTP-Server) / [HTTP 服务器](HTTP-Server-zh) — ⚠️ Partial
+- [HTTP Server](HTTP-Server) / [HTTP 服务器](HTTP-Server-zh) — ⚠️ Replaced by Cloudflare Worker fetch()
 - [Web Client](Web-Client) / [Web Client 架构](Web-Client-zh)
 - [Typert](Typert) / [Typert](Typert-zh)
 - [Client Modules](Client-Modules) / [客户端模块](Client-Modules-zh)
