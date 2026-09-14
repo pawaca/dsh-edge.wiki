@@ -32,6 +32,7 @@ Upstream plugins with no platform blockers. Require adapter code or dependency w
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
 | [#123](https://github.com/pawaca/dsh-edge/issues/123) | Skill management slash commands | None (`ctx.userQuestions` available for confirmations) | All | Days |
+| [#180](https://github.com/pawaca/dsh-edge/issues/180) | GitHub webhook review sessions | None (uses `web_fetch` for PR diffs) | All | Days |
 
 ## Tier 2 — Architecture Evaluation
 
@@ -56,6 +57,7 @@ Requires Cloudflare Containers or other paid-plan features. Extends Edge beyond 
 | [#101](https://github.com/pawaca/dsh-edge/issues/101) | LSP via Tree-sitter WASM or Containers | None | Free (WASM) / Paid (LSP) | Weeks |
 | [#102](https://github.com/pawaca/dsh-edge/issues/102) | Code runtime via Workers isolate or Containers | None | Free (JS) / Paid (multi-lang) | Weeks |
 | [#104](https://github.com/pawaca/dsh-edge/issues/104) | Workflow engine | #100 ✅, #105 ✅ (deps resolved) | All | Weeks |
+| [#181](https://github.com/pawaca/dsh-edge/issues/181) | Cloudflare Artifacts as Git-native workspace backend | None | Paid | Weeks |
 
 ## Tier 4 — Future Direction
 

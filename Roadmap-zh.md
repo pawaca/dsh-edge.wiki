@@ -32,6 +32,7 @@
 | # | 标题 | 依赖 | Plan | 工作量 |
 |---|---|---|---|---|
 | [#123](https://github.com/pawaca/dsh-edge/issues/123) | 技能管理斜杠命令 | 无（确认可用 `ctx.userQuestions`） | 全部 | 天 |
+| [#180](https://github.com/pawaca/dsh-edge/issues/180) | GitHub webhook 自动代码审查 | 无（使用 `web_fetch` 获取 PR diff） | 全部 | 天 |
 
 ## 第二层 — 架构评估
 
@@ -56,6 +57,7 @@
 | [#101](https://github.com/pawaca/dsh-edge/issues/101) | LSP via Tree-sitter WASM 或 Containers | 无 | 免费 (WASM) / 付费 (LSP) | 周 |
 | [#102](https://github.com/pawaca/dsh-edge/issues/102) | 代码运行时 via Workers isolate 或 Containers | 无 | 免费 (JS) / 付费 (多语言) | 周 |
 | [#104](https://github.com/pawaca/dsh-edge/issues/104) | 工作流引擎 | #100 ✅、#105 ✅（依赖已解除） | 全部 | 周 |
+| [#181](https://github.com/pawaca/dsh-edge/issues/181) | Cloudflare Artifacts 作为 Git 原生工作区后端 | 无 | 付费 | 周 |
 
 ## 第四层 — 未来方向
 
