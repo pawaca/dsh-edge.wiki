@@ -1,11 +1,12 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.14.0.
+Open issues organized by effort, impact, and dependencies. Updated as of v0.15.0-alpha.1.
 
 ## Recently Completed
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| [#173](https://github.com/pawaca/dsh-edge/pull/173) | Upstream baseline 0.1.5-rc.2 — SessionHandle, Format V3, live routing | [#173](https://github.com/pawaca/dsh-edge/pull/173) | 0.15.0-alpha.1 |
 | [#100](https://github.com/pawaca/dsh-edge/issues/100) | Background jobs (LocalJobRegistry + job tools) | [#163](https://github.com/pawaca/dsh-edge/pull/163) | 0.14.0 |
 | [#105](https://github.com/pawaca/dsh-edge/issues/105) | Subagent — DO-internal one-shot + background mode | [#156](https://github.com/pawaca/dsh-edge/pull/156), [#158](https://github.com/pawaca/dsh-edge/pull/158), [#160](https://github.com/pawaca/dsh-edge/pull/160), [#163](https://github.com/pawaca/dsh-edge/pull/163), [#165](https://github.com/pawaca/dsh-edge/pull/165) | 0.13.0–0.14.0 |
 | [#110](https://github.com/pawaca/dsh-edge/issues/110) | Scheduled reminders (DO alarm adapter) | [#151](https://github.com/pawaca/dsh-edge/pull/151) | 0.12.0 |
@@ -20,6 +21,9 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.14.0
 | [#112](https://github.com/pawaca/dsh-edge/issues/112) | Enable message feedback (thumbs up/down) | [#117](https://github.com/pawaca/dsh-edge/pull/117) | 0.8.0 |
 | [#97](https://github.com/pawaca/dsh-edge/issues/97) | Enable `web_fetch` tool | [#118](https://github.com/pawaca/dsh-edge/pull/118) | 0.8.0 |
 | [#106](https://github.com/pawaca/dsh-edge/issues/106) | Update EDGE_SYSTEM_PROMPT for 0.7.x | [#119](https://github.com/pawaca/dsh-edge/pull/119) | 0.8.0 |
+| [#42](https://github.com/pawaca/dsh-edge/issues/42) | Adopt upstream WorkspaceRegistry (DurableObjectStorageBackend) | [#57](https://github.com/pawaca/dsh-edge/pull/57) | 0.6.0 |
+| [#45](https://github.com/pawaca/dsh-edge/issues/45) | Spill Storage (VFS-backed EdgeSpillStore) | [#54](https://github.com/pawaca/dsh-edge/pull/54) | 0.5.2 |
+| [#44](https://github.com/pawaca/dsh-edge/issues/44) | Compaction + Token Meter + Session Title auto-generation | [#50](https://github.com/pawaca/dsh-edge/pull/50) | 0.5.1 |
 
 ## Tier 1 — Moderate Integration
 
@@ -51,7 +55,7 @@ Requires Cloudflare Containers or other paid-plan features. Extends Edge beyond 
 | [#99](https://github.com/pawaca/dsh-edge/issues/99) | PTY sessions via Containers | #98 | Paid | Weeks |
 | [#101](https://github.com/pawaca/dsh-edge/issues/101) | LSP via Tree-sitter WASM or Containers | None | Free (WASM) / Paid (LSP) | Weeks |
 | [#102](https://github.com/pawaca/dsh-edge/issues/102) | Code runtime via Workers isolate or Containers | None | Free (JS) / Paid (multi-lang) | Weeks |
-| [#104](https://github.com/pawaca/dsh-edge/issues/104) | Workflow engine | #100 ✅ | All | Weeks |
+| [#104](https://github.com/pawaca/dsh-edge/issues/104) | Workflow engine | #100 ✅, #105 ✅ (deps resolved) | All | Weeks |
 
 ## Tier 4 — Future Direction
 
@@ -60,4 +64,4 @@ Long-term architectural evolution. Not blocking current functionality.
 | # | Title | Notes |
 |---|---|---|
 | [#94](https://github.com/pawaca/dsh-edge/issues/94) | Session Telemetry | Optional capability. Evaluate if self-hosted usage analytics are valuable. |
-
+| [#176](https://github.com/pawaca/dsh-edge/issues/176) | react-dom peer dependency mismatch | Cosmetic — runtime is unaffected; fix when @tanstack/react-virtual releases react 19 support. |
