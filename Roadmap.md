@@ -64,4 +64,3 @@ Long-term architectural evolution. Not blocking current functionality.
 | # | Title | Notes |
 |---|---|---|
 | [#94](https://github.com/pawaca/dsh-edge/issues/94) | Session Telemetry | Optional capability. Evaluate if self-hosted usage analytics are valuable. |
-| [#176](https://github.com/pawaca/dsh-edge/issues/176) | react-dom peer dependency mismatch | Cosmetic — runtime is unaffected; fix when @tanstack/react-virtual releases react 19 support. |

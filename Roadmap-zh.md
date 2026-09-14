@@ -64,4 +64,3 @@
 | # | 标题 | 备注 |
 |---|---|---|
 | [#94](https://github.com/pawaca/dsh-edge/issues/94) | 会话遥测 | 可选能力。评估自托管使用分析是否有价值。 |
-| [#176](https://github.com/pawaca/dsh-edge/issues/176) | react-dom peer 依赖版本不匹配 | 表面问题 — 运行时不受影响；等 @tanstack/react-virtual 发布 react 19 支持后修复。 |
