@@ -33,7 +33,7 @@
 
 ## Edge 做了什么改动
 
-### 直接复用 — 零 Edge 代码
+### 直接复用 — 上游插件，无 Edge 专有代码
 
 `GoalRoundDriver` 作为零配置的 cordis 插件安装：
 
@@ -43,6 +43,10 @@ await this.context.plugin(GoalRoundDriver)
 ```
 
 无配置、无适配器、无补丁。驱动消费 `ctx.goals`（GoalService）和 Agent 收件箱——二者均已在 Edge 的 cordis 上下文中可用。
+
+### 隐式依赖：`node:util` shim
+
+上游 `dsh-goal-round-driver` 从 `node:util` 导入 `isDeepStrictEqual` 用于目标状态比较。Cloudflare Workers 不提供 `node:util`。Edge 通过构建时别名 `"node:util": "./src/edge-util-shim.ts"` 解决——与 `dsh-compaction-basic` 共享同一个 shim。此包无需额外操作。
 
 ## Edge 未改动的部分
 
@@ -72,7 +76,7 @@ await this.context.plugin(GoalRoundDriver)
 
 | 组件 | 分类 | Edge 代码 |
 |---|---|---|
-| GoalRoundDriver | 直接复用 | 一行 `ctx.plugin()` |
+| GoalRoundDriver | 直接复用 | 一行 `ctx.plugin()`（使用共享的 `node:util` shim） |
 | 轮次状态机 | 直接复用 | 上游拥有所有调度逻辑 |
 | 延续提示词 | 直接复用 | 上游 `src/prompt.ts` |
 | 竞态防护 | 直接复用 | 上游 `agent/pre-step` 监听器 |

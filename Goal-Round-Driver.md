@@ -33,7 +33,7 @@ The driver never revives work on its own. After session resume or fork, an activ
 
 ## What Edge Changed
 
-### Direct Reuse — Zero Edge code
+### Direct Reuse — upstream plugin, no Edge-specific code
 
 `GoalRoundDriver` is installed as a zero-config cordis plugin:
 
@@ -43,6 +43,10 @@ await this.context.plugin(GoalRoundDriver)
 ```
 
 No configuration, no adapter, no patches. The driver consumes `ctx.goals` (GoalService) and the agent inbox — both already available in the Edge cordis context.
+
+### Implicit dependency: `node:util` shim
+
+The upstream `dsh-goal-round-driver` imports `isDeepStrictEqual` from `node:util` for goal-state comparison. Cloudflare Workers do not provide `node:util`. Edge resolves this through the build-time alias `"node:util": "./src/edge-util-shim.ts"` — the same shim that `dsh-compaction-basic` uses. No separate action is needed for this package; the shim is shared.
 
 ## What Edge Did NOT Change
 
@@ -72,7 +76,7 @@ Goal rounds extend the conversation within a single session. As rounds accumulat
 
 | Component | Category | Edge Code |
 |---|---|---|
-| GoalRoundDriver | Direct Reuse | One `ctx.plugin()` call |
+| GoalRoundDriver | Direct Reuse | One `ctx.plugin()` call (uses shared `node:util` shim) |
 | Round state machine | Direct Reuse | Upstream owns all scheduling |
 | Continuation prompt | Direct Reuse | Upstream `src/prompt.ts` |
 | Race fences | Direct Reuse | Upstream `agent/pre-step` listener |
