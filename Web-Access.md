@@ -34,6 +34,7 @@ Enabled in [#118](https://github.com/pawaca/dsh-edge/pull/118). The upstream `we
   - **HTTP client**: Workers' built-in `fetch()` API handles redirects and content types.
   - **HTML-to-text**: upstream's `dsh-web-fetch-http` converter (Turndown-based) is pure JS and runs in the Worker runtime via a patch for Workers compatibility.
   - **URL validation**: upstream's URL validator blocks private/local network access. `web_fetch` errors report `WEB_BLOCKED_URL` for SSRF-sensitive targets.
+  - **Approval** (0.16.0): `web_fetch` is gated by the global Edge approval mode — `never` (default) or `ask`. See [Approval](Approval).
   - **Content limits**: configurable character limit for fetched content.
 
 ## What Edge Did NOT Change

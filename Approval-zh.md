@@ -14,31 +14,31 @@
 
 ## 当前 Edge 状态
 
-未实现 审批子系统未安装。无 `dsh-user-approval` 依赖，无 `ctx.approval` 服务，客户端 bundle 中无审批 UI。
+**已在 0.16.0 实现**（[#185](https://github.com/pawaca/dsh-edge/pull/185)）。会话上下文中安装了上游 `dsh-user-approval` 服务（会话策略 `'ask'`），上游 `dsh-client-ui-approval` 插件已加入 Web 客户端 boot graph。审批提示会接管输入框，提供 **允许一次** / **拒绝** 两个选项。
 
-**实际效果**：所有工具调用无需用户确认即执行。模型可以读写编辑文件、运行 bash 命令、创建目标，无需事先询问用户。这与上游的 `'never'` 策略行为相同——但没有切换到 `'ask'` 的选项。
+哪些工具需要审批由 **Edge 自有的 `tools/pre-execute` 监听器** 决定，而不是上游权限预设：
 
-**为什么缺失**：Edge 的单用户部署模型（每个 DO 一个 owner）意味着每个工具调用都被启动会话的人隐式授权。在这种场景下审批门控增加摩擦但不增加安全性——用户既是请求者也是批准者。
+  - **`web_fetch`** — 遵循 Edge 全局审批模式：`never`（默认，不询问直接执行）或 `ask`（每次询问）。模式通过 `dsh-settings`（命名空间 `edge-approval`）存储，经 `GET`/`PUT /api/approval-mode` 暴露，并可在 **设置 → DSH Edge → Web fetch tools** 中切换。默认值在 [#200](https://github.com/pawaca/dsh-edge/pull/200) 中从 `ask` 改为 `never`，因为 MCP 审批已改由按连接器策略控制。
+  - **MCP 工具（`mcp__*`）和 `mcp_call`** — 遵循按连接器的 MCP 工具策略（`allow_all` / `read_only` / `approve_all`），与全局模式无关。见 [MCP 客户端](MCP-Client-zh)。
+  - **其他所有工具**（文件、bash、goal 等）— 不受审批控制，与之前一样无需确认直接执行。
 
 ## Cloudflare 支持能力
 
-如果需要审批（如共享部署、多用户场景）：
-
-  - **WebSocket 应答器** — 现有的 mux/host 下行链路可以承载审批请求/响应帧，使用客户端连接协议已定义的 `approval/requested` 和 `approval/responded` 帧类型。
-  - **计划**：所有计划均可用。不需要额外的 Cloudflare 产品——它是现有 WebSocket 传输上的 UI 交互层。
+不需要额外的 Cloudflare 产品。审批请求与响应通过现有会话 WebSocket 传输（`approval/requested` / `approval/resolved` 帧）。所有计划均可用。
 
 ## 架构总结
 
 | 组件 | 状态 | 备注 |
 |---|---|---|
-| ApprovalService | 未安装 | 所有工具无需确认即执行 |
-| 审批 UI | 未包含 | 客户端应答器未组装 |
-| 审计事件 | 未记录 | 会话日志中无 approval 事件 |
+| ApprovalService | ✅ 已安装 | 上游 `dsh-user-approval`，会话策略 `'ask'` |
+| 审批 UI | ✅ 已包含 | 上游 `dsh-client-ui-approval`；允许一次 / 拒绝 |
+| 审批判定 | ✅ Edge 自有 | `tools/pre-execute` 监听器：`web_fetch` 按全局模式，MCP 按连接器策略 |
+| 全局模式设置 | ✅ 已实现 | 通过 `dsh-settings` 和设置 UI 切换 `ask` / `never` |
+| 审计事件 | ✅ 上游 | 会话日志中的 `approval/asked` / `approval/decided` |
+| 权限预设 | 未安装 | 见 [权限预设](Permission-Presets-zh) |
 
-> 
-  **关键观察**：审批是有意缺失的，不是意外遗漏。Edge 的单 owner 模型使其多余——owner 通过使用系统隐式批准所有操作。如果共享或多用户部署成为目标，这个子系统将是首先安装的。
+> **关键观察**：Edge 只对访问 Durable Object 外部的工具做审批——网页抓取和外部 MCP 服务器。作用于 DO 自身 Computer VFS 的工具保持无需审批，与单 owner 模型一致。
 
 ## TODO
 
-> 
-  **评估共享部署的审批需求。**如果 Edge 支持多用户或共享工作区场景，应安装审批子系统。需要评估上游插件的 `inject` 要求和 WebSocket 应答器传输。客户端审批 UI 可能需要加入组装的 bundle。
+> **更丰富的审批选项。** v1 只提供允许一次 / 拒绝。针对工具或连接器的"始终允许"，以及对更多工具类别做审批，需要扩展 Edge 策略或引入上游 [权限预设](Permission-Presets-zh)。

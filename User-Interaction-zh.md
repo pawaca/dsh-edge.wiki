@@ -41,7 +41,7 @@
 
 ### 尚存限制
   - Edge API 中遗留的 `respond` 处理器与此路径无关，仍返回 `not-pending`；浏览器只通过 `$events/result` 结算问题。
-  - 尚未安装审批或权限插件，目前的提问方只有 `ask_user_question` 和计划模式。
+  - 工具审批（0.16.0）使用独立的上游 `dsh-user-approval` 服务及其自有 composer UI，而非 `ctx.userQuestions`；见 [审批](Approval-zh)。权限预设未安装。
 
 ## 架构总结
 

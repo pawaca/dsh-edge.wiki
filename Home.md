@@ -55,7 +55,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 
 - [Goal](Goal) / [目标](Goal-zh)
 - [Goal Round Driver](Goal-Round-Driver) / [目标轮次驱动](Goal-Round-Driver-zh)
-- [Approval](Approval) / [审批](Approval-zh) — 🚫 Not implemented
+- [Approval](Approval) / [审批](Approval-zh)
 - [Permission Presets](Permission-Presets) / [权限预设](Permission-Presets-zh) — 🚫 Not implemented
 - [Sandbox](Sandbox) / [沙箱](Sandbox-zh) — ⚠️ Patch only
 - [Plan Mode](Plan-Mode) / [计划模式](Plan-Mode-zh)
@@ -77,7 +77,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [User Settings](User-Settings) / [用户设置](User-Settings-zh)
 - [User Credentials](User-Credentials) / [用户凭据](User-Credentials-zh)
 - [Plugin Inventory](Plugin-Inventory) / [插件清单](Plugin-Inventory-zh)
-- [MCP Client](MCP-Client) / [MCP 客户端](MCP-Client-zh) — 🚫 Not implemented
+- [MCP Client](MCP-Client) / [MCP 客户端](MCP-Client-zh)
 
 ## Development
 

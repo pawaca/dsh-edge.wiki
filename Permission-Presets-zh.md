@@ -17,9 +17,9 @@
 ## Edge 当前状态
 
 ### 未实现 无权限预设
-`PermissionPresetService` 未安装。Edge 没有交互式权限 UI——所有工具自动批准。没有沙箱模式执行、审批门控或客户端预设选择器。
+`PermissionPresetService` 未安装——它硬依赖在 Workers 上无法运行的 `dsh-shell` / `dsh-subprocess`。没有沙箱模式执行或客户端预设选择器。自 0.16.0 起，Edge 通过自有的 `tools/pre-execute` 策略对 `web_fetch` 和 MCP 工具提供审批；其他工具自动批准。见 [审批](Approval-zh)。
 
-这是对单用户自托管部署模型的刻意简化：部署 Edge 的用户就是运行工具的用户，交互式审批增加摩擦而无安全收益。工作区已经在 Durable Object 的 Computer VFS 中隔离。
+作用于工作区的工具保持自动批准，这是对单用户自托管部署模型的刻意简化：工作区已经在 Durable Object 的 Computer VFS 中隔离。只有访问 DO 外部的工具（网页抓取、外部 MCP 服务器）需要审批。
 
 ### 相关：dsh-sandbox 补丁
 `dsh-sandbox` 在依赖中并有补丁（移除 `node:fs`/`node:os` 导入），但它被文件工具用于路径验证——不是权限执行。沙箱的 `canonicalPath` 和 `writableRoots` 被 `EdgeFileSystem` 用于在工作区内解析和验证文件路径。
@@ -29,7 +29,7 @@
 | 组件 | 分类 | Edge 状态 |
 |---|---|---|
 | PermissionPresetService | 缺失 | 未安装——所有工具自动批准 |
-| 审批策略 | 缺失 | 无交互式审批门控 |
+| 审批策略 | Edge 自有 | `web_fetch` 和 MCP 工具经 Edge `tools/pre-execute` 策略审批（0.16.0）——见 [审批](Approval-zh) |
 | 沙箱模式 | 缺失 | 使用 VFS 隔离替代 |
 | dsh-sandbox（路径验证） | 复用 | 已打补丁适配 Workers，被 EdgeFileSystem 使用 |
 

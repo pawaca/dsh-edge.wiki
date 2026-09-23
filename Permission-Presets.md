@@ -17,9 +17,9 @@ The service is optional — it doesn't affect the agent loop. Preset switching l
 ## Current Edge Status
 
 ### Not Implemented No permission presets
-`PermissionPresetService` is not installed. Edge has no interactive permission UI — all tools are auto-approved. There is no sandbox mode enforcement, approval gates, or preset selector in the client.
+`PermissionPresetService` is not installed — it hard-depends on `dsh-shell` / `dsh-subprocess`, which do not run on Workers. There is no sandbox mode enforcement or preset selector in the client. Since 0.16.0, Edge does have tool approval for `web_fetch` and MCP tools through its own `tools/pre-execute` policy; other tools are auto-approved. See [Approval](Approval).
 
-This is a deliberate simplification for the single-user self-hosted deployment model: the user who deployed Edge is the same user running tools, so interactive approval adds friction without security benefit. The workspace is already isolated within the Durable Object's Computer VFS.
+Tools that act on the workspace stay auto-approved as a deliberate simplification for the single-user self-hosted deployment model: the workspace is already isolated within the Durable Object's Computer VFS. Only tools that reach outside the DO (web fetches, external MCP servers) are gated.
 
 ### Related: dsh-sandbox patch
 `dsh-sandbox` is in dependencies and has a patch (removes `node:fs`/`node:os` imports), but it's used by the file tools for path validation — not for permission enforcement. The sandbox's `canonicalPath` and `writableRoots` are used by `EdgeFileSystem` to resolve and validate file paths within the workspace.
@@ -29,7 +29,7 @@ This is a deliberate simplification for the single-user self-hosted deployment m
 | Component | Category | Edge Status |
 |---|---|---|
 | PermissionPresetService | Missing | Not installed — all tools auto-approved |
-| Approval policy | Missing | No interactive approval gates |
+| Approval policy | Edge-owned | `web_fetch` and MCP tools gated via Edge `tools/pre-execute` policy (0.16.0) — see [Approval](Approval) |
 | Sandbox mode | Missing | VFS isolation used instead |
 | dsh-sandbox (path validation) | Reuse | Patched for Workers, used by EdgeFileSystem |
 

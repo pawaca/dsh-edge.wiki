@@ -41,7 +41,7 @@ The route sits behind the same owner authentication as every other `/api/*` path
 
 ### Remaining limitations
   - The Edge API's legacy `respond` handler is unrelated to this path and still answers `not-pending`; the browser settles questions only through `$events/result`.
-  - No approval or permission plugin is installed yet, so the only askers today are `ask_user_question` and plan mode.
+  - Tool approval (0.16.0) uses the separate upstream `dsh-user-approval` service and its own composer UI, not `ctx.userQuestions`; see [Approval](Approval). Permission presets are not installed.
 
 ## Architecture Summary
 

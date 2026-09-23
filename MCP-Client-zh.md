@@ -1,50 +1,69 @@
 # MCP 客户端
 通过 Model Context Protocol 接入外部工具服务器。
 
-> 无上游专属文档。包：`@deepseek-ai/dsh-mcp-client@0.1.1-rc.2`
+> 无上游专属文档。上游包：`@deepseek-ai/dsh-mcp-client@0.1.1-rc.2`（Edge 未使用，见下文）。
 
 ## 上游提供了什么
 
-`dsh-mcp-client` 是一个 cordis 插件，将外部 MCP（Model Context Protocol）服务器桥接到 harness 工具系统。它连接 MCP 服务器，发现其工具目录，并将每个工具注册到 `ctx.tools`——从模型的角度看，外部工具和内置工具完全一样。
+`dsh-mcp-client` 是一个 cordis 插件，将外部 MCP 服务器桥接到 harness 工具系统。它连接 MCP 服务器，发现其工具目录，并将每个工具注册到 `ctx.tools`——从模型的角度看，外部工具和内置工具完全一样。
 
-- **协议**：基于 `@modelcontextprotocol/sdk`（官方 MCP TypeScript SDK）。
-  - **工具注册**：MCP 工具描述通过标准 `ctx.tools.register()` API 解析和注册。上游 `dsh-tools` 在其 schema 解析器中显式处理 MCP 工具描述格式。
-  **传输方式**：MCP 定义了两种传输：
-    - **stdio**——MCP 服务器作为子进程运行，通过 stdin/stdout 通信。
-      - **Streamable HTTP**（原 HTTP+SSE）——MCP 服务器是远程 HTTP 端点，通过 HTTP 请求和 Server-Sent Events 通信。
-    
+  - **协议**：基于 `@modelcontextprotocol/sdk`（官方 MCP TypeScript SDK）。
+  - **工具注册**：MCP 工具描述通过标准 `ctx.tools.register()` API 解析和注册。
+  - **传输方式**：stdio（子进程）和 Streamable HTTP。其 `inject` 依赖包含 stdio 所需的 subprocess 服务。
 
-## Edge 当前状态
+## 当前 Edge 状态
 
-**未实现。**`dsh-mcp-client` 不在 Edge 的依赖中，未安装任何 MCP 相关插件。外部工具服务器不可访问。
+**已在 0.16.0 实现**（[#186](https://github.com/pawaca/dsh-edge/pull/186)、[#189](https://github.com/pawaca/dsh-edge/pull/189)、[#191](https://github.com/pawaca/dsh-edge/pull/191)–[#203](https://github.com/pawaca/dsh-edge/pull/203)；issue [#113](https://github.com/pawaca/dsh-edge/issues/113)、[#187](https://github.com/pawaca/dsh-edge/issues/187)、[#188](https://github.com/pawaca/dsh-edge/issues/188)、[#190](https://github.com/pawaca/dsh-edge/issues/190)）。Edge 使用自研的 **`edge-mcp-client`**，直接基于 `@modelcontextprotocol/sdk@1.30.0`。上游 `dsh-mcp-client` 的 stdio 传输和 subprocess `inject` 依赖与 Workers 不兼容，因此被替换。
 
-## Cloudflare 启用路径
+  - **传输** — 仅 Streamable HTTP，通过 Workers `fetch()`（手动重定向模式）。不支持 stdio。
+  - **发现** — 分页 `tools/list`（最多 10 页，每个服务器 128 个工具）。工具以 `mcp__<server>__<tool>` 注册到 `ctx.tools`（规范化为 `[A-Za-z0-9_-]`，最长 64 字符，截断时加哈希后缀）。输入 schema 规范化为 DSH 支持的 JSON Schema 子集，并用 `@cfworker/json-schema` 校验。
+  - **认证** — 按连接器配置：`none`、`bearer`（令牌经 `CredentialProvider` 存储，API 不回传）或 `oauth`（OAuth 2.1 + PKCE、动态客户端注册、RFC 9728 / RFC 8414 路径感知发现、自动刷新令牌）。OAuth 回调由 Worker 在 `/api/mcp/oauth/callback` 提供。
+  - **工具策略** — 按连接器配置：`allow_all`、`read_only`（默认）或 `approve_all`。`read_only` 下，工具声明 `readOnlyHint: true`，或未声明提示且名称匹配 `get_*`、`list_*`、`read_*`、`search_*`、`find_*`、`fetch_*`、`describe_*` 时直接执行；其余走 [审批](Approval-zh)。
+  - **Meta-tool 模式** — 会话启动时 MCP 工具总数超过 20 个，Edge 改为注册 `mcp_search` + `mcp_call`，并在系统提示词中加入服务器摘要。`mcp_call` 会按内部工具所属连接器的策略判定。
+  - **结果** — 文本、带 `outputSchema` 的 `structuredContent`，以及通过附件管线投影的 PNG/JPEG 图片（MCP 2025-03-26 规范）。错误信息会被清洗和截断。
+  - **热替换** — 重新探测服务器会在活跃会话中替换其工具注册，无需重启会话或 DO。dispose 和重新探测时清理过期的 meta-tool 条目。
+  - **存储** — 服务器配置与每个服务器的工具目录分 key 存储于 DO storage，带内存缓存。目录上限 128 KB（UTF-8 字节），超限时循环裁剪；旧的内嵌格式透明迁移。
+  - **设置 UI** — 独立的 **MCP Connectors** 标签页：添加/删除服务器、认证配置、OAuth 连接、刷新（probe）、工具列表、按连接器的策略选择。
 
-| 传输 | 平台 | Plan | 可行性 |
+## 安全
+
+  - **SSRF 防护** — 拦截私有 IPv4/IPv6 段、IPv4 映射 IPv6（`::ffff:<私有地址>`）、链路本地 `fe80::/10`，以及 `.internal` / `.local` / `.localhost` 主机名，并规范化 FQDN 末尾的点。开发用途允许 `localhost`、`127.0.0.1`、`::1`。拒绝 HTTP 重定向。OAuth 发现和令牌子请求经过同样的防护。
+  - **凭据** — bearer 令牌和 OAuth 令牌遵循与 `DEEPSEEK_API_KEY` 相同的凭据安全规则：通过凭据 provider 存储，从配置读取和 PUT 载荷中剥离。
+  - **审批** — MCP 工具继承 Edge 审批闸门，见 [审批](Approval-zh)。
+
+## 限制
+
+| 限制 | 值 |
+|---|---|
+| 探测超时 | 30 秒 |
+| 工具调用超时 | 60 秒（可按连接器覆盖） |
+| 每服务器工具数 | 128 |
+| `tools/list` 页数 | 10 |
+| 目录大小 | 128 KB |
+| 工具描述长度 | 512 字符 |
+| Meta-tool 阈值 | > 20 个工具 |
+
+## Cloudflare 支撑
+
+| 传输 | 平台 | 计划 | 状态 |
 |---|---|---|---|
-| Streamable HTTP | Workers `fetch()`——原生 HTTP 客户端 | 免费 | 高——无平台障碍 |
-| stdio | Cloudflare Containers——启动 MCP 服务器进程 | 付费 | 中——需要 Container 集成 |
-**Streamable HTTP 是 Edge 的自然选择。**许多 MCP 服务器已提供 HTTP 端点（数据库连接器、API 包装器、SaaS 集成）。Workers 可以直接 `fetch()` 这些端点。无需子进程、无需 Containers——只是从 DO 到外部 MCP 服务器的 HTTP 调用。
-
-stdio 传输需要 Cloudflare Containers 来启动 MCP 服务器进程。这是更重的路径——仅在 MCP 服务器不提供 HTTP 端点时需要。
-
-## 安全考量
-
-MCP 服务器是外部的——它们在 Edge 控制范围之外执行任意工具逻辑。这涉及：
-
-- **审批**——MCP 工具调用可能需要用户在执行前确认（当前未实现，见审批 wiki）。
-  - **权限预设**——用户可能希望允许/拒绝特定 MCP 服务器或工具（当前未实现）。
-  - **凭据安全**——MCP 服务器 URL 和认证 token 必须遵循与 `DEEPSEEK_API_KEY` 相同的凭据安全规则。
+| Streamable HTTP | Workers `fetch()` | 免费 | ✅ 使用中 |
+| stdio | Cloudflare Containers — 启动 MCP 服务器进程 | 付费 | 未实现 |
 
 ## 架构总结
 
-| 组件 | 分类 | 状态 |
+| 组件 | 类别 | 状态 |
 |---|---|---|
-| `dsh-mcp-client` 插件 | **复用** | 未安装——待评估 |
-| HTTP 传输 | **复用** | Workers `fetch()`——就绪 |
-| stdio 传输 | **替换** | 需要 Containers（付费） |
-| 工具注册 | **复用** | 标准 `ctx.tools` API |
-> **关键观察**：MCP 集成是插件安装 + 传输配置——不是架构变更。上游插件通过与 bash、file、goal 工具相同的 `ctx.tools` API 注册 MCP 工具。模型不知道也不关心工具来自 MCP 还是内置插件。主要决策是支持哪种传输以及如何管理 MCP 服务器配置（环境变量、设置 UI 或 per-workspace 配置）。
+| `edge-mcp-client` | **替换** | ✅ 基于官方 MCP SDK 的 Edge 自有客户端 |
+| 上游 `dsh-mcp-client` | — | 未安装（stdio / subprocess `inject`） |
+| HTTP 传输 | **复用** | ✅ Workers `fetch()` |
+| stdio 传输 | **替换** | 未实现 — 需要 Containers（付费） |
+| 工具注册 | **复用** | ✅ 标准 `ctx.tools` API |
+| 认证（bearer / OAuth 2.1） | **Edge** | ✅ `CredentialProvider` + Worker OAuth 回调 |
+| 工具策略 + 审批 | **Edge** | ✅ 基于 `tools/pre-execute` 的按连接器策略 |
+
+> **关键观察**：从模型角度看，MCP 工具就是普通的 `ctx.tools` 条目——与内置工具走同一条管线，包括审批。Edge 自己负责的是 Workers 安全的客户端、连接器配置与认证、SSRF 加固以及目录扩展。
 
 ## TODO
-> **评估 dsh-mcp-client 的 Streamable HTTP 传输安装。**检查 `inject` 要求。插件可能需要传输提供者——评估上游 HTTP 传输是否在 Workers 中工作或需要 Edge 适配器。MCP 服务器配置（URL、认证）可使用现有的 Settings 或 Credential provider 接缝。免费 plan 可用。
+
+> **通过 Containers 支持 stdio MCP 服务器。** 没有 HTTP 端点的服务器需要 Cloudflare Containers 作为本地进程运行（付费计划，见 [子进程](Subprocess-zh)）。

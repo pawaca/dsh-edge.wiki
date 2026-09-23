@@ -1,50 +1,69 @@
 # MCP Client
 External tool server integration via the Model Context Protocol.
 
-> No dedicated upstream documentation. Package: `@deepseek-ai/dsh-mcp-client@0.1.1-rc.2`
+> No dedicated upstream documentation. Upstream package: `@deepseek-ai/dsh-mcp-client@0.1.1-rc.2` (not used by Edge — see below).
 
 ## What Upstream Provides
 
-`dsh-mcp-client` is a cordis plugin that bridges external MCP (Model Context Protocol) servers into the harness tool system. It connects to MCP servers, discovers their tool catalogs, and registers each tool on `ctx.tools` — making external tools appear identical to built-in tools from the model's perspective.
+`dsh-mcp-client` is a cordis plugin that bridges external MCP servers into the harness tool system. It connects to MCP servers, discovers their tool catalogs, and registers each tool on `ctx.tools` — making external tools appear identical to built-in tools from the model's perspective.
 
-- **Protocol**: built on `@modelcontextprotocol/sdk` (the official MCP TypeScript SDK).
-  - **Tool registration**: MCP tool descriptions are parsed and registered via the standard `ctx.tools.register()` API. The upstream `dsh-tools` package explicitly handles MCP tool description format in its schema parser.
-  **Transport**: MCP defines two transport types:
-    - **stdio** — the MCP server runs as a child process, communicating over stdin/stdout.
-      - **Streamable HTTP** (formerly HTTP+SSE) — the MCP server is a remote HTTP endpoint, communicating over HTTP requests and Server-Sent Events.
-    
+  - **Protocol**: built on `@modelcontextprotocol/sdk` (the official MCP TypeScript SDK).
+  - **Tool registration**: MCP tool descriptions are parsed and registered via the standard `ctx.tools.register()` API.
+  - **Transport**: stdio (child process) and Streamable HTTP. Its `inject` requirements include the subprocess service used by stdio.
 
-## Current Edge State
+## Current Edge Status
 
-**Not implemented.** `dsh-mcp-client` is not in Edge's dependencies and no MCP-related plugin is installed. External tool servers are not accessible.
+**Implemented in 0.16.0** ([#186](https://github.com/pawaca/dsh-edge/pull/186), [#189](https://github.com/pawaca/dsh-edge/pull/189), [#191](https://github.com/pawaca/dsh-edge/pull/191)–[#203](https://github.com/pawaca/dsh-edge/pull/203); issues [#113](https://github.com/pawaca/dsh-edge/issues/113), [#187](https://github.com/pawaca/dsh-edge/issues/187), [#188](https://github.com/pawaca/dsh-edge/issues/188), [#190](https://github.com/pawaca/dsh-edge/issues/190)). Edge ships its own **`edge-mcp-client`** built directly on `@modelcontextprotocol/sdk@1.30.0`. The upstream `dsh-mcp-client` is replaced because its stdio transport and subprocess `inject` requirements are incompatible with Workers.
+
+  - **Transport** — Streamable HTTP only, over Workers `fetch()` with manual redirect mode. stdio is not supported.
+  - **Discovery** — paginated `tools/list` (up to 10 pages, 128 tools per server). Tools register on `ctx.tools` as `mcp__<server>__<tool>` (normalized to `[A-Za-z0-9_-]`, max 64 chars with a hash suffix when truncated). Input schemas are normalized to the DSH-supported JSON Schema subset and validated with `@cfworker/json-schema`.
+  - **Authentication** — per connector: `none`, `bearer` (token stored via `CredentialProvider`, never returned by the API), or `oauth` (OAuth 2.1 with PKCE, Dynamic Client Registration, RFC 9728 / RFC 8414 path-aware discovery, automatic token refresh). The OAuth callback is served by the Worker at `/api/mcp/oauth/callback`.
+  - **Tool policy** — per connector: `allow_all`, `read_only` (default), or `approve_all`. Under `read_only`, a tool runs without asking if it declares `readOnlyHint: true` or, when no hint is given, its name matches `get_*`, `list_*`, `read_*`, `search_*`, `find_*`, `fetch_*`, or `describe_*`. Everything else goes through [Approval](Approval).
+  - **Meta-tool mode** — when the total MCP tool count exceeds 20 at session startup, Edge registers `mcp_search` + `mcp_call` instead of individual tools, and adds a server summary to the system prompt. `mcp_call` resolves the inner tool's connector policy.
+  - **Results** — text, `structuredContent` with `outputSchema`, and PNG/JPEG images projected through the attachment pipeline (MCP 2025-03-26 spec). Error messages are scrubbed and truncated.
+  - **Hot-swap** — re-probing a server replaces its tool registrations in live sessions without restarting the session or the DO. Stale meta-tool entries are purged on dispose and re-probe.
+  - **Storage** — server configs and per-server tool catalogs are stored in DO storage under separate keys with an in-memory cache. The catalog is capped at 128 KB (UTF-8 bytes) with a trim loop; the older embedded format migrates transparently.
+  - **Settings UI** — an independent **MCP Connectors** tab: add/remove servers, auth setup, OAuth connect, refresh (probe), tool list, and per-connector policy selector.
+
+## Security
+
+  - **SSRF protection** — private IPv4/IPv6 ranges, IPv4-mapped IPv6 (`::ffff:<private>`), link-local `fe80::/10`, and `.internal` / `.local` / `.localhost` hostnames are blocked, with FQDN trailing-dot normalization. `localhost`, `127.0.0.1`, and `::1` are allowed for development. HTTP redirects are refused. OAuth discovery and token subrequests go through the same guard.
+  - **Credentials** — bearer tokens and OAuth tokens follow the same credential safety rules as `DEEPSEEK_API_KEY`: stored through the credential provider, stripped from config reads and PUT payloads.
+  - **Approval** — MCP tools inherit the Edge approval gate; see [Approval](Approval).
+
+## Limits
+
+| Limit | Value |
+|---|---|
+| Probe timeout | 30 s |
+| Tool call timeout | 60 s (per-connector override) |
+| Tools per server | 128 |
+| `tools/list` pages | 10 |
+| Catalog size | 128 KB |
+| Tool description | 512 chars |
+| Meta-tool threshold | > 20 tools |
 
 ## Cloudflare Enablers
 
-| Transport | Platform | Plan | Feasibility |
+| Transport | Platform | Plan | Status |
 |---|---|---|---|
-| Streamable HTTP | Workers `fetch()` — native HTTP client | Free | High — no platform blockers |
-| stdio | Cloudflare Containers — spawn MCP server process | Paid | Medium — needs Container integration |
-**Streamable HTTP is the natural fit for Edge.** Many MCP servers already expose HTTP endpoints (database connectors, API wrappers, SaaS integrations). Workers can `fetch()` these directly. No child processes, no Containers — just HTTP calls from the DO to external MCP servers.
-
-stdio transport would require Cloudflare Containers to spawn the MCP server as a local process. This is the heavier path — only needed for MCP servers that don't offer an HTTP endpoint.
-
-## Security Considerations
-
-MCP servers are external — they execute arbitrary tool logic outside Edge's control. This intersects with:
-
-- **Approval** — MCP tool calls may need user confirmation before execution (currently not implemented, see Approval wiki).
-  - **Permission Presets** — users may want to allow/deny specific MCP servers or tools (currently not implemented).
-  - **Credential safety** — MCP server URLs and auth tokens must follow the same credential safety rules as `DEEPSEEK_API_KEY`.
+| Streamable HTTP | Workers `fetch()` | Free | ✅ In use |
+| stdio | Cloudflare Containers — spawn MCP server process | Paid | Not implemented |
 
 ## Architecture Summary
 
 | Component | Category | Status |
 |---|---|---|
-| `dsh-mcp-client` plugin | **Reuse** | Not installed — evaluate |
-| HTTP transport | **Reuse** | Workers `fetch()` — ready |
-| stdio transport | **Replace** | Needs Containers (paid) |
-| Tool registration | **Reuse** | Standard `ctx.tools` API |
-> **Key observation**: MCP integration is a plugin install + transport configuration — not an architecture change. The upstream plugin registers MCP tools through the same `ctx.tools` API as bash, file, and goal tools. The model doesn't know or care whether a tool comes from MCP or a built-in plugin. The main decision is which transport to support and how to manage MCP server configuration (env vars, settings UI, or per-workspace config).
+| `edge-mcp-client` | **Replace** | ✅ Edge-owned client on the official MCP SDK |
+| Upstream `dsh-mcp-client` | — | Not installed (stdio / subprocess `inject`) |
+| HTTP transport | **Reuse** | ✅ Workers `fetch()` |
+| stdio transport | **Replace** | Not implemented — needs Containers (paid) |
+| Tool registration | **Reuse** | ✅ Standard `ctx.tools` API |
+| Auth (bearer / OAuth 2.1) | **Edge** | ✅ `CredentialProvider` + Worker OAuth callback |
+| Tool policy + approval | **Edge** | ✅ Per-connector policy over `tools/pre-execute` |
+
+> **Key observation**: from the model's perspective MCP tools are ordinary `ctx.tools` entries — the same pipeline as built-in tools, including approval. What Edge owns is the Workers-safe client, connector configuration and auth, SSRF hardening, and catalog scaling.
 
 ## TODO
-> **Evaluate dsh-mcp-client installation with Streamable HTTP transport.** Check `inject` requirements. The plugin may need a transport provider — evaluate whether the upstream HTTP transport works in Workers or needs an Edge adapter. MCP server configuration (URL, auth) could use the existing Settings or Credential provider seams. Available on free plan.
+
+> **stdio MCP servers via Containers.** Servers without an HTTP endpoint would need Cloudflare Containers to run as local processes (paid plan, see [Subprocess](Subprocess)).

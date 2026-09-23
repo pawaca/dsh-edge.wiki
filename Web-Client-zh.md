@@ -76,4 +76,4 @@ Edge 的 Durable Object 实现两个下行通道：
 
 ## TODO
 
-> **上游新增 client 插件时更新 boot graph。** 当上游发布新的 client 插件（如 `dsh-client-ui-approval`、`dsh-client-ui-schedule`）时，Edge 需要将其加入 `dist/index.html` 的 boot graph，并将预构建 bundle 放入 `dist/plugins/`。同时检查 `expected-boot-graph.json` 的一致性。
+> **上游新增 client 插件时更新 boot graph。** 当上游发布新的 client 插件（如 `dsh-client-ui-schedule`；`dsh-client-ui-approval` 已在 0.16.0 加入）时，Edge 需要将其加入 `dist/index.html` 的 boot graph，并将预构建 bundle 放入 `dist/plugins/`。同时检查 `expected-boot-graph.json` 的一致性。

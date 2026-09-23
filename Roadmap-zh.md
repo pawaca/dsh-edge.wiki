@@ -1,11 +1,14 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.15.0-alpha.1。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.16.0。
 
 ## 近期已完成
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
+| [#113](https://github.com/pawaca/dsh-edge/issues/113) | MCP 客户端 — Streamable HTTP 连接器（Edge 自有 `edge-mcp-client`、bearer/OAuth 认证、meta-tool 模式） | [#186](https://github.com/pawaca/dsh-edge/pull/186)、[#189](https://github.com/pawaca/dsh-edge/pull/189)、[#191](https://github.com/pawaca/dsh-edge/pull/191)–[#203](https://github.com/pawaca/dsh-edge/pull/203) | 0.16.0 |
+| [#187](https://github.com/pawaca/dsh-edge/issues/187) | 按连接器的 MCP 工具策略（`allow_all` / `read_only` / `approve_all`） | [#192](https://github.com/pawaca/dsh-edge/pull/192)、[#193](https://github.com/pawaca/dsh-edge/pull/193) | 0.16.0 |
+| — | 工具审批（上游 `dsh-user-approval` + Edge `tools/pre-execute` 策略） | [#185](https://github.com/pawaca/dsh-edge/pull/185) | 0.16.0 |
 | [#173](https://github.com/pawaca/dsh-edge/pull/173) | 上游基线 0.1.5-rc.2 — SessionHandle、Format V3、实时路由 | [#173](https://github.com/pawaca/dsh-edge/pull/173) | 0.15.0-alpha.1 |
 | [#100](https://github.com/pawaca/dsh-edge/issues/100) | 后台任务（LocalJobRegistry + 任务工具） | [#163](https://github.com/pawaca/dsh-edge/pull/163) | 0.14.0 |
 | [#105](https://github.com/pawaca/dsh-edge/issues/105) | 子代理 — DO 内一次性 + 后台模式 | [#156](https://github.com/pawaca/dsh-edge/pull/156)、[#158](https://github.com/pawaca/dsh-edge/pull/158)、[#160](https://github.com/pawaca/dsh-edge/pull/160)、[#163](https://github.com/pawaca/dsh-edge/pull/163)、[#165](https://github.com/pawaca/dsh-edge/pull/165) | 0.13.0–0.14.0 |
@@ -41,7 +44,6 @@
 | # | 标题 | 依赖 | Plan | 工作量 |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | 会话查询 — DO SQL FTS5 | 无 | 全部 | 周 |
-| [#113](https://github.com/pawaca/dsh-edge/issues/113) | MCP 客户端 — HTTP transport | 无 | 全部 | 周 |
 | [#96](https://github.com/pawaca/dsh-edge/issues/96) | 用 ApiProxyService 替换 createEdgeApi() | #92, 上游发布 `dsh-apiproxy` | 全部 | 周 |
 | [#114](https://github.com/pawaca/dsh-edge/issues/114) | Steer 模式 UI 调查 | 无 | 全部 | 天 |
 | [#43](https://github.com/pawaca/dsh-edge/issues/43) | Agent Preset 在 Workers 上的可行性 | 无 | 全部 | 周 |

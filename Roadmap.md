@@ -1,11 +1,14 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.15.0-alpha.1.
+Open issues organized by effort, impact, and dependencies. Updated as of v0.16.0.
 
 ## Recently Completed
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| [#113](https://github.com/pawaca/dsh-edge/issues/113) | MCP client — Streamable HTTP connectors (Edge-owned `edge-mcp-client`, bearer/OAuth auth, meta-tool mode) | [#186](https://github.com/pawaca/dsh-edge/pull/186), [#189](https://github.com/pawaca/dsh-edge/pull/189), [#191](https://github.com/pawaca/dsh-edge/pull/191)–[#203](https://github.com/pawaca/dsh-edge/pull/203) | 0.16.0 |
+| [#187](https://github.com/pawaca/dsh-edge/issues/187) | Per-connector MCP tool policy (`allow_all` / `read_only` / `approve_all`) | [#192](https://github.com/pawaca/dsh-edge/pull/192), [#193](https://github.com/pawaca/dsh-edge/pull/193) | 0.16.0 |
+| — | Tool approval (upstream `dsh-user-approval` + Edge `tools/pre-execute` policy) | [#185](https://github.com/pawaca/dsh-edge/pull/185) | 0.16.0 |
 | [#173](https://github.com/pawaca/dsh-edge/pull/173) | Upstream baseline 0.1.5-rc.2 — SessionHandle, Format V3, live routing | [#173](https://github.com/pawaca/dsh-edge/pull/173) | 0.15.0-alpha.1 |
 | [#100](https://github.com/pawaca/dsh-edge/issues/100) | Background jobs (LocalJobRegistry + job tools) | [#163](https://github.com/pawaca/dsh-edge/pull/163) | 0.14.0 |
 | [#105](https://github.com/pawaca/dsh-edge/issues/105) | Subagent — DO-internal one-shot + background mode | [#156](https://github.com/pawaca/dsh-edge/pull/156), [#158](https://github.com/pawaca/dsh-edge/pull/158), [#160](https://github.com/pawaca/dsh-edge/pull/160), [#163](https://github.com/pawaca/dsh-edge/pull/163), [#165](https://github.com/pawaca/dsh-edge/pull/165) | 0.13.0–0.14.0 |
@@ -41,7 +44,6 @@ Requires investigating Cloudflare products, upstream dependency graphs, or signi
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | Session Query — DO SQL FTS5 | None | All | Week |
-| [#113](https://github.com/pawaca/dsh-edge/issues/113) | MCP client — HTTP transport | None | All | Week |
 | [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | #92, upstream `dsh-apiproxy` release | All | Weeks |
 | [#114](https://github.com/pawaca/dsh-edge/issues/114) | Steer mode UI investigation | None | All | Days |
 | [#43](https://github.com/pawaca/dsh-edge/issues/43) | Agent Presets on Workers | None | All | Weeks |

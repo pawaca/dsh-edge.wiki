@@ -34,6 +34,7 @@ Web 访问子系统为模型提供两个从互联网获取信息的工具：
   - **HTTP 客户端**：Workers 内置 `fetch()` API 处理重定向和内容类型。
   - **HTML 转文本**：上游的 `dsh-web-fetch-http` 转换器（基于 Turndown）是纯 JS，通过 Workers 兼容性 patch 在 Worker 运行时中运行。
   - **URL 验证**：上游 URL 验证器阻止私有/本地网络访问。`web_fetch` 对 SSRF 敏感目标报告 `WEB_BLOCKED_URL` 错误。
+  - **审批**（0.16.0）：`web_fetch` 受 Edge 全局审批模式控制——`never`（默认）或 `ask`。见 [审批](Approval-zh)。
   - **内容限制**：可配置的字符上限。
 
 ## Edge 没有改什么

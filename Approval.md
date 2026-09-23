@@ -14,31 +14,31 @@ The approval subsystem (`ctx.approval`) gates tool execution behind explicit use
 
 ## Current Edge Status
 
-Not Implemented The approval subsystem is not installed. No `dsh-user-approval` dependency, no `ctx.approval` service, no approval UI in the client bundle.
+**Implemented in 0.16.0** ([#185](https://github.com/pawaca/dsh-edge/pull/185)). The upstream `dsh-user-approval` service is installed in the session context with session policy `'ask'`, and the upstream `dsh-client-ui-approval` plugin is in the Web client boot graph. Approval prompts take over the composer with **Allow once** / **Reject**.
 
-**Practical effect**: All tool calls execute without user confirmation. The model can read, write, edit files, run bash commands, and create goals without asking the user first. This is the same behavior as upstream's `'never'` policy — but without the option to switch to `'ask'`.
+What gets gated is decided by an **Edge-owned `tools/pre-execute` listener**, not by upstream permission presets:
 
-**Why it's absent**: Edge's single-user deployment model (one owner per DO) means every tool call is implicitly authorized by the person who started the session. The approval gate adds friction without security benefit in this context — the user is both the requester and the approver.
+  - **`web_fetch`** — follows the global Edge approval mode: `never` (default — run without asking) or `ask` (prompt every call). The mode is stored through `dsh-settings` (namespace `edge-approval`), exposed at `GET`/`PUT /api/approval-mode`, and toggled under **Settings → DSH Edge → Web fetch tools**. The default changed from `ask` to `never` in [#200](https://github.com/pawaca/dsh-edge/pull/200), since MCP gating moved to per-connector policy.
+  - **MCP tools (`mcp__*`) and `mcp_call`** — follow the per-connector MCP tool policy (`allow_all` / `read_only` / `approve_all`), independently of the global mode. See [MCP Client](MCP-Client).
+  - **All other tools** (file, bash, goal, …) — not gated; they execute without confirmation as before.
 
 ## Cloudflare Enablers
 
-If approval were needed (e.g., shared deployments, multi-user scenarios):
-
-  - **WebSocket answerer** — the existing mux/host downlink could carry approval request/response frames, using the `approval/requested` and `approval/responded` frame types that the client-side connection protocol already defines.
-  - **Plan**: Works on all plans. No additional Cloudflare products required — it's a UI interaction layer over the existing WebSocket transport.
+No additional Cloudflare products are required. Approval requests and responses travel over the existing session WebSocket (`approval/requested` / `approval/resolved` frames). Works on all plans.
 
 ## Architecture Summary
 
 | Component | Status | Notes |
 |---|---|---|
-| ApprovalService | Not installed | All tools execute without confirmation |
-| Approval UI | Not in bundle | Client-side answerer not assembled |
-| Audit events | Not logged | No approval/asked or approval/decided in session log |
+| ApprovalService | ✅ Installed | Upstream `dsh-user-approval`, session policy `'ask'` |
+| Approval UI | ✅ In bundle | Upstream `dsh-client-ui-approval`; Allow once / Reject |
+| Gating policy | ✅ Edge-owned | `tools/pre-execute` listener: `web_fetch` by global mode, MCP by connector policy |
+| Global mode setting | ✅ Implemented | `ask` / `never` via `dsh-settings` and Settings UI |
+| Audit events | ✅ Upstream | `approval/asked` / `approval/decided` in the session log |
+| Permission presets | Not installed | See [Permission Presets](Permission-Presets) |
 
-> 
-  **Key observation**: Approval is intentionally absent, not accidentally missing. Edge's single-owner model makes it redundant — the owner implicitly approves all operations by using the system. If shared or multi-user deployments become a goal, this subsystem would be the first to install.
+> **Key observation**: Edge gates only tools that reach outside the Durable Object — web fetches and external MCP servers. Tools that act on the DO's own Computer VFS stay ungated, consistent with the single-owner model.
 
 ## TODO
 
-> 
-  **Evaluate approval for shared deployments.** If Edge supports multi-user or shared workspace scenarios, the approval subsystem should be installed. The upstream plugin's `inject` requirements and the WebSocket answerer transport need evaluation. The client-side approval UI may need to be added to the assembled bundle.
+> **Richer approval choices.** v1 offers only Allow once / Reject. "Always allow" for a tool or connector, and gating additional tool families, would need an Edge policy extension or upstream [Permission Presets](Permission-Presets).

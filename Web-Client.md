@@ -76,4 +76,4 @@ The former `EdgeDirectoryFlow` popover was removed in 0.11.0; workspace creation
 
 ## TODO
 
-> **Update boot graph when upstream adds new client plugins.** When upstream releases new client plugins (e.g., `dsh-client-ui-approval`, `dsh-client-ui-schedule`), Edge needs to add them to the boot graph in `dist/index.html` and include their pre-built bundles in `dist/plugins/`. Check `expected-boot-graph.json` for consistency.
+> **Update boot graph when upstream adds new client plugins.** When upstream releases new client plugins (e.g., `dsh-client-ui-schedule`; `dsh-client-ui-approval` was added in 0.16.0), Edge needs to add them to the boot graph in `dist/index.html` and include their pre-built bundles in `dist/plugins/`. Check `expected-boot-graph.json` for consistency.

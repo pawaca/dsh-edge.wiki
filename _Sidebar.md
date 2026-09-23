@@ -43,7 +43,7 @@
 - **Policy & Interaction**
   - [Goal](Goal)
   - [Goal Round Driver](Goal-Round-Driver)
-  - [Approval](Approval) 🚫
+  - [Approval](Approval)
   - [Permission Presets](Permission-Presets) 🚫
   - [Sandbox](Sandbox) ⚠️
   - [Plan Mode](Plan-Mode)
@@ -63,7 +63,7 @@
   - [User Settings](User-Settings)
   - [User Credentials](User-Credentials)
   - [Plugin Inventory](Plugin-Inventory)
-  - [MCP Client](MCP-Client) 🚫
+  - [MCP Client](MCP-Client)
 - **Development**
   - [Roadmap](Roadmap)
   - [Edge Contracts & Skills](Edge-Contracts-and-Skills)
@@ -113,7 +113,7 @@
 - **策略与交互**
   - [目标](Goal-zh)
   - [目标轮次驱动](Goal-Round-Driver-zh)
-  - [审批](Approval-zh) 🚫
+  - [审批](Approval-zh)
   - [权限预设](Permission-Presets-zh) 🚫
   - [沙箱](Sandbox-zh) ⚠️
   - [计划模式](Plan-Mode-zh)
@@ -133,7 +133,7 @@
   - [用户设置](User-Settings-zh)
   - [用户凭据](User-Credentials-zh)
   - [插件清单](Plugin-Inventory-zh)
-  - [MCP 客户端](MCP-Client-zh) 🚫
+  - [MCP 客户端](MCP-Client-zh)
 - **开发**
   - [路线图](Roadmap-zh)
   - [Edge 契约与技能](Edge-Contracts-and-Skills-zh)
