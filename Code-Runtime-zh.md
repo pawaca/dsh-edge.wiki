@@ -1,5 +1,5 @@
 # 代码运行时
-未实现。有多种 Cloudflare 产品可作为实现路径。
+0.17.0 起在 Isolated（Dynamic Worker）运行时中实现（[#211](https://github.com/pawaca/dsh-edge/pull/211)、[#212](https://github.com/pawaca/dsh-edge/pull/212)），为 `run_code` 工具运行 TypeScript 程序。多语言执行计划随 Container provider 提供。
 
 上游参考：[Code Runtime](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/code-runtime)
 
@@ -12,32 +12,45 @@
   - **故障分类**：exception、timeout、abort、worker-exit（OOM）、invalid-output（非 JSON）、output-limit。
   - **绑定安全**：命名空间名视为不可信输入，防止原型链污染，所有参数/返回值必须是无损 JSON。
 
-## Edge 当前状态
+## 当前 Edge 状态
 
-未实现 没有安装 `CodeRuntime` 服务。`dsh-code-runtime` 包不在 Edge 的依赖中。模型无法在 bash 工具之外执行代码片段。
+已实现（仅 Isolated，`language: 'typescript'`，`isolation: 'dynamic-worker'`）。Edge 用自有运行时 `src/edge-code-runtime.ts` 提供 `ctx.codeRuntime`。挂载了该运行时的部署中，`ToolRuntime` 以 PTC `both` 模式运行：模型在原生工具之外多一个 `run_code`，prompt 中也会附带生成的工具 SDK 说明。Direct 部署保持 `native` 模式，不挂载代码运行时。
 
-## Cloudflare 能力
+### 为什么用 Edge 自有运行时
 
-三种潜在实现路径，各有不同的隔离保证和 plan 要求：
+已发布的 `dsh-code-runtime-worker-thread` 用 `new AsyncFunction` 编译程序，用 `node:module.stripTypeScriptTypes` 去除类型，再放进 Node Worker 隔离执行。这三样 workerd 都不提供。
 
-| 方案 | 语言 | 隔离级别 | Plan | 可行性 |
-|---|---|---|---|---|
-| Workers isolate | 仅 JS/TS | V8 isolate（与 Workers 相同） | 免费 | 高——Edge 已使用 `WorkerShellBackend` 通过 Loader binding 向隔离 Worker 分发工作。同样的模式可以执行 JS/TS 代码片段，宿主函数绑定跨边界序列化。 |
-| Dynamic Worker dispatch | 仅 JS/TS | 独立 Worker isolate | 付费 | 中——Cloudflare Service Bindings 允许向临时 Worker 分发。比进程内执行隔离更强。需要运行时将代码组装为 Worker 脚本。 |
-| Containers | 任意（Python、Node、Go 等） | 完整 Linux 容器 | 付费（beta） | 中——Cloudflare Containers 运行完整 Linux 环境。可托管任意语言运行时。延迟较高（容器冷启动）但隔离最强。匹配上游的 `'container'` 隔离标签。 |
+### 架构
 
-**可复用的现有模式**：Edge 的 `WorkerShellBackend` 已经通过 Loader binding 向隔离 Worker 分发 just-bash 命令。同一个 `LOADER` binding 可以适配为接受代码片段而非 shell 命令，在免费 plan 上提供 JS/TS 代码运行时，无需额外基础设施。
+- **类型处理**：在宿主侧用 sucrase 去除类型，行号保持不变。程序被包装成模块函数体，加载前先做语法解析。去类型或解析失败都记为 `exception`，不会加载隔离环境。与上游不同的是，sucrase 也接受 `enum` 这类不可擦除的语法。
+- **隔离环境**：每次运行一个 Dynamic Worker，没有出站网络，受 `cpuMs` 上限约束。绑定命名空间都是 null 原型；每个命名空间有对应的错误类（例如带 `toolName` 的 `ToolCallError`），另外提供一个五级 `console` 替身。
+- **桥**：一个只暴露 `call` 和 `log` 的 `RpcTarget`。绑定调用只查找自有属性，并回到发起 `run_code` 那次调用的异步上下文中执行，参数和结果都按无损 JSON 做快照。console 输出走一条有序链路，运行结果会等这条链路全部送达后再返回。
+- **嵌套调用**：每次都是一次普通的工具派发，审批和 spill 照常生效，并写入 `tool/ptc-dispatch-start` / `tool/ptc-dispatch` 两条 session 事件。
 
-## 架构总结
+### 上限
 
-| 组件 | 分类 | 备注 |
-|---|---|---|
-| CodeRuntime 服务 | 缺失 | 未安装，上游包不在依赖中 |
-| Workers isolate 执行 | 潜在方案 | 免费 plan，仅 JS/TS，现有 Loader 模式 |
-| Container 执行 | 潜在方案 | 付费 plan，任意语言，冷启动延迟 |
+| 项目 | 值 |
+|---|---|
+| 隔离环境 CPU（`cpuMs`） | 30 秒，由 Cloudflare 运行时强制执行，本地 workerd 不执行 |
+| 墙钟时间 | 5 分钟 |
+| 单次运行的绑定调用数 | 200 |
+| 并发嵌套调用 | 4（`maxParallelSubCalls`） |
+| 每次调用的参数 | 256 KiB |
+| 每次调用的结果 | 2 MiB |
+| 外层输出（日志加返回值或诊断信息） | 1 MiB |
+| 程序源码 | 256 K 字符 |
 
-## TODO
+### 失败分类
 
-> **评估 Workers-isolate JS/TS 代码运行时。**现有的 `WorkerShellBackend` + Loader binding 模式可以适配为执行 JS/TS 代码片段并绑定宿主函数。这将在免费 plan 上提供代码运行时，无需 Containers。关键问题：上游 `CodeRuntime` 接口能否用 Worker 后端满足？宿主函数绑定如何跨 Worker 边界序列化？每次执行的内存和 CPU 限制是多少？
+| 类型 | 原因 |
+|---|---|
+| `exception` | 程序抛出异常，或去类型、解析失败 |
+| `timeout` | 超过墙钟上限或 CPU 上限 |
+| `abort` | 收到取消信号，或运行时被销毁 |
+| `worker-exit` | 隔离环境启动失败或意外退出 |
+| `invalid-output` | 返回值不是无损 JSON |
+| `output-limit` | 超出输出总量上限 |
 
-> **评估 Container 多语言代码运行时。**对于 Python 等语言，Cloudflare Containers 提供完整 Linux 环境。关键问题：容器冷启动延迟多少？容器能否在 session 内跨代码运行复用？Container 与 DO 生命周期如何交互（容器是否会比 DO 激活存活更久）？
+### 下一步
+
+Python 等其他语言需要 Linux 运行时，这部分随 Container provider 的工作推进（[#98](https://github.com/pawaca/dsh-edge/issues/98)）。

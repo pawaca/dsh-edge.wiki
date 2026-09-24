@@ -1,5 +1,5 @@
 # Workflow
-Not implemented — depends on Subagent and Background Jobs capabilities.
+Implemented in 0.17.0 for the Isolated (Dynamic Worker) runtime ([#210](https://github.com/pawaca/dsh-edge/pull/210), [#212](https://github.com/pawaca/dsh-edge/pull/212)). Direct deployments do not offer it.
 
 Upstream reference: [Workflow](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/workflow)
 
@@ -15,42 +15,42 @@ Scripts return structured results. Fatal errors (schema violations, limit breach
 
 ## Current Edge Status
 
-Not Implemented None of the three workflow packages are in Edge's dependencies. No workflow engine, tool, or execution backend is installed.
+Implemented (Isolated only). Edge installs `dsh-workflow` (the seam) and `dsh-tool-workflow` (the model-facing `workflow` tool). It provides `ctx.workflowEngine` with an Edge-owned engine, `src/edge-workflow-engine.ts`, instead of `dsh-workflow-worker-thread`.
 
-### Dependencies not yet satisfied
+### Why an Edge engine
 
-| Dependency | Edge Status | Impact |
+The upstream engine runs each script in a Node `worker_threads` worker through `node:vm`. workerd provides neither, and it rejects every runtime code-generation path: `eval`, `new Function`, and `WebAssembly.compile` from bytes. An in-Durable-Object interpreter was prototyped and dropped, because it shared the DO's realm and a script could mutate host builtins.
+
+### Architecture
+
+| Piece | Where | Role |
 |---|---|---|
-| SubagentRuntime | Not implemented | Workflow scripts spawn child agents via `agent()` |
-| JobRegistry | Not implemented | Workflow runs are tracked as background jobs |
-| `worker_threads` | Not available | Upstream execution backend uses Node.js workers |
+| Script isolate | One Dynamic Worker per run (`env.LOADER.load`) | Runs the script as the body of a module function, with `globalOutbound: null` and a Worker Loader `cpuMs` limit |
+| Script runtime | Inside the isolate (`src/edge-workflow-runtime.ts`) | `agent()`, `parallel()`, `pipeline()`, `phase()`, `log()` with the upstream fatal-vs-`null` semantics |
+| Bridge | `RpcTarget` passed to the isolate's entrypoint | Exposes only `agent`, `phase` and `log`; each call re-enters the async context of the `workflow` tool call |
+| Host run | Durable Object (`EdgeWorkflowRun`) | Validation, caps, concurrency slots, child start/dispose, `workflow/*` event pairing, result materialization |
 
-### What Edge already has
+Every bridge path is bounded in both count and bytes. The isolate checks first, and the host re-checks as the authority. Cancelling the turn disposes the isolate and cancels the children.
 
-Edge has a precedent for multi-turn agent coordination: `GoalRoundDriver` already orchestrates autonomous continuation across turns within a single agent. This is a simpler form of the same pattern — sequential steps without parallel fan-out. Workflow adds parallel sub-agent spawning, which requires the full `SubagentRuntime`.
+### Limits
 
-## Cloudflare Enablers
+| Limit | Value |
+|---|---|
+| Isolate CPU (`cpuMs`) | 30 s; enforced by the Cloudflare runtime, not by local workerd |
+| Concurrent children | 4 (below the Workers six-connection limit) |
+| Children per run | 100 |
+| Items per `parallel()` / `pipeline()` | 1,024 |
+| `agent()` request | 256 KiB |
+| Child result sent back to the script | 2 MiB |
+| Script result | 1 MiB |
+| `phase()` / `log()` | 64 in flight, 4,096 characters each, 1,000 events per run |
 
-| Cloudflare Product | Could Enable | Plan |
-|---|---|---|
-| DO in-process execution | Single-threaded script execution within the DO isolate (no `worker_threads`) | Free |
-| Cloudflare Containers | Full Node.js worker thread environment for heavy orchestration | Paid / Enterprise |
-| Dynamic Worker dispatch | Spawn child agents as separate Worker invocations coordinated by the DO | Paid |
+### Cost
 
-The most viable path for free-tier users is a single-threaded in-DO execution engine that runs workflow scripts synchronously (no real parallelism, but sequential `agent()` calls work). True parallel fan-out would require either Containers or Dynamic Worker dispatch on paid plans.
+The recorder persists `tool-workflow/run-start`, `agent-start`, `agent-end` and `run-end`. `log` and `phase` are not persisted. A 6-child run measured locally wrote about 135 session-event rows in batched writes: about one write batch per child on the parent session and about four per child session. The 100-child cap bounds one run at roughly 2.4k rows.
 
-## Architecture Summary
+### Differences from upstream
 
-| Component | Category | Status |
-|---|---|---|
-| WorkflowEngine | Missing | Not installed — needs execution backend |
-| ToolWorkflow | Missing | Not installed — needs engine |
-| Execution backend | Missing | `worker_threads` unavailable; needs DO or Container alternative |
-
-> **Key observation**: Workflow is blocked by two missing capabilities (Subagent, Jobs) and one platform gap (`worker_threads`). It's a compound dependency — implementing it requires solving the underlying pieces first. However, a simplified single-agent sequential workflow could work within Edge's existing GoalRoundDriver pattern without any of these dependencies.
-
-## TODO
-
-> **Evaluate simplified in-DO workflow engine.** A single-threaded execution backend that runs inside the DO isolate (without `worker_threads`) could support sequential workflow scripts. The upstream `WorkflowEngine` service interface may accept alternative backends. Evaluate whether a DO-internal backend can satisfy the interface without parallel sub-agent support.
-
-> **Resolve upstream dependencies first.** Full workflow support requires Subagent (#subagent) and Background Jobs (#jobs). These should be evaluated independently before attempting workflow integration.
+- Real isolation and a CPU limit instead of `vm` timeouts. Native builtins (regex backtracking, large allocations) are covered too.
+- Offered only where the Dynamic Worker provider is available.
+- `agentsStarted` counts accepted calls, per the seam contract.

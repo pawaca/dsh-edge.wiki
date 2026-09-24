@@ -1,5 +1,5 @@
 # Code Runtime
-Not implemented. Multiple Cloudflare enablers available.
+Implemented in 0.17.0 for the Isolated (Dynamic Worker) runtime ([#211](https://github.com/pawaca/dsh-edge/pull/211), [#212](https://github.com/pawaca/dsh-edge/pull/212)): TypeScript programs behind the `run_code` tool. Multi-language execution is planned with the Container provider.
 
 Upstream reference: [Code Runtime](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/code-runtime)
 
@@ -14,30 +14,43 @@ The code runtime is an optional capability seam that executes programs written b
 
 ## Current Edge Status
 
-Not Implemented No `CodeRuntime` service is installed. The `dsh-code-runtime` package is not in Edge's dependencies. Models cannot execute code snippets outside of the bash tool.
+Implemented (Isolated only, `language: 'typescript'`, `isolation: 'dynamic-worker'`). Edge provides `ctx.codeRuntime` with an Edge-owned runtime, `src/edge-code-runtime.ts`. Where it is mounted, `ToolRuntime` runs in PTC mode `both`, so the model gets `run_code` alongside the native tools, plus a generated tool SDK section in the prompt. Direct deployments keep `native` mode and mount no code runtime.
 
-## Cloudflare Enablers
+### Why an Edge runtime
 
-Three potential implementation paths, each with different isolation guarantees and plan requirements:
+The published `dsh-code-runtime-worker-thread` compiles programs with `new AsyncFunction`, strips types with `node:module.stripTypeScriptTypes`, and isolates them in Node Workers. workerd has none of those.
 
-| Approach | Language | Isolation | Plan | Feasibility |
-|---|---|---|---|---|
-| Workers isolate | JS/TS only | V8 isolate (same as Workers) | Free | High — Edge already uses `WorkerShellBackend` to dispatch work to isolated Workers via the Loader binding. The same pattern could execute JS/TS snippets with host function bindings serialized across the boundary. |
-| Dynamic Worker dispatch | JS/TS only | Separate Worker isolate | Paid | Medium — Cloudflare's Service Bindings allow dispatching to ephemeral Workers. Provides stronger isolation than in-process execution. Requires composing the code into a Worker script at runtime. |
-| Containers | Any (Python, Node, Go, etc.) | Full Linux container | Paid (beta) | Medium — Cloudflare Containers run full Linux environments. Could host any language runtime. Higher latency (container cold start) but strongest isolation. Matches upstream's `'container'` isolation label. |
+### Architecture
 
-**Existing pattern to build on**: Edge's `WorkerShellBackend` already dispatches just-bash commands to an isolated Worker Loader binding. The same `LOADER` binding could be adapted to accept code snippets instead of shell commands, providing a JS/TS code runtime on the free plan with zero additional infrastructure.
+- **Types:** stripped on the host with sucrase, which keeps line numbers. The program is wrapped as the body of a module function and parsed before loading. A strip or parse failure is an `exception` that never loads an isolate. Unlike upstream, sucrase also accepts non-erasable syntax such as `enum`.
+- **Isolate:** one Dynamic Worker per run, with no outbound network and a `cpuMs` limit. Binding namespaces have a null prototype. Each namespace gets its error class (for example `ToolCallError` with `toolName`), and a five-level `console` shim is provided.
+- **Bridge:** an `RpcTarget` exposing only `call` and `log`. Binding calls look members up as own properties, re-enter the async context of the `run_code` call, and snapshot arguments and results as lossless JSON. Console output travels as one ordered chain that the outcome waits for.
+- **Nested calls:** each one is an ordinary tool dispatch, so approval and spill still apply, and each writes `tool/ptc-dispatch-start` / `tool/ptc-dispatch` session events.
 
-## Architecture Summary
+### Limits
 
-| Component | Category | Notes |
-|---|---|---|
-| CodeRuntime service | Missing | Not installed, no upstream package in deps |
-| Workers isolate execution | Potential enabler | Free plan, JS/TS only, existing Loader pattern |
-| Container execution | Potential enabler | Paid plan, any language, cold start latency |
+| Limit | Value |
+|---|---|
+| Isolate CPU (`cpuMs`) | 30 s; enforced by the Cloudflare runtime, not by local workerd |
+| Wall clock | 5 min |
+| Binding calls per run | 200 |
+| Concurrent nested calls | 4 (`maxParallelSubCalls`) |
+| Arguments per call | 256 KiB |
+| Result per call | 2 MiB |
+| Outer output (logs plus value or diagnostic) | 1 MiB |
+| Program source | 256 K characters |
 
-## TODO
+### Failure taxonomy
 
-> **Evaluate Workers-isolate code runtime for JS/TS.** The existing `WorkerShellBackend` + Loader binding pattern could be adapted to execute JS/TS snippets with host function bindings. This would provide a code runtime on the free plan without Containers. Key questions: Can the upstream `CodeRuntime` interface be satisfied with a Worker-based backend? How are host function bindings serialized across the Worker boundary? What are the memory and CPU limits per execution?
+| Kind | Cause |
+|---|---|
+| `exception` | The program throws, or strip/parse fails |
+| `timeout` | Wall ceiling or CPU limit |
+| `abort` | Signal or disposal |
+| `worker-exit` | The isolate fails to start or dies |
+| `invalid-output` | The completion is not lossless JSON |
+| `output-limit` | The output ledger is exceeded |
 
-> **Evaluate Container-based code runtime for multi-language support.** For Python and other languages, Cloudflare Containers provide full Linux environments. Key questions: What is the container cold-start latency? Can containers be reused across code runs within a session? How does this interact with the DO lifecycle (container outliving the DO activation)?
+### Next
+
+Python and other languages need a Linux runtime. This is tracked with the Container provider work ([#98](https://github.com/pawaca/dsh-edge/issues/98)).

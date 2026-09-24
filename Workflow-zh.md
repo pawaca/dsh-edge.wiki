@@ -1,5 +1,5 @@
 # 工作流
-未实现——依赖子代理和后台任务能力。
+0.17.0 起在 Isolated（Dynamic Worker）运行时中实现（[#210](https://github.com/pawaca/dsh-edge/pull/210)、[#212](https://github.com/pawaca/dsh-edge/pull/212)）。Direct 部署不提供。
 
 上游参考：[Workflow](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/workflow)
 
@@ -15,42 +15,42 @@
 
 ## 当前 Edge 状态
 
-未实现 三个工作流包均不在 Edge 的依赖中。未安装工作流引擎、工具或执行后端。
+已实现（仅 Isolated）。Edge 安装了 `dsh-workflow`（seam）和 `dsh-tool-workflow`（面向模型的 `workflow` 工具），并用 Edge 自有引擎 `src/edge-workflow-engine.ts` 提供 `ctx.workflowEngine`，没有使用 `dsh-workflow-worker-thread`。
 
-### 尚未满足的依赖
+### 为什么用 Edge 自有引擎
 
-| 依赖 | Edge 状态 | 影响 |
+上游引擎借助 `node:vm` 在 Node `worker_threads` 中运行每个脚本。workerd 这两者都不提供，还禁止一切运行时生成代码的途径：`eval`、`new Function`，以及从字节编译 WebAssembly。我们曾试过在 Durable Object 内用解释器执行，最终放弃：它与 DO 共享同一个 realm，脚本能改写宿主的内建对象。
+
+### 架构
+
+| 组件 | 位置 | 作用 |
 |---|---|---|
-| SubagentRuntime | 未实现 | 工作流脚本通过 `agent()` 生成子代理 |
-| JobRegistry | 未实现 | 工作流运行作为后台任务追踪 |
-| `worker_threads` | 不可用 | 上游执行后端使用 Node.js workers |
+| 脚本隔离环境 | 每次运行一个 Dynamic Worker（`env.LOADER.load`） | 把脚本作为模块函数体运行，`globalOutbound: null`，受 Worker Loader `cpuMs` 上限约束 |
+| 脚本运行时 | 隔离环境内（`src/edge-workflow-runtime.ts`） | 提供 `agent()`、`parallel()`、`pipeline()`、`phase()`、`log()`，语义与上游一致：致命错误直接抛出，普通失败映射为 `null` |
+| 桥 | 传给隔离环境入口的 `RpcTarget` | 只暴露 `agent`、`phase`、`log` 三个方法；每次调用都会回到发起 `workflow` 那次工具调用的异步上下文中执行 |
+| 宿主侧运行 | Durable Object（`EdgeWorkflowRun`） | 负责校验、各项上限、并发槽、子 agent 的启动与销毁、`workflow/*` 事件配对，以及结果物化 |
 
-### Edge 已有的基础
+桥上每条路径都同时限制调用次数和字节数：隔离环境先检查，宿主侧再复查，并以宿主侧为准。取消当前轮次时，会销毁隔离环境并取消所有子 agent。
 
-Edge 有多轮代理协调的先例：`GoalRoundDriver` 已经在单个代理内编排跨 turn 的自主续跑。这是同一模式的简化形式——无并行扇出的顺序步骤。工作流增加了并行子代理生成，需要完整的 `SubagentRuntime`。
+### 上限
 
-## Cloudflare 可用产品
+| 项目 | 值 |
+|---|---|
+| 隔离环境 CPU（`cpuMs`） | 30 秒，由 Cloudflare 运行时强制执行，本地 workerd 不执行 |
+| 并发子 agent | 4（低于 Workers 六连接上限） |
+| 单次运行的子 agent 总数 | 100 |
+| 单次 `parallel()` / `pipeline()` 条目数 | 1,024 |
+| `agent()` 请求 | 256 KiB |
+| 返回给脚本的子 agent 结果 | 2 MiB |
+| 脚本结果 | 1 MiB |
+| `phase()` / `log()` | 同时最多 64 个在途，每条 4,096 字符，单次运行最多 1,000 条事件 |
 
-| Cloudflare 产品 | 可启用 | Plan |
-|---|---|---|
-| DO 进程内执行 | DO isolate 内的单线程脚本执行（无 `worker_threads`） | 免费 |
-| Cloudflare Containers | 完整 Node.js worker thread 环境，用于重型编排 | 付费 / 企业 |
-| Dynamic Worker dispatch | 将子代理作为独立 Worker 调用生成，由 DO 协调 | 付费 |
+### 成本
 
-免费用户最可行的路径是 DO 内的单线程执行引擎，同步运行工作流脚本（无真正并行，但顺序 `agent()` 调用可工作）。真正的并行扇出需要付费 plan 的 Containers 或 Dynamic Worker dispatch。
+记录器会持久化 `tool-workflow/run-start`、`agent-start`、`agent-end`、`run-end` 这几类事件；`log` 和 `phase` 不落库。本地实测一次 6 个子 agent 的运行，以批量方式写入约 135 行 session 事件：父会话大约每个子 agent 一个写批次，每个子会话约 4 个写批次。受 100 个子 agent 的上限约束，单次运行最多约 2.4k 行。
 
-## 架构总结
+### 与上游的差异
 
-| 组件 | 分类 | 状态 |
-|---|---|---|
-| WorkflowEngine | 缺失 | 未安装——需要执行后端 |
-| ToolWorkflow | 缺失 | 未安装——需要引擎 |
-| 执行后端 | 缺失 | `worker_threads` 不可用；需要 DO 或 Container 替代 |
-
-> **关键观察**：工作流被两个缺失能力（子代理、后台任务）和一个平台差距（`worker_threads`）阻塞。这是复合依赖——实现它需要先解决底层组件。但简化版的单代理顺序工作流可以在 Edge 现有的 GoalRoundDriver 模式内工作，无需任何这些依赖。
-
-## TODO
-
-> **评估简化版 DO 内工作流引擎。**一个在 DO isolate 内运行的单线程执行后端（无 `worker_threads`）可以支持顺序工作流脚本。上游 `WorkflowEngine` 服务接口可能接受替代后端。评估 DO 内部后端能否在不支持并行子代理的情况下满足接口。
-
-> **先解决上游依赖。**完整的工作流支持需要子代理和后台任务。这些应独立评估后再尝试工作流集成。
+- 用真正的隔离和 CPU 上限取代 `vm` 超时，原生内建操作（正则回溯、大块内存分配）同样受约束。
+- 只在 Dynamic Worker provider 可用的部署中提供。
+- `agentsStarted` 按接口约定统计已接受的调用数。

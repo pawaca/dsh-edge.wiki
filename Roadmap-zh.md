@@ -1,11 +1,14 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.16.0。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.17.0。
 
 ## 近期已完成
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
+| [#104](https://github.com/pawaca/dsh-edge/issues/104) | 工作流工具 — 每次运行一个 Dynamic Worker 的引擎（仅 Isolated） | [#210](https://github.com/pawaca/dsh-edge/pull/210)、[#212](https://github.com/pawaca/dsh-edge/pull/212) | 0.17.0 |
+| [#102](https://github.com/pawaca/dsh-edge/issues/102) | 代码运行时 — 在每次运行一个的 Dynamic Worker 上提供 `run_code`（PTC `both`），用 sucrase 处理 TypeScript（仅 Isolated） | [#211](https://github.com/pawaca/dsh-edge/pull/211)、[#212](https://github.com/pawaca/dsh-edge/pull/212) | 0.17.0 |
+| — | 运行时 provider 框架（Direct / Dynamic Worker 目录，按 provider 决定的能力） | [#209](https://github.com/pawaca/dsh-edge/pull/209) | 0.17.0 |
 | [#113](https://github.com/pawaca/dsh-edge/issues/113) | MCP 客户端 — Streamable HTTP 连接器（Edge 自有 `edge-mcp-client`、bearer/OAuth 认证、meta-tool 模式） | [#186](https://github.com/pawaca/dsh-edge/pull/186)、[#189](https://github.com/pawaca/dsh-edge/pull/189)、[#191](https://github.com/pawaca/dsh-edge/pull/191)–[#203](https://github.com/pawaca/dsh-edge/pull/203) | 0.16.0 |
 | [#187](https://github.com/pawaca/dsh-edge/issues/187) | 按连接器的 MCP 工具策略（`allow_all` / `read_only` / `approve_all`） | [#192](https://github.com/pawaca/dsh-edge/pull/192)、[#193](https://github.com/pawaca/dsh-edge/pull/193) | 0.16.0 |
 | — | 工具审批（上游 `dsh-user-approval` + Edge `tools/pre-execute` 策略） | [#185](https://github.com/pawaca/dsh-edge/pull/185) | 0.16.0 |
@@ -48,17 +51,21 @@
 | [#114](https://github.com/pawaca/dsh-edge/issues/114) | Steer 模式 UI 调查 | 无 | 全部 | 天 |
 | [#43](https://github.com/pawaca/dsh-edge/issues/43) | Agent Preset 在 Workers 上的可行性 | 无 | 全部 | 周 |
 
-## 第三层 — 平台扩展
+## 第三层 — 平台扩展（下一版：Container provider）
 
-需要 Cloudflare Containers 或其他付费 plan 功能。将 Edge 扩展到纯 Workers 之外的能力。
+需要 Cloudflare Containers 或其他付费 plan 功能，把 Edge 的能力扩展到纯 Workers 之外。下一个版本会在 #209 框架之上新增 **Container 运行时 provider**，包括：
+- #98 子进程（主 issue，同时承接 #102 的多语言部分）；
+- #99 PTY；
+- #101 LSP（完整语言服务器）；
+- 安装器与 onboarding 重构为按能力勾选，以及按层级选择运行时的设置项。
+
+已知约束：computerd 必须与锁定的 `@cloudflare/computer` 0.2.1 版本匹配；容器镜像需经 Docker Hub 分发，因为不支持 ghcr.io；子进程和 PTY 需要 `ctx.container.exec`。
 
 | # | 标题 | 依赖 | Plan | 工作量 |
 |---|---|---|---|---|
-| [#98](https://github.com/pawaca/dsh-edge/issues/98) | 子进程 via Containers | 无 | 付费 | 周 |
+| [#98](https://github.com/pawaca/dsh-edge/issues/98) | 子进程 via Containers（含多语言代码运行时） | #209 ✅ | 付费 | 周 |
 | [#99](https://github.com/pawaca/dsh-edge/issues/99) | PTY 会话 via Containers | #98 | 付费 | 周 |
 | [#101](https://github.com/pawaca/dsh-edge/issues/101) | LSP via Tree-sitter WASM 或 Containers | 无 | 免费 (WASM) / 付费 (LSP) | 周 |
-| [#102](https://github.com/pawaca/dsh-edge/issues/102) | 代码运行时 via Workers isolate 或 Containers | 无 | 免费 (JS) / 付费 (多语言) | 周 |
-| [#104](https://github.com/pawaca/dsh-edge/issues/104) | 工作流引擎 | #100 ✅、#105 ✅（依赖已解除） | 全部 | 周 |
 | [#181](https://github.com/pawaca/dsh-edge/issues/181) | Cloudflare Artifacts 作为 Git 原生工作区后端 | 无 | 付费 | 周 |
 
 ## 第四层 — 未来方向

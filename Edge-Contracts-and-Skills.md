@@ -64,11 +64,11 @@ The contracts exist to minimize merge conflicts, maximize upstream leverage, pro
 
 ### R2 — Dual-Mode Alignment
 
-**Rule:** Keep Direct and Dynamic Loader modes behaviorally aligned except for their command-execution backend and Cloudflare plan requirement.
+**Rule:** Keep Direct and Dynamic Loader modes behaviorally aligned except for provider-gated runtime capabilities (the runtime providers in `apps/dsh-edge/src/runtime-provider.ts`, such as the command-execution backend) and each provider's Cloudflare plan requirement. A capability that only some providers offer must be absent, not broken, where its provider is unavailable.
 
 **Why:** If the two modes diverge in session behavior or API responses, bugs become plan-specific and untestable in one mode.
 
-> ✅ **Compliance**: Integration tests run against both modes. Session creation, event format, and projection broadcast are identical.
+> ✅ **Compliance**: Integration tests run against both modes. Session creation, event format, and projection broadcast are identical. `workflow` and `run_code` need the Dynamic Worker provider: Isolated runs them, and the Direct integration asserts they are not offered.
 
 > ❌ **Violation**: Adding a file-upload feature that only works in Dynamic mode without a stub or graceful degradation in Direct mode.
 

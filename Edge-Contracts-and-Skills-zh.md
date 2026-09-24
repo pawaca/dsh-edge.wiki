@@ -64,11 +64,11 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 ### R2 — 双模式对齐
 
-**规则：** 保持 Direct 和 Dynamic Loader 模式行为对齐，仅命令执行后端和 Cloudflare plan 要求不同。
+**规则：** 保持 Direct 和 Dynamic Loader 模式行为对齐，例外只有两类：由 provider 决定的运行时能力（`apps/dsh-edge/src/runtime-provider.ts` 中的运行时 provider，例如命令执行后端），以及各 provider 对应的 Cloudflare plan 要求。只有部分 provider 提供的能力，在对应 provider 不可用时必须直接缺席，而不是以损坏的状态出现。
 
 **原因：** 如果两种模式在 session 行为或 API 响应上分歧，bug 就变成 plan 相关的且无法在单一模式下测试。
 
-> ✅ **合规**：集成测试覆盖两种模式。Session 创建、事件格式和 projection 广播完全一致。
+> ✅ **合规**：集成测试覆盖两种模式。Session 创建、事件格式和 projection 广播完全一致。`workflow` 与 `run_code` 依赖 Dynamic Worker provider：Isolated 模式会运行它们，Direct 模式的集成测试断言这两个工具不存在。
 
 > ❌ **违规**：添加仅在 Dynamic 模式下工作的文件上传功能，Direct 模式下没有 stub 或优雅降级。
 

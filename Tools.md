@@ -10,7 +10,7 @@ Upstream reference: [Tools](https://deepseek-harness.github.io/deepseek-harness/
   - **Registration** — `register()` accepts a `ToolDefinition` built via `defineTool()`, with typed parameters, mandatory output schema (`ToolOutputDefinition` with `schema` + `render`), execution function, and UI presentation callbacks.
   - **Schema generation** — `schemas()` projects model-facing tool definitions through allowlists and restrictions.
   - **Execution pipeline** — a 7-stage waterfall: pre-execute (approval) → monotonic guard → around-dispatch → tool body → post-execute → finalizeContent → result emit. Each stage can allow, deny, replace, or observe. Composite tools use `deferContext()` / `concludeTurn()` on `ToolRunContext` for nested dispatch; `executionMode()` on the registry selects the active scheduling strategy.
-  - **Concurrency** — tools optionally declare `isConcurrencySafe` to opt into parallel execution; the agent loop forms barriers and rolling pools accordingly. PTC (Parallel Tool Calls) mode is a model-facing transport that batches concurrent-safe calls.
+  - **Concurrency** — tools optionally declare `isConcurrencySafe` to opt into parallel execution; the agent loop forms barriers and rolling pools accordingly. PTC (programmatic tool calling) mode adds a `run_code` tool whose TypeScript program calls the other tools; it needs a `ctx.codeRuntime`.
 
 Individual tools are separate plugins (`ToolFs`, `ToolGoal`, `ToolWeb`) that call `ctx.tools.register()` during their `apply()`. The runtime doesn't know which tools exist — it only provides the registry and pipeline.
 
@@ -48,7 +48,7 @@ The registration goes through `ctx.effect()` so the tool is tied to the cordis l
   - Concurrency scheduling and barrier logic
   - `deferContext()` / `concludeTurn()` — used by composite upstream tools (e.g., ToolGoal); Edge's bash tool is a leaf tool
   - `executionMode()` — owned by the upstream `ToolRuntime` service
-  - PTC mode transport — requires `ctx.codeRuntime`, not provided by Edge
+  - PTC mode transport — Edge only supplies the `ctx.codeRuntime` it needs (Isolated deployments run `mode: 'both'`; see [Code Runtime](Code-Runtime))
   - UI presentation vocabulary (card types, diff views, terminal views)
   - Error handling (ToolArgsError, ToolOutputError, ToolNotFoundError)
   - Scoped registration and restriction filtering

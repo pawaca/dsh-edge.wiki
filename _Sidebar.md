@@ -35,10 +35,10 @@
   - [Workspace Files API](Workspace-Files-API)
   - [Tool Call Timeout](Tool-Call-Timeout)
   - [LSP Navigation](LSP-Navigation) 🚫
-  - [Code Runtime](Code-Runtime) 🚫
+  - [Code Runtime](Code-Runtime) ⚠️
   - [Web Access](Web-Access)
   - [Skills](Skills)
-  - [Workflow](Workflow) 🚫
+  - [Workflow](Workflow) ⚠️
   - [Subagent](Subagent)
 - **Policy & Interaction**
   - [Goal](Goal)
@@ -105,10 +105,10 @@
   - [工作区文件 API](Workspace-Files-API-zh)
   - [工具调用超时](Tool-Call-Timeout-zh)
   - [LSP 导航](LSP-Navigation-zh) 🚫
-  - [代码运行时](Code-Runtime-zh) 🚫
+  - [代码运行时](Code-Runtime-zh) ⚠️
   - [Web 访问](Web-Access-zh)
   - [技能](Skills-zh)
-  - [工作流](Workflow-zh) 🚫
+  - [工作流](Workflow-zh) ⚠️
   - [子代理](Subagent-zh)
 - **策略与交互**
   - [目标](Goal-zh)

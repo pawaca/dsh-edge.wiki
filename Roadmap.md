@@ -1,11 +1,14 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.16.0.
+Open issues organized by effort, impact, and dependencies. Updated as of v0.17.0.
 
 ## Recently Completed
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| [#104](https://github.com/pawaca/dsh-edge/issues/104) | Workflow tool — per-run Dynamic Worker engine (Isolated only) | [#210](https://github.com/pawaca/dsh-edge/pull/210), [#212](https://github.com/pawaca/dsh-edge/pull/212) | 0.17.0 |
+| [#102](https://github.com/pawaca/dsh-edge/issues/102) | Code runtime — `run_code` (PTC `both`) on a per-run Dynamic Worker, TypeScript via sucrase (Isolated only) | [#211](https://github.com/pawaca/dsh-edge/pull/211), [#212](https://github.com/pawaca/dsh-edge/pull/212) | 0.17.0 |
+| — | Runtime provider framework (Direct / Dynamic Worker catalog, provider-gated capabilities) | [#209](https://github.com/pawaca/dsh-edge/pull/209) | 0.17.0 |
 | [#113](https://github.com/pawaca/dsh-edge/issues/113) | MCP client — Streamable HTTP connectors (Edge-owned `edge-mcp-client`, bearer/OAuth auth, meta-tool mode) | [#186](https://github.com/pawaca/dsh-edge/pull/186), [#189](https://github.com/pawaca/dsh-edge/pull/189), [#191](https://github.com/pawaca/dsh-edge/pull/191)–[#203](https://github.com/pawaca/dsh-edge/pull/203) | 0.16.0 |
 | [#187](https://github.com/pawaca/dsh-edge/issues/187) | Per-connector MCP tool policy (`allow_all` / `read_only` / `approve_all`) | [#192](https://github.com/pawaca/dsh-edge/pull/192), [#193](https://github.com/pawaca/dsh-edge/pull/193) | 0.16.0 |
 | — | Tool approval (upstream `dsh-user-approval` + Edge `tools/pre-execute` policy) | [#185](https://github.com/pawaca/dsh-edge/pull/185) | 0.16.0 |
@@ -48,17 +51,21 @@ Requires investigating Cloudflare products, upstream dependency graphs, or signi
 | [#114](https://github.com/pawaca/dsh-edge/issues/114) | Steer mode UI investigation | None | All | Days |
 | [#43](https://github.com/pawaca/dsh-edge/issues/43) | Agent Presets on Workers | None | All | Weeks |
 
-## Tier 3 — Platform Extension
+## Tier 3 — Platform Extension (next: Container provider release)
 
-Requires Cloudflare Containers or other paid-plan features. Extends Edge beyond pure-Workers capabilities.
+Requires Cloudflare Containers or other paid-plan features. Extends Edge beyond pure-Workers capabilities. The next release adds a **Container runtime provider** on top of the #209 framework. That release covers:
+- #98 subprocess (the anchor issue, which also carries the multi-language part of #102);
+- #99 PTY;
+- #101 LSP (full language servers);
+- the installer/onboarding refactor to capability selection, plus the per-layer runtime setting.
+
+Known constraints: computerd must match the pinned `@cloudflare/computer` 0.2.1; the container image must be distributed through Docker Hub, because ghcr.io is not supported; and subprocess and PTY need `ctx.container.exec`.
 
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
-| [#98](https://github.com/pawaca/dsh-edge/issues/98) | Subprocess via Containers | None | Paid | Weeks |
+| [#98](https://github.com/pawaca/dsh-edge/issues/98) | Subprocess via Containers (plus multi-language code runtime) | #209 ✅ | Paid | Weeks |
 | [#99](https://github.com/pawaca/dsh-edge/issues/99) | PTY sessions via Containers | #98 | Paid | Weeks |
 | [#101](https://github.com/pawaca/dsh-edge/issues/101) | LSP via Tree-sitter WASM or Containers | None | Free (WASM) / Paid (LSP) | Weeks |
-| [#102](https://github.com/pawaca/dsh-edge/issues/102) | Code runtime via Workers isolate or Containers | None | Free (JS) / Paid (multi-lang) | Weeks |
-| [#104](https://github.com/pawaca/dsh-edge/issues/104) | Workflow engine | #100 ✅, #105 ✅ (deps resolved) | All | Weeks |
 | [#181](https://github.com/pawaca/dsh-edge/issues/181) | Cloudflare Artifacts as Git-native workspace backend | None | Paid | Weeks |
 
 ## Tier 4 — Future Direction

@@ -10,7 +10,7 @@
   - **注册** — `register()` 接受通过 `defineTool()` 构建的 `ToolDefinition`，包含类型化参数、强制输出 schema（`ToolOutputDefinition`，含 `schema` + `render`）、执行函数和 UI 展示回调。
   - **Schema 生成** — `schemas()` 通过允许列表和限制规则投射模型可见的工具定义。
   - **执行管线** — 7 阶段瀑布流：pre-execute（审批）→ 单调守卫 → around-dispatch → 工具主体 → post-execute → finalizeContent → result emit。每个阶段可以允许、拒绝、替换或观察。组合工具通过 `ToolRunContext` 上的 `deferContext()` / `concludeTurn()` 进行嵌套分发；注册表上的 `executionMode()` 选择调度策略。
-  - **并发** — 工具可选声明 `isConcurrencySafe` 选择并行执行；agent loop 据此形成屏障和滚动池。PTC（Parallel Tool Calls）模式是模型侧的传输方式，批量发送并发安全的调用。
+  - **并发** — 工具可选声明 `isConcurrencySafe` 选择并行执行；agent loop 据此形成屏障和滚动池。PTC（程序化工具调用）模式会新增一个 `run_code` 工具，模型用其中的 TypeScript 程序调用其他工具；该模式需要 `ctx.codeRuntime`。
 
 各个工具是独立的插件（`ToolFs`、`ToolGoal`、`ToolWeb`），在 `apply()` 时调用 `ctx.tools.register()`。运行时不知道有哪些工具——它只提供注册表和管线。
 
@@ -48,7 +48,7 @@
   - 并发调度和屏障逻辑
   - `deferContext()` / `concludeTurn()` — 上游组合工具（如 ToolGoal）使用；Edge 的 bash 工具是叶子工具
   - `executionMode()` — 由上游 `ToolRuntime` 服务管理
-  - PTC 模式传输 — 需要 `ctx.codeRuntime`，Edge 未提供
+  - PTC 模式传输 — Edge 只提供它所需的 `ctx.codeRuntime`（Isolated 部署以 `mode: 'both'` 运行；见[代码运行时](Code-Runtime-zh)）
   - UI 展示词汇（卡片类型、diff 视图、终端视图）
   - 错误处理（ToolArgsError、ToolOutputError、ToolNotFoundError）
   - 作用域注册和限制过滤

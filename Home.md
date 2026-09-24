@@ -45,10 +45,10 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Workspace Files API](Workspace-Files-API) / [工作区文件 API](Workspace-Files-API-zh)
 - [Tool Call Timeout](Tool-Call-Timeout) / [工具调用超时](Tool-Call-Timeout-zh)
 - [LSP Navigation](LSP-Navigation) / [LSP 导航](LSP-Navigation-zh) — 🚫 Not implemented
-- [Code Runtime](Code-Runtime) / [代码运行时](Code-Runtime-zh) — 🚫 Not implemented
+- [Code Runtime](Code-Runtime) / [代码运行时](Code-Runtime-zh) — ⚠️ Isolated only (`run_code`)
 - [Web Access](Web-Access) / [Web 访问](Web-Access-zh)
 - [Skills](Skills) / [技能](Skills-zh)
-- [Workflow](Workflow) / [工作流](Workflow-zh) — 🚫 Not implemented
+- [Workflow](Workflow) / [工作流](Workflow-zh) — ⚠️ Isolated only
 - [Subagent](Subagent) / [子代理](Subagent-zh)
 
 ## Policy & Interaction
