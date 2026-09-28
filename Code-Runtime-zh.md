@@ -1,5 +1,5 @@
 # 代码运行时
-0.17.0 起在 Isolated（Dynamic Worker）运行时中实现（[#211](https://github.com/pawaca/dsh-edge/pull/211)、[#212](https://github.com/pawaca/dsh-edge/pull/212)），为 `run_code` 工具运行 TypeScript 程序。多语言执行计划随 Container provider 提供。
+0.17.0 起在 Isolated（Dynamic Worker）运行时中实现（[#211](https://github.com/pawaca/dsh-edge/pull/211)、[#212](https://github.com/pawaca/dsh-edge/pull/212)），为 `run_code` 工具运行 TypeScript 程序。0.18.0 起 `run_code` 只在可选的 PTC 模式预设中提供（[#235](https://github.com/pawaca/dsh-edge/pull/235)）。
 
 上游参考：[Code Runtime](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/code-runtime)
 
@@ -14,7 +14,14 @@
 
 ## 当前 Edge 状态
 
-已实现（仅 Isolated，`language: 'typescript'`，`isolation: 'dynamic-worker'`）。Edge 用自有运行时 `src/edge-code-runtime.ts` 提供 `ctx.codeRuntime`。挂载了该运行时的部署中，`ToolRuntime` 以 PTC `both` 模式运行：模型在原生工具之外多一个 `run_code`，prompt 中也会附带生成的工具 SDK 说明。Direct 部署保持 `native` 模式，不挂载代码运行时。
+已实现（仅 Isolated，`language: 'typescript'`，`isolation: 'dynamic-worker'`）。在有 Worker Loader 的部署中，Edge 用自有运行时 `src/edge-code-runtime.ts` 提供 `ctx.codeRuntime`。Direct 部署不挂载代码运行时。
+
+工具以何种方式呈现取决于会话的预设（0.18.0，[#235](https://github.com/pawaca/dsh-edge/pull/235)）：
+
+- 0.17.0 在 Isolated 部署中以 PTC `both` 模式运行 `ToolRuntime`：模型在原生工具之外多一个 `run_code`，并倾向于把大部分步骤包进程序里。
+- 0.18.0 起安装 `ToolRuntime` 时不再传 PTC 模式选项（有 Loader 时只传 `maxParallelSubCalls: 4`），所有部署都以原生方式呈现工具。默认预设是上游的标准模式（`standard`）。
+- 只有上游的 PTC 模式预设（`ptc`）会通过 `presentAs('ptc')`（位于 `src/agent-presets.ts` 的 `EdgeAgentPresets.join`）把单个会话的 agent 作用域切换为 `run_code`。只有带 Worker Loader 的部署提供该预设。与上游一致，PTC 模式禁用 `workflow`，因为 `run_code` 是唯一的编排入口。
+- 预设在会话第一轮之前选定，之后锁定。0.17.0 的会话继续以标准模式运行，其中的 `run_code` 历史照原样回放。
 
 ### 为什么用 Edge 自有运行时
 
@@ -51,6 +58,6 @@
 | `invalid-output` | 返回值不是无损 JSON |
 | `output-limit` | 超出输出总量上限 |
 
-### 下一步
+### Python 与其他语言
 
-Python 等其他语言需要 Linux 运行时，这部分随 Container provider 的工作推进（[#98](https://github.com/pawaca/dsh-edge/issues/98)）。
+`run_code` 仍然只支持 TypeScript。0.18.0 起，带 Linux 容器（“+ Work on code projects”）的部署提供 `python3`、node 等 Linux 程序，通过 `bash` 工具而不是 `run_code` 使用（见 [Bash](Bash-zh)）。Container provider 议题（[#98](https://github.com/pawaca/dsh-edge/issues/98)）已关闭。

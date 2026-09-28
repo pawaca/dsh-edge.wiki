@@ -48,7 +48,7 @@ The registration goes through `ctx.effect()` so the tool is tied to the cordis l
   - Concurrency scheduling and barrier logic
   - `deferContext()` / `concludeTurn()` — used by composite upstream tools (e.g., ToolGoal); Edge's bash tool is a leaf tool
   - `executionMode()` — owned by the upstream `ToolRuntime` service
-  - PTC mode transport — Edge only supplies the `ctx.codeRuntime` it needs (Isolated deployments run `mode: 'both'`; see [Code Runtime](Code-Runtime))
+  - PTC mode transport — Edge only supplies the `ctx.codeRuntime` it needs. Since 0.18.0 ([#235](https://github.com/pawaca/dsh-edge/pull/235)) every deployment presents tools natively; the session's preset decides the presentation, and only the PTC mode preset (`ptc`, Worker Loader deployments) switches a session to `run_code` through `presentAs('ptc')` (see [Code Runtime](Code-Runtime))
   - UI presentation vocabulary (card types, diff views, terminal views)
   - Error handling (ToolArgsError, ToolOutputError, ToolNotFoundError)
   - Scoped registration and restriction filtering

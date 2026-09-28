@@ -1,5 +1,5 @@
 # 系统提示词
-上游系统提示词组装管线在 Edge 中的适配。
+上游系统提示词组装管线在 Edge 中的适配。persona 和指导段落在 0.18.0 中重写（[#236](https://github.com/pawaca/dsh-edge/pull/236)）。更早的 persona 更新议题（[#106](https://github.com/pawaca/dsh-edge/issues/106)）已关闭。
 
 上游参考：[System Prompt](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/system-prompt)
 
@@ -7,48 +7,67 @@
 
 系统提示词子系统（`ctx.systemPrompt`）管理一个协作组装管线，多个插件贡献有序的段落，合并为发送给模型的最终系统提示词。
 
-- **段落注册表** — 插件注册命名段落，带数字排序。约定：`-100` 为 harness 身份，`0` 为部署 persona，`100–199` 为工具指导。
-- **组装瀑布** — `assemble()` 收集全局和作用域提供者，按顺序排列，解析动态文本，生成最终提示词。
-- **Persona** — 部署级身份段落，排序 `0`，通过插件配置设置。
+- **段落注册表** — 插件注册命名段落，带数字排序。具名排序包括 `HARNESS_IDENTITY`（`-1000`）、`DEPLOYMENT_PERSONA_PREFIX`（`0`）、从 `TOOL_BASH`（`1000`）往上的工具指导，以及 `DEPLOYMENT_PERSONA_SUFFIX`（`10200`）。
+- **组装瀑布** — `assemble()` 收集全局和作用域提供者，按顺序排列，解析动态文本和 `{{变量}}`，生成最终提示词。
+- **Persona** — 部署级的前缀和后缀段落，通过插件配置（`personaPrefix`、`personaSuffix`）设置。harness 身份段落由 `includeHarnessIdentity` 控制。
+- **运行时上下文** — `context()` 提供者：文本变化时，agent loop 把它记录为一条持久的 user 角色快照，不进入缓存的系统提示词。
 - **变更通知** — 任何提供者变更时发出，触发下一轮的重新组装。
 
 ## Edge 改了什么
 
-### SystemPrompt 插件
-`SystemPrompt` 原封安装。段落注册表、组装瀑布、变更通知和工具 schema 集成完全是上游代码。
+### SystemPrompt 插件配置
+`SystemPrompt` 以 `includeHarnessIdentity: false`、Edge persona 前缀和 Edge persona 后缀安装（`src/session-store.ts`）。因此上游的 harness 身份段落（包括其中的 "powered by DeepSeek Harness" 一句）不会发送。段落注册表、组装瀑布和变更通知仍是上游代码。
 
-### EDGE_SYSTEM_PROMPT
-Edge 提供自己的 persona 字符串（排序 `0`）：
+### Persona 前缀（排序 `0`）
+`src/agent.ts` 中的 `edgeSystemPrompt(shell)` 由三部分组成前缀：
 
-```
-You are dsh-edge, a coding agent running in a Cloudflare Worker.
-Use the bash tool when you need to inspect or modify workspace files,
-then answer with the result. Each session has a persistent working
-directory that the bash tool defaults to.
-The shell is just-bash, not Linux: native binaries and background
-processes are unavailable.
-```
-这告诉模型三件关于 Edge 环境的关键信息：(1) 运行在 Cloudflare Worker 上，(2) workspace 跨 turn 持久，(3) shell 是 just-bash，没有原生二进制。没有这个，模型会尝试 `apt-get`、`pip install` 等 Edge 运行时不存在的 Linux 命令。
+- 身份句："You are dsh-edge, a coding agent running in a Cloudflare Worker."
+- 按层级区分的 shell 指导：
+  - 没有容器时（Free / Direct 以及 Worker Loader 部署）：shell 是 just-bash，能做文件和文本处理，但没有 git、node、npm、python、网络访问和后台进程。任务需要这些时，模型应直接说明，并告知实例所有者可以重新运行安装器添加 "Work on code projects"。
+  - 有 Linux 容器时：命令先在 just-bash 中运行，需要 git、node、npm、python3、其他原生程序或网络的命令会在 Debian 容器中运行（也可设 `linux: true` 强制）。容器唤醒可能需要几秒；两个 shell 共享 `/workspace`，这是唯一持久的路径；不支持后台进程和服务。
+- 一段关于 MCP 工具（按完整的 `mcp__<server>__<tool>` 名调用已列出的工具，或先用 `mcp_search` 发现再用 `mcp_call` 调用）和后台工作（subagent、job 工具、schedule 工具）的说明。
 
-### 插件段落
-上游工具插件通过标准 `ctx.systemPrompt.section()` API 在 persona 之上注入自己的段落：
+前缀刻意不含 `{{model}}` 变量，切换模型不会改变提示词。
 
-| 段落 | 排序 | 插件 | 内容|
-| `tool:read` | 100 | ToolFs | 用 read 工具，不用 cat。结果含行号。|
+### Persona 后缀（排序 `10200`）
+`EDGE_PERSONA_SUFFIX` 通过 `{{workdir}}` 变量说明工作目录，并说明只有 `/workspace` 下的文件跨会话持久。Edge 注册的 `workdir` 解析为会话绑定的 shell 目录，其次是会话头中的 `cwd`，最后是 `/workspace`。
+
+### Edge 段落
+
+| 段落 | 排序 | 内容 |
+|---|---|---|
+| `mcp-servers` | 50 | 已连接 MCP 服务器的摘要，仅在配置了服务器时出现 |
+| `plan:policy` | `PLAN_POLICY`（500） | 计划模式下生效：`EDGE_PLAN_MODE_SECTION`，传给上游 `PlanModeController`。遵循上游 `standard` 预设的规则，去掉了 Edge 未挂载的 todo 工具（见[计划模式](Plan-Mode-zh)） |
+| `tool:bash` | `TOOL_BASH`（1000） | `edgeBashGuidance()`：检查每个 bash 结果中的 `[exit code: N]` 标记；`timeoutMs` 不超过部署的命令超时上限 |
+| `edge:container-web` | `TOOL_WEB_FETCH` + 1（2101） | 仅容器部署（`EDGE_CONTAINER_WEB_GUIDANCE`）：读网页用 `web_fetch` 而不是 `curl`；curl 用于 API 和文件下载，其输出同样视为不可信 |
+
+### 当前日期（运行时上下文）
+0.18.0 起模型知道今天的日期。Edge 注册了一个运行时上下文 `edge:current-date`，文本来自 `edgeCurrentDate()`（例如 "Current date: Monday, 2026-09-28 (Asia/Shanghai)."）。
+
+- **只对根 agent 生效。** subagent 得到空字符串；它们的任务来自已经知道日期的父 agent。
+- **所有者时区。** 浏览器随每条 prompt 发送时区。Edge 按实例保存一次，仅在变化时写入（DO KV 键 `dsh-edge:owner-time-zone`）；没有保存时使用 UTC。
+- **只在日期变化时生成快照。** 文本变化时，loop 才把上下文作为一条简短的 user 角色消息追加，因此每个会话每天最多多一条消息，也不会使缓存的提示词前缀失效。
+- **只保留这一个上下文。** Edge 在 `system-prompt/assemble` 上的监听器会丢弃其他所有运行时上下文：审批策略上下文没有必要，因为审批由其 pre-execute 监听器强制执行；而 subagent 委派上下文会在子 agent 启动和结束时不断改写快照。
+- **搜索忽略它。** 会话搜索跳过这些快照，因为它们是 loop 生成的消息，不是任何人说的话。
+- **已知限制：** 升级后，在所有者发出第一条新 prompt 之前触发的提醒使用 UTC 日期。
+
+### 上游工具段落
+上游工具插件通过标准 `ctx.systemPrompt.section()` API 注入自己的段落，例如：
+
+| 段落 | 排序 | 插件 | 内容 |
 |---|---|---|---|
-| `tool:write` | 101 | ToolFs | 用 write 创建/替换文件。先读取。|
-|---|---|---|---|
-| `tool:edit` | 102 | ToolFs | 用 edit 做定向修改。old_string 必须唯一。|
-|---|---|---|---|
-| `tool:web_search` | 110 | ToolWeb | 搜索指导。根据 fetch 可用性调整文本。|
-|---|---|---|---|
-| `tool:goal` | 114 | ToolGoal | 目标创建策略、轮次限制、阻塞阈值。|
+| `tool:read` | `TOOL_READ`（1100） | ToolFs | 用 read 工具，不用 cat。结果含行号。 |
+| `tool:write` | `TOOL_WRITE`（1200） | ToolFs | 用 write 创建/替换文件。先读取。 |
+| `tool:edit` | `TOOL_EDIT`（1300） | ToolFs | 用 edit 做定向修改。old_string 必须唯一。 |
+| `tool:web_search` | `TOOL_WEB_SEARCH`（2000） | ToolWeb | 搜索指导。根据 fetch 可用性调整文本。 |
+| `tool:web_fetch` | `TOOL_WEB_FETCH`（2100） | ToolWeb | 获取指定 URL；内容是不可信数据。 |
+| `tool:goal` | `TOOL_GOAL`（2400） | ToolGoal | 目标创建策略、轮次限制、阻塞阈值。 |
 
 Edge 不修改这些段落。它们在插件安装时自动注册，插件卸载时自动取消。
 
 ## Edge 没有改什么
 
-- 段落注册表、排序和组装瀑布
+- 段落注册表、排序和组装瀑布（Edge 只通过上游的 `system-prompt/assemble` 钩子过滤运行时上下文）
 - 工具 schema 集成和 `knownNames` 可见性过滤
 - 变更通知和重新组装触发
 - 压缩集成（快照仅在内容变化时记录）
@@ -56,24 +75,20 @@ Edge 不修改这些段落。它们在插件安装时自动注册，插件卸载
 
 ## 性能特征
 
-### 提示词 token 预算
-组装后的系统提示词在每轮消耗固定的 token 预算。Edge persona 很短（约 60 token）。每个工具段落增加 20–50 token。当前所有插件（bash、read、write、edit、web_search、goal）的总系统提示词约 300–400 token——远在 DeepSeek 上下文窗口之内。
+### 提示词稳定性
+Edge persona 只有几段短文字，每个工具段落增加几句话。提示词在各轮之间保持稳定，让提供方的提示词缓存持续命中：前缀不含模型名，日期以运行时上下文而非提示词文本的形式送达。
 
 ### 组装开销
-组装在每轮开始时运行一次，排序已注册段落并解析动态文本。约 6 个段落，亚毫秒完成。结果缓存直到提供者变更。
+组装在每轮开始时运行一次，排序已注册段落并解析动态文本。段落最多几十个，开销可忽略。结果缓存直到提供者变更。
 
 ## 架构总结
 
-| 组件 | 分类 | Edge 代码|
-| SystemPrompt 插件 |  | 一行 `ctx.plugin()` 调用|
+| 组件 | 分类 | Edge 代码 |
 |---|---|---|
-| EDGE_SYSTEM_PROMPT persona |  | `agent.ts` 中的 5 行字符串|
-|---|---|---|
-| 工具指导段落 |  | 上游插件自动注册|
+| SystemPrompt 插件 | 复用 | 一行 `ctx.plugin()` 调用，带 `includeHarnessIdentity: false`、`personaPrefix`、`personaSuffix` |
+| Persona 前缀 / 后缀 | Edge | `agent.ts` 中的 `edgeSystemPrompt()` 和 `EDGE_PERSONA_SUFFIX`，加上 `workdir` 变量 |
+| Bash、容器网页和计划模式指导 | Edge | `agent.ts` 中的 `edgeBashGuidance()`、`EDGE_CONTAINER_WEB_GUIDANCE`、`EDGE_PLAN_MODE_SECTION` |
+| 当前日期 | Edge | `session-store.ts` 中的 `edge:current-date` 运行时上下文和组装过滤器 |
+| 工具指导段落 | 复用 | 上游插件自动注册 |
 
->
-**关键观察**：Edge 唯一的定制是一个 5 行的 persona 字符串，描述了 Cloudflare 运行时环境。其他一切——段落排序、组装管线、工具指导、变更通知——都是上游代码。persona 是最小的适配件：告诉模型这个部署有什么不同，不重新实现任何提示词逻辑。
-
-## TODO
->
-更新 persona 以反映 0.7.x 能力。（[#106](https://github.com/pawaca/dsh-edge/issues/106)）当前 persona 只提到了 bash 和 workspace，应该描述文件工具（read/write/edit）、目标追踪和 web 搜索。虽然这些工具通过 `ctx.systemPrompt.section()` 注册了自己的策略段，但 order 0 的 persona 概述给出了过时的建议（"Use the bash tool when you need to inspect or modify workspace files"）。
+> **关键观察**：Edge 只定制内容：描述 Cloudflare 运行时和实例层级的 persona 前缀与后缀、几个指导段落，以及一个日期运行时上下文。段落排序、组装管线、变量、运行时上下文快照和工具指导都是上游机制。

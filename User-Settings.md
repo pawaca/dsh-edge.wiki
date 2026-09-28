@@ -12,7 +12,21 @@ The settings system organizes configuration by namespace. Each plugin registers 
 The upstream settings service (`ctx.settings`) is used as-is. Namespace registration, three-layer resolution, `get()`/`watch()`/`update()`/`replace()`, and change events (`settings/document-updated`, `settings/updated`) are entirely upstream code.
 
 ### **Replacement** Settings provider → DO KV
-`DurableObjectSettingsProvider` extends the upstream `SettingsProvider` abstract class. Persists the entire settings document as a single DO KV entry at `dsh-edge:settings-document`. Implements `load()` (read from KV on startup) and `persist()` (write to KV on change). Reports `writable: true` and `hasDocument` based on whether a stored document exists.
+`DurableObjectSettingsProvider` extends the upstream `SettingsProvider` abstract class. Persists the entire settings document as a single DO KV entry at `dsh-edge:settings-document`. Implements `load()` (read from KV on startup) and `persist()` (write to KV on change). Reports `writable: true`, so settings updates are accepted at runtime without redeployment.
+
+### Edge-registered settings namespaces
+Edge-owned code registers these namespaces through the same upstream `ctx.settings.register()` API, so they share the provider, validation, and change events above:
+
+| Namespace | Owner | Contents |
+|---|---|---|
+| `edge-runtime` | `runtime-settings.ts` | `bashRouting` (`auto` / `light` / `container`, default `auto`) and `containerSleepMinutes` (5 / 10 / 30, default 10); a change applies to the next command without a restart (0.18.0, #227, #228) |
+| `agent-presets` | `agent-presets.ts` | `default`, the preset new sessions start on (default `standard`), written by Settings → Agent presets and validated against Edge preset ids (0.18.0, #240); see [Agent Presets](Agent-Presets) |
+| `edge-approval` | `approval-policy.ts` | `mode` (`ask` / `never`, default `never`) gating `web_fetch` and MCP tool calls |
+| `ui-onboarding` | `session-store.ts` | An untyped object namespace (any value accepted) that the upstream Web client reads for its onboarding state |
+
+Upstream plugins installed directly register their own namespaces, for example `llm-deepseek` from `dsh-llm-deepseek`.
+
+The default model for new sessions is **not** a settings namespace. It is kept by the upstream `agentDefaultModel` seam, which Edge implements as `EdgeAgentDefaultModel` in DO KV (`dsh-edge:agent-default-model`). As upstream, the latest model picked in any session becomes the new-session default; `DEEPSEEK_MODEL` applies only until the owner first picks, and a failed save keeps the prior default (0.18.0, #240).
 
 ## What Edge Did NOT Change
 
@@ -35,5 +49,3 @@ The settings document is loaded once at DO initialization and cached in memory. 
 | DurableObjectSettingsProvider | **Replace** | ~30 lines — extends SettingsProvider, persists to DO KV |
 
 > **Key observation**: The settings provider is a textbook minimal replacement — extends the upstream abstract class, implements two methods (`load` and `persist`), and delegates everything else to upstream. The entire settings UI, namespace system, and validation are upstream.
-
-<!-- 中文 -->

@@ -17,6 +17,8 @@ Scripts return structured results. Fatal errors (schema violations, limit breach
 
 Implemented (Isolated only). Edge installs `dsh-workflow` (the seam) and `dsh-tool-workflow` (the model-facing `workflow` tool). It provides `ctx.workflowEngine` with an Edge-owned engine, `src/edge-workflow-engine.ts`, instead of `dsh-workflow-worker-thread`.
 
+Since 0.18.0 ([#235](https://github.com/pawaca/dsh-edge/pull/235)) `workflow` is offered in the default Standard mode preset (`standard`) on Isolated deployments. As upstream, the PTC mode preset (`ptc`) denies `workflow`, because its sessions orchestrate through `run_code` (see [Code Runtime](Code-Runtime)).
+
 ### Why an Edge engine
 
 The upstream engine runs each script in a Node `worker_threads` worker through `node:vm`. workerd provides neither, and it rejects every runtime code-generation path: `eval`, `new Function`, and `WebAssembly.compile` from bytes. An in-Durable-Object interpreter was prototyped and dropped, because it shared the DO's realm and a script could mutate host builtins.
@@ -52,5 +54,5 @@ The recorder persists `tool-workflow/run-start`, `agent-start`, `agent-end` and 
 ### Differences from upstream
 
 - Real isolation and a CPU limit instead of `vm` timeouts. Native builtins (regex backtracking, large allocations) are covered too.
-- Offered only where the Dynamic Worker provider is available.
+- Offered only where the Dynamic Worker provider is available, and only in Standard mode.
 - `agentsStarted` counts accepted calls, per the seam contract.

@@ -1,11 +1,19 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.17.0.
+Open issues organized by effort, impact, and dependencies. Updated as of v0.18.0.
 
 ## Recently Completed
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| [#98](https://github.com/pawaca/dsh-edge/issues/98) | Linux container runtime — "+ Work on code projects" (Workers Paid): a container attached to the instance DO, image `docker.io/pawaca/dsh-edge-computer:<version>` with git, node 22, npm, python3 | [#217](https://github.com/pawaca/dsh-edge/pull/217), [#218](https://github.com/pawaca/dsh-edge/pull/218), [#219](https://github.com/pawaca/dsh-edge/pull/219), [#226](https://github.com/pawaca/dsh-edge/pull/226) | 0.18.0 |
+| — | Per-command bash routing — file and text work stays in the lightweight shell, Linux-only programs run in the container, and a command the lightweight shell cannot run reruns in the container when it changed no files | [#221](https://github.com/pawaca/dsh-edge/pull/221), [#223](https://github.com/pawaca/dsh-edge/pull/223), [#224](https://github.com/pawaca/dsh-edge/pull/224) | 0.18.0 |
+| — | Runtime settings — settings page, `/api/runtime`, container status and **Sleep now**, routing and idle-window settings | [#227](https://github.com/pawaca/dsh-edge/pull/227), [#228](https://github.com/pawaca/dsh-edge/pull/228) | 0.18.0 |
+| — | Capability-first installer that reruns as an in-place update | [#229](https://github.com/pawaca/dsh-edge/pull/229), [#231](https://github.com/pawaca/dsh-edge/pull/231) | 0.18.0 |
+| — | Native tool calls by default; `run_code` moves to the opt-in PTC mode preset (Isolated only) | [#235](https://github.com/pawaca/dsh-edge/pull/235) | 0.18.0 |
+| [#43](https://github.com/pawaca/dsh-edge/issues/43) | Agent presets — upstream Standard mode (default) and PTC mode; owner-settable default preset and model for new sessions | [#238](https://github.com/pawaca/dsh-edge/pull/238), [#240](https://github.com/pawaca/dsh-edge/pull/240) | 0.18.0 |
+| — | System prompt — Edge persona, working directory, tier limits; current date in the owner's time zone | [#236](https://github.com/pawaca/dsh-edge/pull/236) | 0.18.0 |
+| — | Non-UTF-8 command output decoded like a terminal | [#233](https://github.com/pawaca/dsh-edge/pull/233) | 0.18.0 |
 | [#104](https://github.com/pawaca/dsh-edge/issues/104) | Workflow tool — per-run Dynamic Worker engine (Isolated only) | [#210](https://github.com/pawaca/dsh-edge/pull/210), [#212](https://github.com/pawaca/dsh-edge/pull/212) | 0.17.0 |
 | [#102](https://github.com/pawaca/dsh-edge/issues/102) | Code runtime — `run_code` (PTC `both`) on a per-run Dynamic Worker, TypeScript via sucrase (Isolated only) | [#211](https://github.com/pawaca/dsh-edge/pull/211), [#212](https://github.com/pawaca/dsh-edge/pull/212) | 0.17.0 |
 | — | Runtime provider framework (Direct / Dynamic Worker catalog, provider-gated capabilities) | [#209](https://github.com/pawaca/dsh-edge/pull/209) | 0.17.0 |
@@ -39,6 +47,7 @@ Upstream plugins with no platform blockers. Require adapter code or dependency w
 |---|---|---|---|---|
 | [#123](https://github.com/pawaca/dsh-edge/issues/123) | Skill management slash commands | None (`ctx.userQuestions` available for confirmations) | All | Days |
 | [#180](https://github.com/pawaca/dsh-edge/issues/180) | GitHub webhook review sessions | None (uses `web_fetch` for PR diffs) | All | Days |
+| [#234](https://github.com/pawaca/dsh-edge/issues/234) | Port upstream todo, grep/glob, and AGENTS.md instructions | None (`grep`/`glob` and `AGENTS.md` need Edge-owned VFS adapters) | All | Days |
 
 ## Tier 2 — Architecture Evaluation
 
@@ -47,24 +56,18 @@ Requires investigating Cloudflare products, upstream dependency graphs, or signi
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | Session Query — DO SQL FTS5 | None | All | Week |
-| [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | #92, upstream `dsh-apiproxy` release | All | Weeks |
+| [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | #92; subagents ✅ (#105); upstream publication of an ApiProxyService package (none in the 0.1.5-rc.2 baseline) | All | Weeks |
 | [#114](https://github.com/pawaca/dsh-edge/issues/114) | Steer mode UI investigation | None | All | Days |
-| [#43](https://github.com/pawaca/dsh-edge/issues/43) | Agent Presets on Workers | None | All | Weeks |
 
-## Tier 3 — Platform Extension (next: Container provider release)
+## Tier 3 — Platform Extension
 
-Requires Cloudflare Containers or other paid-plan features. Extends Edge beyond pure-Workers capabilities. The next release adds a **Container runtime provider** on top of the #209 framework. That release covers:
-- #98 subprocess (the anchor issue, which also carries the multi-language part of #102);
-- #99 PTY;
-- #101 LSP (full language servers);
-- the installer/onboarding refactor to capability selection, plus the per-layer runtime setting.
+Requires Cloudflare Containers or other paid-plan features. Extends Edge beyond pure-Workers capabilities. The Container runtime provider shipped in 0.18.0 (#98): a Linux container per instance on Workers Paid, with per-command bash routing and runtime settings. The remaining container-based work is #99 PTY and #101 LSP (full language servers).
 
-Known constraints: computerd must match the pinned `@cloudflare/computer` 0.2.1; the container image must be distributed through Docker Hub, because ghcr.io is not supported; and subprocess and PTY need `ctx.container.exec`.
+Known constraint: the container image is distributed through Docker Hub (`docker.io/pawaca/dsh-edge-computer:<version>`), because ghcr.io is not supported.
 
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
-| [#98](https://github.com/pawaca/dsh-edge/issues/98) | Subprocess via Containers (plus multi-language code runtime) | #209 ✅ | Paid | Weeks |
-| [#99](https://github.com/pawaca/dsh-edge/issues/99) | PTY sessions via Containers | #98 | Paid | Weeks |
+| [#99](https://github.com/pawaca/dsh-edge/issues/99) | PTY sessions via Containers | #98 ✅ | Paid | Weeks |
 | [#101](https://github.com/pawaca/dsh-edge/issues/101) | LSP via Tree-sitter WASM or Containers | None | Free (WASM) / Paid (LSP) | Weeks |
 | [#181](https://github.com/pawaca/dsh-edge/issues/181) | Cloudflare Artifacts as Git-native workspace backend | None | Paid | Weeks |
 

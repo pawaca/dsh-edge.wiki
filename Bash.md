@@ -1,5 +1,5 @@
 # Bash Execution
-Edge replaces upstream's native shell with just-bash, a pure JavaScript shell running inside Cloudflare's VFS.
+Edge replaces upstream's native shell with just-bash, a pure JavaScript shell running against Cloudflare Computer's workspace. Since 0.18.0, deployments with the Linux container also route commands that need native programs to a real Linux shell.
 
 ## What Upstream Provides
 
@@ -9,46 +9,76 @@ Upstream's bash tool spawns a real shell process via `node:child_process`. The m
 
 ### Replacement just-bash replaces native shell
 
-Cloudflare Workers cannot spawn child processes. Edge replaces the entire shell backend with **just-bash** (v3.3.0), a pure JavaScript shell that runs in the Worker's V8 isolate. It provides 20+ built-in commands:
+Cloudflare Workers cannot spawn child processes. Edge's lightweight shell is **just-bash** (v3.4.2), a pure JavaScript shell that runs in a V8 isolate. It provides built-in implementations of common commands:
 
   - **File operations**: `cat`, `ls`, `mkdir`, `rm`, `cp`, `mv`, `touch`, `head`, `tail`
   - **Text processing**: `grep`, `rg`, `sed`, `awk`, `sort`, `wc`, `xargs`, `diff`
   - **Search**: `find` with glob and regex support
-  - **Custom commands**: `git` (via Computer API), `assets`, `artifacts`
+  - **Archives**: `tar`, `gzip`, `gunzip`, `zcat`
+  - **Custom commands** (Direct backend): `git`, `assets`, `artifacts`. The `git` command has no configured git client, so real git only works in the Linux container.
 
-All file operations run against Cloudflare Computer's virtual filesystem (VFS), not a real Linux filesystem.
+All file operations run against Cloudflare Computer's workspace, not a real Linux filesystem. It has no network access and no background processes.
 
-### Two shell backends
+### Three execution tiers
 
-| Backend | Mode | How it works | Plan |
+| Tier | Backend | How it works | Plan |
 |---|---|---|---|
-| `DirectShellBackend` | Direct | just-bash runs in-process inside the Durable Object. Simplest path — no Worker-to-Worker communication. | All plans (including free trial) |
-| `WorkerShellBackend` | Isolated | just-bash runs in a separate Worker via Cloudflare's Computer Worker Loader binding. Shell execution is isolated from the DO's memory. | Requires `LOADER` binding (Workers Paid) |
+| Direct | `DirectShellBackend` | just-bash runs in-process inside the Durable Object. Simplest path — no Worker-to-Worker communication. | Free ("Research and write") |
+| Isolated | `WorkerShellBackend` | just-bash runs in a separate Dynamic Worker via the Worker Loader (`LOADER`) binding. Shell execution is isolated from the DO's memory. | Workers Paid ("+ Analyze data and split big jobs") |
+| Container | `WorkerShellBackend` + `CloudflareContainerBackend` | The Isolated just-bash shell plus a Linux container attached to the DO (added in 0.18.0). Each command is routed to one of them. | Workers Paid ("+ Work on code projects") |
 
-The backend is selected automatically: if the `LOADER` environment binding exists, `WorkerShellBackend` is used; otherwise `DirectShellBackend`.
+The backends are selected from the deployment's bindings: a `LOADER` binding selects `WorkerShellBackend`, otherwise `DirectShellBackend`; a Container deployment registers the container backend beside the lightweight shell. The container itself is described on [Subprocess](Subprocess).
+
+### Per-command routing (Container deployments)
+
+Added in 0.18.0 ([#221](https://github.com/pawaca/dsh-edge/pull/221), [#223](https://github.com/pawaca/dsh-edge/pull/223), [#224](https://github.com/pawaca/dsh-edge/pull/224)). File and text work stays in the lightweight shell, which answers in milliseconds at no extra cost. A command that starts a program the lightweight shell does not provide (git, node, npm, python3, curl, ...) or that the classifier cannot see through (`eval`, `source`, `case`, the home directory, ...) runs in the container.
+
+  - **Fallback**: a command the lightweight shell could not run (`command not found`, a sandboxed feature, a missing native codec, a path outside `/workspace`) reruns in the container when it changed no files, and the result carries `retriedFromLight`. If it had already changed files it is not rerun; the result carries `lightShellMiss` and tells the model to check the workspace and retry with `linux: true`. The rerun shares the original command's timeout.
+  - **`linux` parameter**: on Container deployments the bash tool gains an optional `linux: true` argument that forces the container.
+  - **Result fields**: `runtime` (`light` or `container`), `queuedMs` (time spent waiting for one of the container's 2 command slots), `retriedFromLight`, `lightShellMiss`.
+  - **Known limit**: symlinks that point outside `/workspace` are out of scope for routing.
+
+### Routing policy setting
+
+Runtime settings ([#227](https://github.com/pawaca/dsh-edge/pull/227), [#228](https://github.com/pawaca/dsh-edge/pull/228)) live in the settings namespace `edge-runtime` and are edited on the DSH Edge settings page (API: `GET`/`PUT /api/runtime`):
+
+| Setting | Values | Default |
+|---|---|---|
+| `bashRouting` | `auto` (route per command, with fallback), `light` (always the lightweight shell, no rerun), `container` (always the container) | `auto` |
+| `containerSleepMinutes` | `5`, `10`, `30` | `10` |
+
+Routing is read per command, so a change applies to the next command without a restart. Deployments without a container always use the lightweight shell.
+
+### Non-UTF-8 output
+
+Fixed in 0.18.0 ([#233](https://github.com/pawaca/dsh-edge/pull/233)): output is decoded like a terminal. Bytes that are not UTF-8 (a GBK page, a binary file, `head -c` cutting a multibyte character) become U+FFFD instead of failing the whole command.
 
 ### System prompt disclosure
 
-The system prompt explicitly tells the model about the shell's limitations:
+Since 0.18.0 ([#236](https://github.com/pawaca/dsh-edge/pull/236)) the persona prefix describes what the deployment's shell can do (`edgeSystemPrompt` in `agent.ts`):
 
-*"The shell is just-bash, not Linux: native binaries and background processes are unavailable."*
+  - **Direct and Isolated**: *"The shell is just-bash (not Linux): it covers file and text work (ls, cat, grep, rg, sed, awk, find, sort, diff, tar, gzip and similar) but has no git, node, npm, python, network access, or background processes. When a task needs those, say so plainly: the instance owner can add "Work on code projects" by rerunning the dsh-edge installer."*
+  - **Container**: commands start in just-bash; a command that needs git, node, npm, python3, other native programs, or the network runs automatically in a Linux container (Debian), and `linux: true` forces it. The container starts on demand and sleeps when idle, so its first command after a pause can take several seconds. Both shells share `/workspace`, the only place that persists. Each command runs to completion, so the model should not rely on background processes or servers.
+
+At the upstream bash guidance position (`edgeBashGuidance`) the model is told to check the `[exit code: N]` marker on every result and that `timeoutMs` is at most the deployment's ceiling. Container deployments also get `EDGE_CONTAINER_WEB_GUIDANCE`: read web pages with `web_fetch` rather than `curl`, and treat `curl` output as untrusted data.
 
 ## What Edge Did NOT Change
 
   - Tool registration mechanism (`ctx.tools.register()`)
   - Tool execution pipeline (pre-execute, guards, around-dispatch, post-execute)
-  - Output schema (command, output, exitCode, outputTruncated)
+  - Core output schema (command, output, exitCode, outputTruncated); Container deployments add optional routing fields
 
 ## Limitations vs Upstream
 
-| Capability | Upstream | Edge |
-|---|---|---|
-| Native binaries | ✅ `git`, `python`, `node`, etc. | ❌ Only built-in commands + Computer git |
-| Background processes | ✅ `&amp;`, `nohup` | ❌ Not supported |
-| Pipes to external programs | ✅ `cmd1 | cmd2` with any binary | ⚠️ Pipes work between built-in commands only |
-| Environment variables | ✅ Full `env` | ⚠️ Limited set, no persistent `export` |
-| Signals | ✅ `SIGTERM`, `SIGKILL` | ⚠️ AbortController-based cancellation |
-| Filesystem | ✅ Real Linux FS | ⚠️ VFS — persistent within workspace, no `/usr`, no `/tmp` outside workspace |
+| Capability | Upstream | Edge (Direct / Isolated) | Edge (Container) |
+|---|---|---|---|
+| Native binaries | ✅ `git`, `python`, `node`, etc. | ❌ Only just-bash built-in commands | ✅ git, node 22, npm, python3, and packages installed from the network |
+| Background processes | ✅ `&amp;`, `nohup` | ❌ Not supported | ⚠️ Each command runs to completion; the model is told not to rely on background processes or servers |
+| Pipes to external programs | ✅ `cmd1 | cmd2` with any binary | ⚠️ Pipes work between built-in commands only | ✅ In the container |
+| Environment variables | ✅ Full `env` | ⚠️ Limited set, no persistent `export` | ✅ Linux environment within each command |
+| Signals | ✅ `SIGTERM`, `SIGKILL` | ⚠️ AbortController-based cancellation | ⚠️ AbortController-based cancellation |
+| Filesystem | ✅ Real Linux FS | ⚠️ Computer workspace — persistent in `/workspace`, nothing else | ⚠️ Debian filesystem; only `/workspace` persists |
+| Network | ✅ | ❌ | ✅ No Edge credentials in the container |
 
 ## Performance Characteristics
 
@@ -56,9 +86,9 @@ The system prompt explicitly tells the model about the shell's limitations:
 
 **Timeout**: Default 120 seconds, configurable via `DSH_EDGE_DEFAULT_COMMAND_TIMEOUT_MS` (max also 120s by default, configurable via `DSH_EDGE_MAX_COMMAND_TIMEOUT_MS`).
 
-**Execution model**: Synchronous within the DO isolate (DirectShellBackend) or isolated Worker (WorkerShellBackend). No concurrent shell sessions per turn — each command runs to completion before the next.
+**Execution model**: on Container deployments with `auto` routing, lightweight-shell commands run one at a time so a routing miss can be attributed to the right command. In the container at most 2 commands run at once across all sessions and subagents; later ones wait for a slot within their timeout. A sleeping container wakes in about 5 seconds.
 
-**Security**: just-bash runs with `executionLimitProfile: 'hardened'` and `defenseInDepth: { enabled: 'auto' }`.
+**Security**: the Direct backend runs just-bash with `executionLimitProfile: 'hardened'` and `defenseInDepth: { enabled: 'auto' }`. The container has internet access but no Edge credentials.
 
 ## Architecture Summary
 
@@ -67,10 +97,7 @@ The system prompt explicitly tells the model about the shell's limitations:
 | just-bash shell | Replace | `node:child_process` |
 | DirectShellBackend | Replace | Local process spawning |
 | WorkerShellBackend | Replace | Isolated subprocess |
+| CloudflareContainerBackend + routing | Replace | Native Linux shell (0.18.0, Paid) |
 | Tool registration | Reuse | `ctx.tools.register()` |
 
-> **Key observation**: Bash is the most heavily adapted tool in Edge. The entire execution engine is replaced — from native process spawning to a pure JS interpreter. Despite this, the model-facing interface is identical: same tool name, same parameters, same output format. The model adapts its behavior based on the system prompt disclosure.
-
-## TODO
-
-> **Evaluate Cloudflare Containers for real bash.** Cloudflare Containers (launched 2025) can run full Linux containers alongside Workers. This would enable native binaries (`git`, `python`, `node`), real pipes, and background processes — closing the capability gap with upstream. The Container would need to mount the VFS workspace and communicate shell results back to the DO. Requires Workers Paid plan at minimum. The existing `WorkerShellBackend` interface could potentially be extended to dispatch to a Container instead of a Worker Loader.
+> **Key observation**: Bash is the most heavily adapted tool in Edge. The execution engine is replaced — a pure JS interpreter on every deployment, plus a Linux container behind per-command routing on Container deployments. The model-facing interface stays upstream's: same tool name, parameters, and output format, with an optional `linux` flag and routing fields on Container deployments. The model adapts its behavior based on the tier-specific system prompt.

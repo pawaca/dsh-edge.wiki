@@ -17,6 +17,8 @@
 
 已实现（仅 Isolated）。Edge 安装了 `dsh-workflow`（seam）和 `dsh-tool-workflow`（面向模型的 `workflow` 工具），并用 Edge 自有引擎 `src/edge-workflow-engine.ts` 提供 `ctx.workflowEngine`，没有使用 `dsh-workflow-worker-thread`。
 
+0.18.0 起（[#235](https://github.com/pawaca/dsh-edge/pull/235)），Isolated 部署在默认的标准模式预设（`standard`）中提供 `workflow`。与上游一致，PTC 模式预设（`ptc`）禁用 `workflow`，因为这类会话通过 `run_code` 编排（见[代码运行时](Code-Runtime-zh)）。
+
 ### 为什么用 Edge 自有引擎
 
 上游引擎借助 `node:vm` 在 Node `worker_threads` 中运行每个脚本。workerd 这两者都不提供，还禁止一切运行时生成代码的途径：`eval`、`new Function`，以及从字节编译 WebAssembly。我们曾试过在 Durable Object 内用解释器执行，最终放弃：它与 DO 共享同一个 realm，脚本能改写宿主的内建对象。
@@ -52,5 +54,5 @@
 ### 与上游的差异
 
 - 用真正的隔离和 CPU 上限取代 `vm` 超时，原生内建操作（正则回溯、大块内存分配）同样受约束。
-- 只在 Dynamic Worker provider 可用的部署中提供。
+- 只在 Dynamic Worker provider 可用的部署中提供，且只在标准模式下提供。
 - `agentsStarted` 按接口约定统计已接受的调用数。

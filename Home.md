@@ -11,7 +11,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Core](Core) / [核心](Core-zh)
 - [Scope](Scope) / [作用域](Scope-zh)
 - [Runtime Invariants](Runtime-Invariants) / [运行时不变量](Runtime-Invariants-zh)
-- [Agent Presets](Agent-Presets) / [Agent Preset](Agent-Presets-zh) — 🚫 Not implemented
+- [Agent Presets](Agent-Presets) / [Agent Preset](Agent-Presets-zh) — ⚠️ Standard + PTC mode only
 
 ## Session & Persistence
 
@@ -38,17 +38,17 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 
 - [Tools](Tools) / [工具](Tools-zh)
 - [Bash](Bash) / [Bash](Bash-zh)
-- [Subprocess](Subprocess) / [子进程](Subprocess-zh) — 🚫 Not implemented
+- [Subprocess](Subprocess) / [子进程](Subprocess-zh) — ⚠️ Linux container only (Workers Paid)
 - [PTY Session](PTY-Session) / [PTY 会话](PTY-Session-zh) — 🚫 Not implemented
 - [Background Jobs](Background-Jobs) / [后台任务](Background-Jobs-zh)
 - [Filesystem](Filesystem) / [文件系统](Filesystem-zh)
 - [Workspace Files API](Workspace-Files-API) / [工作区文件 API](Workspace-Files-API-zh)
 - [Tool Call Timeout](Tool-Call-Timeout) / [工具调用超时](Tool-Call-Timeout-zh)
 - [LSP Navigation](LSP-Navigation) / [LSP 导航](LSP-Navigation-zh) — 🚫 Not implemented
-- [Code Runtime](Code-Runtime) / [代码运行时](Code-Runtime-zh) — ⚠️ Isolated only (`run_code`)
+- [Code Runtime](Code-Runtime) / [代码运行时](Code-Runtime-zh) — ⚠️ PTC mode preset only (Isolated)
 - [Web Access](Web-Access) / [Web 访问](Web-Access-zh)
 - [Skills](Skills) / [技能](Skills-zh)
-- [Workflow](Workflow) / [工作流](Workflow-zh) — ⚠️ Isolated only
+- [Workflow](Workflow) / [工作流](Workflow-zh) — ⚠️ Isolated only, Standard mode
 - [Subagent](Subagent) / [子代理](Subagent-zh)
 
 ## Policy & Interaction

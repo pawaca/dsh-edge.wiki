@@ -26,7 +26,7 @@ Edge 用 Cloudflare Workers 的 `fetch()` 替换了上游的 Node.js HTTP 服务
 
 **A: Typert Remote**（斜线格式：`goals/edit`）— cordis Service 的 `@Remote` 方法，由 `TypertGatewayService` 自动发现。客户端调用 `ctx.remote.goals.edit()`。完全上游——Edge 只做 HTTP 到 gateway 的路由。
 
-**B: apiproxy**（点号格式：`session.prompt`）— 协调多个 Service 的编排操作。上游提供 `ApiProxyService`（cordis 插件），但 Edge 仍无法安装：它的四个 `inject` 依赖中，`userQuestions`（0.11.0，#136）和 `directoryPicker`（0.11.0，#141）现已提供，`sessionQuery` 由 `EdgeSessionQuery` 提供，但 `subagents` 仍缺失，且上游尚未在 0.1.2-rc.1 发布 `dsh-apiproxy` / `dsh-subagents`。Edge 手写了 `createEdgeApi()`（约 800 行）作为简化替代。这是 Edge 中最大的上游重实现。
+**B: apiproxy**（点号格式：`session.prompt`）— 协调多个 Service 的编排操作。上游提供 `ApiProxyService`（cordis 插件），但 Edge 仍无法安装：它的四个 `inject` 依赖中，`userQuestions`（0.11.0，#136）和 `directoryPicker`（0.11.0，#141）现已提供，`sessionQuery` 由 `EdgeSessionQuery` 提供，`subagents` 由自 0.13.0 起挂载的上游 `dsh-subagent` 运行时提供（#105）。仍缺的是插件包本身：上游在 0.1.2-rc.1 移除了 `dsh-host-apiproxy`，且至今（含当前 0.1.5-rc.2 基线）未发布 `dsh-apiproxy`。Edge 手写了 `createEdgeApi()`（约 800 行）作为简化替代。这是 Edge 中最大的上游重实现。
 
 自 0.11.0 起，网关自有的 `$events/<method>` 端点（浏览器对转发用户提问的回答）经上游网关在 Edge `connection` 接缝（`EdgeTypertConnection`）上注册的 RPC 拦截器分发，而不是经 Remote 的 `invoke()`（后者对它们返回 404）。对话中的文件链接经 `GET /api/workspace/file` 下载（[#143](https://github.com/pawaca/dsh-edge/pull/143)）；宿主通过 `SessionControllerInternals` 接缝组合 `SessionController`，使 `session/openWorkspacePath` 报告原生打开在 Workers 上不可用，`session/canOpenWorkspacePath` 为 false。
 
@@ -59,4 +59,4 @@ Edge 用 DO 休眠 API（`WebSocketPair`、`ctx.acceptWebSocket()`、`ctx.getWeb
 ## TODO
 > **已在 0.9.0 完成**：`CommandRuntime` 落地后 `handleEdgeRemote` 桩已删除（[#95](https://github.com/pawaca/dsh-edge/issues/95)、[#122](https://github.com/pawaca/dsh-edge/pull/122)）。
 
-> **TODO**: **用 `ApiProxyService` 替换 `createEdgeApi()`** — 剩余阻塞：`subagents`（[#105](https://github.com/pawaca/dsh-edge/issues/105)）和上游发布 `dsh-apiproxy`。`userQuestions`、`directoryPicker`、`sessionQuery` 自 0.11.0 起已提供。（[#96](https://github.com/pawaca/dsh-edge/issues/96)）
+> **TODO**: **用 `ApiProxyService` 替换 `createEdgeApi()`** — 剩余阻塞：上游发布 `dsh-apiproxy`，0.1.5-rc.2 基线中仍没有该包。四个 `inject` 依赖均已提供：`userQuestions`、`directoryPicker`、`sessionQuery` 自 0.11.0 起，`subagents` 自 0.13.0 起（[#105](https://github.com/pawaca/dsh-edge/issues/105)）。（[#96](https://github.com/pawaca/dsh-edge/issues/96)）

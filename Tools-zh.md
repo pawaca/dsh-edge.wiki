@@ -48,7 +48,7 @@
   - 并发调度和屏障逻辑
   - `deferContext()` / `concludeTurn()` — 上游组合工具（如 ToolGoal）使用；Edge 的 bash 工具是叶子工具
   - `executionMode()` — 由上游 `ToolRuntime` 服务管理
-  - PTC 模式传输 — Edge 只提供它所需的 `ctx.codeRuntime`（Isolated 部署以 `mode: 'both'` 运行；见[代码运行时](Code-Runtime-zh)）
+  - PTC 模式传输 — Edge 只提供它所需的 `ctx.codeRuntime`。0.18.0 起（[#235](https://github.com/pawaca/dsh-edge/pull/235)）所有部署都以原生方式呈现工具；呈现方式由会话的预设决定，只有 PTC 模式预设（`ptc`，带 Worker Loader 的部署）会通过 `presentAs('ptc')` 把会话切换为 `run_code`（见[代码运行时](Code-Runtime-zh)）
   - UI 展示词汇（卡片类型、diff 视图、终端视图）
   - 错误处理（ToolArgsError、ToolOutputError、ToolNotFoundError）
   - 作用域注册和限制过滤

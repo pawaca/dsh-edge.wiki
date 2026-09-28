@@ -1,5 +1,5 @@
 # Code Runtime
-Implemented in 0.17.0 for the Isolated (Dynamic Worker) runtime ([#211](https://github.com/pawaca/dsh-edge/pull/211), [#212](https://github.com/pawaca/dsh-edge/pull/212)): TypeScript programs behind the `run_code` tool. Multi-language execution is planned with the Container provider.
+Implemented in 0.17.0 for the Isolated (Dynamic Worker) runtime ([#211](https://github.com/pawaca/dsh-edge/pull/211), [#212](https://github.com/pawaca/dsh-edge/pull/212)): TypeScript programs behind the `run_code` tool. Since 0.18.0 `run_code` is offered only in the opt-in PTC mode preset ([#235](https://github.com/pawaca/dsh-edge/pull/235)).
 
 Upstream reference: [Code Runtime](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/code-runtime)
 
@@ -14,7 +14,14 @@ The code runtime is an optional capability seam that executes programs written b
 
 ## Current Edge Status
 
-Implemented (Isolated only, `language: 'typescript'`, `isolation: 'dynamic-worker'`). Edge provides `ctx.codeRuntime` with an Edge-owned runtime, `src/edge-code-runtime.ts`. Where it is mounted, `ToolRuntime` runs in PTC mode `both`, so the model gets `run_code` alongside the native tools, plus a generated tool SDK section in the prompt. Direct deployments keep `native` mode and mount no code runtime.
+Implemented (Isolated only, `language: 'typescript'`, `isolation: 'dynamic-worker'`). Edge provides `ctx.codeRuntime` with an Edge-owned runtime, `src/edge-code-runtime.ts`, on deployments with a Worker Loader. Direct deployments mount no code runtime.
+
+How tools are presented depends on the session's preset (0.18.0, [#235](https://github.com/pawaca/dsh-edge/pull/235)):
+
+- 0.17.0 ran `ToolRuntime` in PTC mode `both` on Isolated deployments, so the model got `run_code` beside the native tools and wrapped most steps in a program.
+- Since 0.18.0 `ToolRuntime` is installed without a PTC mode option (only `maxParallelSubCalls: 4` where the Loader exists), so every deployment presents tools natively. The default preset is upstream's Standard mode (`standard`).
+- Only the upstream PTC mode preset (`ptc`) switches one session's agent scope to `run_code` through `presentAs('ptc')` (in `EdgeAgentPresets.join`, `src/agent-presets.ts`). Only deployments with the Worker Loader offer it. As upstream, PTC mode denies `workflow`, since `run_code` is the only orchestration surface.
+- The preset is chosen before a session's first turn and locked afterwards. Sessions from 0.17.0 continue in Standard mode, and their `run_code` history replays unchanged.
 
 ### Why an Edge runtime
 
@@ -51,6 +58,6 @@ The published `dsh-code-runtime-worker-thread` compiles programs with `new Async
 | `invalid-output` | The completion is not lossless JSON |
 | `output-limit` | The output ledger is exceeded |
 
-### Next
+### Python and other languages
 
-Python and other languages need a Linux runtime. This is tracked with the Container provider work ([#98](https://github.com/pawaca/dsh-edge/issues/98)).
+`run_code` remains TypeScript-only. Since 0.18.0 a deployment with the Linux container ("+ Work on code projects") has `python3`, node and other Linux programs, reached through the `bash` tool rather than `run_code` (see [Bash](Bash)). The Container provider issue ([#98](https://github.com/pawaca/dsh-edge/issues/98)) is closed.

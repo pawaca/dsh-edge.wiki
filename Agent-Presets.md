@@ -1,58 +1,68 @@
 # Agent Presets
 
-Edge's static single-preset composition vs upstream's dynamic per-session YAML presets.
+Edge's static assembly with two upstream preset ids vs upstream's dynamic per-session YAML presets.
 
-No dedicated upstream documentation page. Package: `@deepseek-ai/dsh-agent-presets`. See also [#43](https://github.com/pawaca/dsh-edge/issues/43).
+No dedicated upstream documentation page. Package: `@deepseek-ai/dsh-agent-presets`. See also [#43](https://github.com/pawaca/dsh-edge/issues/43) (closed).
 
 ## What Upstream Provides
 
 The upstream preset system enables per-session agent composition — different sessions can use different tool sets, system prompts, and model selections:
 
-- **dsh-agent-presets** — reads `cordis.yml` preset files, resolves plugin dependencies, and composes a per-session cordis sub-graph. Supports multiple presets with a default, `recompose()` for hot-swapping, and `authorable` user-created presets.
+- **dsh-agent-presets** — reads `agent.cordis.yml` preset files, resolves plugin dependencies, and composes a per-session cordis sub-graph. Ships the built-in presets `standard`, `ptc`, `minimal`, and `cordis`, supports a default, `recompose()` for hot-swapping, and `authorable` user-created presets.
 - **cordis-plugin-loader** — dynamic package loading at runtime. Reads YAML, resolves `node_modules`, calls `import()` to load plugin modules on demand.
 - **dsh-host-plugin-inventory** — exposes the current plugin graph to the client via Typert Remote, so the settings page can display which plugins are loaded.
 - **dsh-client-ui-agent-preset** — client UI for preset selection dropdown, composition viewer, and preset management (copy, remove, open document).
 
 ## Current Edge State
 
-### One hardcoded preset
+### Edge's own `agentPresets` service
 
-Edge does not install `dsh-agent-presets` or `cordis-plugin-loader`; since 0.11.0 it does install `dsh-host-plugin-inventory` over an Edge `loader` projection (see [Plugin Inventory](Plugin-Inventory)). All ~40 plugins are installed statically in `EdgeSessionStore.initialize()` — every session gets the same composition. The apiproxy returns a fixed preset list:
+Edge does not install `dsh-agent-presets` or `cordis-plugin-loader`; since 0.11.0 it does install `dsh-host-plugin-inventory` over an Edge `loader` projection (see [Plugin Inventory](Plugin-Inventory)). All plugins are installed statically in `EdgeSessionStore.initialize()`, and tools and prompt sections stay mounted globally. Instead of the upstream host package, Edge serves the `agentPresets` service itself: `EdgeAgentPresets` in `src/agent-presets.ts`. Implemented in 0.18.0 (#235, #238, #240).
+
+- **Two upstream ids.** Every deployment offers `standard` (Standard mode / 标准模式, the default). Deployments with a Worker Loader (Isolated, Paid) also offer `ptc` (PTC mode / PTC 模式).
+- **No name or description.** Rows carry only `id`, `trust: 'system'`, and `isDefault`; the Web client localizes upstream's built-in ids itself, so both modes show upstream's bilingual names. The list reports `authorable: false, hasDocument: false`.
+- **Legacy id.** Sessions recorded up to 0.18.0-alpha.2 under the old single preset id `dsh-edge` read as `standard` (`normalizeAgentPreset`).
+- **Choose before the first turn, locked afterwards.** Selecting a preset for a blank session records the upstream `agent-preset/selected` event; the persistence backend rewrites the durable session header in the same transaction, and the resident agent is released so the next turn resumes under the new preset. Once the session has a `turn/start`, `select` fails with `agent-preset-locked`.
+- **Per-agent composition.** `join(agentCtx, presetId)` composes one agent scope. For `ptc` it calls `presentAs('ptc')` (every tool through one `run_code` program) and denies `workflow`, as upstream does; `standard` presents tools natively and keeps `workflow` on Isolated deployments. A session whose preset the deployment no longer offers (PTC after the Loader is removed) falls back to `standard` rather than being stranded.
+- **Subagents inherit.** The subagent runtime stamps a child's header with `composedPreset(parent)` and joins it through `composeFrom`, so children run their parent's preset (interface added in 0.13.0, #158).
+- **Default for new sessions.** As upstream, Settings → Agent presets writes the `default` field of the `agent-presets` settings namespace (#240). Registration validates it against every Edge preset id (not only the offered ones, so a stored `ptc` never fails registration after the Loader is removed); `defaultPreset()` reads an unoffered `ptc` as `standard`.
 
 ```ts
-agentPresets: {
-  list: () => ok({ presets: [{
-    id: 'dsh-edge',
-    trust: 'system',
-    isDefault: true,
-    name: 'DSH Edge',
-    description: 'DeepSeek Harness running in a Cloudflare Durable Object.',
-  }], authorable: false, hasDocument: false }),
-  select: (req) => req.payload.agentPreset === 'dsh-edge'
-    ? ok({ agentPreset: 'dsh-edge' })
-    : fail('agent-preset-not-found')
+join(agentCtx: Context, presetId: string): void {
+  const id = this.offers(presetId) ? normalizeAgentPreset(presetId) : DEFAULT_AGENT_PRESET
+  this.composed.set(agentCtx, id)
+  if (id === PTC_AGENT_PRESET) {
+    agentCtx.tools.presentAs('ptc')
+    agentCtx.tools.restrict({ deny: ['workflow'] })
+  }
 }
 ```
 
 ### Client UI
 
-`dsh-client-ui-agent-preset` is included in the 44-plugin client bundle. It renders the preset selector dropdown and composition viewer. With only one preset (`'dsh-edge'`), the selector shows a single option and the composition viewer displays the hardcoded preset description.
+`dsh-client-ui-agent-preset` is included in the client bundle unchanged. It renders the new-session picker with the presets the deployment offers (Standard mode, plus PTC mode on Paid) under upstream's localized names. As upstream, a blank "New session" keeps the preset it was opened with: after changing the default, switch that session in its picker before the first message, or start from a different blank session. Upstream's Standard mode description mentions workflows, which Free (Direct) deployments do not have.
+
+### Presets Edge does not offer
+
+Upstream's `minimal` and `cordis` presets are not offered. `minimal` gives the model only the persistent `dsh-terminal` PTY shell, which Edge does not install; PTY sessions are still being evaluated in [#99](https://github.com/pawaca/dsh-edge/issues/99). `cordis` lets the agent read and rewrite its own runtime composition and author new presets on disk, which depends on `cordis-plugin-loader`, runtime plugin loading, and `node:fs`. Filesystem discovery of `agent.cordis.yml` presets and preset authoring are not planned; [#43](https://github.com/pawaca/dsh-edge/issues/43) was closed with that scope. If authorable presets are wanted later, they would be a new issue built on Durable Object storage.
 
 ## What Edge Did NOT Change
 
 - Agent lifecycle (create, dispose, scope isolation) — handled by AgentRegistry
-- Per-session model selection — works within the single preset
-- Client preset UI rendering — upstream code, just showing one option
+- Per-session model selection — works within every preset
+- Client preset UI rendering — upstream code, showing the presets Edge offers
+- Preset semantics — `ptc` presents tools as `run_code` and denies `workflow`, as upstream
 
 ## Upstream vs Edge Comparison
 
 | Capability | Upstream | Edge |
 |---|---|---|
-| Preset count | Multiple from YAML files | One hardcoded |
+| Preset count | Multiple from YAML files (`standard`, `ptc`, `minimal`, `cordis`, plus user presets) | Two upstream ids: `standard`, and `ptc` with a Worker Loader (0.18.0) |
 | Plugin loading | Dynamic `import()` | Static `ctx.plugin()` at init |
-| Per-session composition | Different preset per session | Same composition for all sessions |
-| User-created presets | Authorable via copy + edit YAML | Not available |
-| Hot-swap (`recompose()`) | Change preset on blank session | Not available |
+| Per-session composition | Different preset per session | Different preset per session; tools stay mounted globally and `join` changes how one agent's scope presents them |
+| User-created presets | Authorable via copy + edit YAML | Not available (not planned, #43) |
+| Hot-swap (`recompose()`) | Change preset on blank session | No `recompose()`; a blank session can switch preset before its first turn (`agent-preset/selected`), locked afterwards |
+| Default preset | `default` of the `agent-presets` settings namespace | Same `agent-presets` settings namespace, validated against Edge ids (0.18.0, #240) |
 | Plugin inventory UI | Full plugin graph in settings | Host composition + reviewed boot graph via `EdgeLoader` (0.11.0) |
 | Client bundle | Runtime module scanning + HMR | Build-time static assembly |
 
@@ -72,7 +82,7 @@ The static composition is not a temporary workaround — it's a deliberate desig
 |---|---|---|
 | Plugin discovery | `cordis-plugin-loader` reads `cordis.yml` at runtime | `assemble-standalone-web.mjs` copies published packages at build time |
 | Plugin loading | `import()` dynamically loads packages | All plugins bundled into one Worker JS file |
-| Presets | Multiple YAML presets; users create/copy/edit | One hardcoded preset `'dsh-edge'`; all sessions identical |
+| Presets | Multiple YAML presets; users create/copy/edit | Two upstream ids (`standard`, `ptc`) served by `EdgeAgentPresets`; no authoring |
 | Server plugins | Loaded per-preset from YAML composition | ~40 `ctx.plugin()` calls in `EdgeSessionStore.initialize()` |
 | Client plugins | Boot graph built at runtime; HMR in dev | 44 plugins pre-built; `expected-boot-graph.json` frozen at review time |
 | Plugin inventory | `dsh-host-plugin-inventory` projects live Loader state to UI | Same package over an `EdgeLoader` projection (live host registry + reviewed boot graph) |
@@ -135,11 +145,11 @@ Any drift — an upstream upgrade adding a client plugin, a new exclusion, or a 
 
 | Component | Category | Edge Code |
 |---|---|---|
-| dsh-agent-presets | Not installed | Hardcoded single preset in edge-api.ts |
+| dsh-agent-presets | Not installed | `EdgeAgentPresets` in agent-presets.ts serves `standard` / `ptc` (0.18.0) |
 | cordis-plugin-loader | Not installed | Static ctx.plugin() calls |
 | dsh-host-plugin-inventory | Reuse (0.11.0) | Installed over the `EdgeLoader` projection |
-| dsh-client-ui-agent-preset | Reuse | In client bundle, shows single preset |
+| dsh-client-ui-agent-preset | Reuse | In client bundle, shows the offered presets under upstream's localized names |
 
 ## TODO
 
-**Evaluate config-driven plugin activation.** ([#43](https://github.com/pawaca/dsh-edge/issues/43)) All plugin code is already in the bundle. A DO KV config could toggle which plugins are activated per-session without rebuilding — still static code, but dynamic composition. This would enable multiple "presets" as JSON configs rather than YAML files, sidestepping the dynamic loading constraint entirely.
+None for presets. The config-driven activation spike ([#43](https://github.com/pawaca/dsh-edge/issues/43)) was closed after 0.18.0: its motivating problem, a single locked "DSH Edge" preset, is solved by serving upstream's `standard` and `ptc` ids, and the remaining scope (filesystem discovery, `cordis-plugin-loader`, authoring) is not planned.

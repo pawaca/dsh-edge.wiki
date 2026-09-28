@@ -7,7 +7,7 @@
   - [Core](Core)
   - [Scope](Scope)
   - [Runtime Invariants](Runtime-Invariants)
-  - [Agent Presets](Agent-Presets) 🚫
+  - [Agent Presets](Agent-Presets) ⚠️
 - **Session & Persistence**
   - [Session](Session)
   - [Session Format](Session-Format)
@@ -28,7 +28,7 @@
 - **Execution & Tools**
   - [Tools](Tools)
   - [Bash](Bash)
-  - [Subprocess](Subprocess) 🚫
+  - [Subprocess](Subprocess) ⚠️
   - [PTY Session](PTY-Session) 🚫
   - [Background Jobs](Background-Jobs)
   - [Filesystem](Filesystem)
@@ -77,7 +77,7 @@
   - [核心](Core-zh)
   - [作用域](Scope-zh)
   - [运行时不变量](Runtime-Invariants-zh)
-  - [Agent Preset](Agent-Presets-zh) 🚫
+  - [Agent Preset](Agent-Presets-zh) ⚠️
 - **会话与持久化**
   - [会话](Session-zh)
   - [会话格式](Session-Format-zh)
@@ -93,12 +93,12 @@
 - **模型与上下文**
   - [LLM 流式](LLM-Streaming-zh)
   - [Token 计量](Token-Meter-zh)
-  - [系统提示词](System-Prompt-zh) ⚠️
+  - [系统提示词](System-Prompt-zh)
   - [压缩](Compaction-zh)
 - **执行与工具**
   - [工具](Tools-zh)
   - [Bash](Bash-zh)
-  - [子进程](Subprocess-zh) 🚫
+  - [子进程](Subprocess-zh) ⚠️
   - [PTY 会话](PTY-Session-zh) 🚫
   - [后台任务](Background-Jobs-zh)
   - [文件系统](Filesystem-zh)

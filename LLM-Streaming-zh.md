@@ -25,35 +25,35 @@ LLM 子系统（`ctx.llm`）提供完整的模型交互栈：
 Edge 通过 Worker 环境变量配置适配器，替代上游的 CLI 参数或配置文件：
 
 | 环境变量 | 默认值 | 用途|
+|---|---|---|
 | `DEEPSEEK_API_KEY` | — | 提供者认证（BYOK）|
-|---|---|---|
 | `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | API 端点（自定义部署）|
-|---|---|---|
-| `DEEPSEEK_MODEL` | `deepseek-v4-flash` | 新 session 的默认模型|
-|---|---|---|
+| `DEEPSEEK_MODEL` | `deepseek-v4-flash` | 部署默认模型，在所有者首次选择模型前用于新 session（0.18.0，#240）|
 | `DEEPSEEK_MAX_OUTPUT_TOKENS` | `256000` | 每请求输出 token 上限|
-|---|---|---|
 | `DEEPSEEK_REASONING_EFFORT` | `high` | 思考深度（off/low/high/max）|
-|---|---|---|
 | `DEEPSEEK_STREAM_IDLE_TIMEOUT_MS` | `120000` | 流无数据时的最大等待|
 
 所有变量在 DO 初始化时验证（`deepseek.ts`）。无效值立即抛错——无静默降级。
 
 ### 模型选择持久化
-`EdgeModelSelectionBridge` 将每 session 的模型选择持久化到 DO KV（`dsh-edge:session-model:{id}`）。上游存在本地文件系统。该桥提供内存缓存 + 异步 KV 降级，匹配上游的三级解析：session 日志 → 保存的选择 → 部署默认。
+`EdgeModelSelectionBridge` 将每 session 的模型选择持久化到 DO KV（`dsh-edge:session-model:{id}`）。上游存在本地文件系统。该桥提供内存缓存 + 异步 KV 降级，匹配上游的三级解析：session 日志 → 保存的选择 → 默认值。
+
+默认值来自上游的 `agentDefaultModel` 接缝，Edge 以 `EdgeAgentDefaultModel` 实现，存放在 DO KV（`dsh-edge:agent-default-model`）。与上游一致，任一 session 中最近选择的模型成为新 session 的起始模型；`DEEPSEEK_MODEL` 只是所有者首次选择前的初始值。新默认值只在 KV 写入成功后才生效，因此保存失败时保留原默认值（0.18.0，#240）。见[用户设置](User-Settings-zh)。
 
 ### 文件上传索引
 `DurableObjectUploadIndex` + `DeepSeekFileStore` 追踪上传到 DeepSeek API 的图片附件。上游用本地文件系统索引；Edge 用 DO KV（`dsh-edge:file-upload-index`）。
 
 ### 附件存储分层
-Edge 支持两种图片上传后端，在首次使用时根据是否配置了 R2 binding 自动选择：
+Edge 支持两种图片存储后端。首次使用的后端按所有者实例固定（`dsh_edge_attachment_state`），因此认领或升级不会使已有的图片引用失效：
 
-| 方案 | 后端 | 存储 | 限制|
-| 免费（无 R2） | `temporary-do` | DO SQL 表 | 每 workspace 64 MB|
+| 实例 | 后端 | 存储 | 限制|
 |---|---|---|---|
-| 付费（R2 binding） | `private-r2` | Cloudflare R2 | 无限制|
+| 新安装，以及无图片功能时期的部署 | `temporary-do` | DO SQL 表，512 KiB 分块 | 每实例 64 MiB|
+| 已固定使用 R2 的现有实例 | `private-r2` | 私有 Cloudflare R2 存储桶 | Edge 不设总量上限|
 
-两种方案在上传时接受相同的图片格式和大小。差异在于持久性和容量——DO 存储绑定于 Durable Object 的生命周期，R2 提供独立的对象存储。
+自 0.18.0（#229、#231）起，安装器将新安装的图片存储在 Durable Object 中，不再询问 R2；更新会保留已标记或已绑定的后端，因此 R2 实例继续使用 R2。如果已固定的 R2 binding 缺失，附件存储会报错，而不是切换后端。
+
+两种后端在上传时接受相同的图片格式和大小（PNG/JPEG；每条消息 4 张；每张 3.5 MiB；合计 7 MiB）。差异在于持久性和容量——DO 存储绑定于 Durable Object 的生命周期，R2 提供独立的对象存储。
 
 ## Edge 没有改什么
 
@@ -79,14 +79,11 @@ Edge 使用自带密钥模式——用户通过 `DEEPSEEK_API_KEY` 环境变量�
 ## 架构总结
 
 | 组件 | 分类 | Edge 代码|
+|---|---|---|
 | LlmRuntime |  | 一行 `ctx.plugin()` 调用|
-|---|---|---|
 | DeepSeek 适配器 |  | 一行 `ctx.plugin()` 调用 + 配置|
-|---|---|---|
 | 环境变量配置 |  | `deepseek.ts`（约 80 行）|
-|---|---|---|
 | 模型选择桥 |  | `model-selection-bridge.ts`（约 60 行）|
-|---|---|---|
 | 上传索引 |  | `do-upload-index.ts`（约 40 行）|
 
 >
