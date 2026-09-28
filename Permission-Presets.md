@@ -17,12 +17,12 @@ The service is optional — it doesn't affect the agent loop. Preset switching l
 ## Current Edge Status
 
 ### Not Implemented No permission presets
-`PermissionPresetService` is not installed — it hard-depends on `dsh-shell` / `dsh-subprocess`, which do not run on Workers. There is no sandbox mode enforcement or preset selector in the client. Since 0.16.0, Edge does have tool approval for `web_fetch` and MCP tools through its own `tools/pre-execute` policy; other tools are auto-approved. See [Approval](Approval).
+`PermissionPresetService` is not installed, and its package is not an Edge dependency. It switches the sandbox mode of the upstream shell/subprocess stack, which Edge does not install: the 0.18.0 Linux container is reached by routing the bash tool (see [Subprocess](Subprocess)), not through `dsh-subprocess`. There is no sandbox mode enforcement. The client's Permission row (`dsh-client-ui-permission-presets`) is in the Web bundle, but it reads the `permission` settings namespace, which Edge does not register, so the row reports itself unavailable instead of offering presets. Since 0.16.0, Edge does have tool approval for `web_fetch` and MCP tools through its own `tools/pre-execute` policy; other tools are auto-approved. See [Approval](Approval).
 
 Tools that act on the workspace stay auto-approved as a deliberate simplification for the single-user self-hosted deployment model: the workspace is already isolated within the Durable Object's Computer VFS. Only tools that reach outside the DO (web fetches, external MCP servers) are gated.
 
-### Related: dsh-sandbox patch
-`dsh-sandbox` is in dependencies and has a patch (removes `node:fs`/`node:os` imports), but it's used by the file tools for path validation — not for permission enforcement. The sandbox's `canonicalPath` and `writableRoots` are used by `EdgeFileSystem` to resolve and validate file paths within the workspace.
+### Related: dsh-sandbox
+`dsh-sandbox` is an unpatched transitive dependency (the earlier Workers patch was dropped in [#125](https://github.com/pawaca/dsh-edge/pull/125)). No `ctx.sandbox` service is installed, and Edge never calls `canonicalPath()` or `writableRoots()`; workspace confinement comes from the Computer VFS and, on Container deployments, the container boundary. See [Sandbox](Sandbox).
 
 ## Architecture Summary
 
@@ -30,8 +30,8 @@ Tools that act on the workspace stay auto-approved as a deliberate simplificatio
 |---|---|---|
 | PermissionPresetService | Missing | Not installed — all tools auto-approved |
 | Approval policy | Edge-owned | `web_fetch` and MCP tools gated via Edge `tools/pre-execute` policy (0.16.0) — see [Approval](Approval) |
-| Sandbox mode | Missing | VFS isolation used instead |
-| dsh-sandbox (path validation) | Reuse | Patched for Workers, used by EdgeFileSystem |
+| Sandbox mode | Missing | VFS isolation (and the container boundary on Container deployments) used instead |
+| Permission row (client) | Reuse | In the Web bundle; reports unavailable because the `permission` namespace is not registered |
 
 > 
   **Key observation**: Edge's single-user deployment model makes interactive permission approval unnecessary — the deployer is the sole user. Filesystem isolation is provided at the platform level by Computer VFS, not by the upstream sandbox service. If multi-user or shared deployment scenarios arise, the permission preset system could be installed to provide per-session tool approval control.
@@ -39,4 +39,4 @@ Tools that act on the workspace stay auto-approved as a deliberate simplificatio
 ## TODO
 
 > 
-  **Evaluate permission presets for shared deployments.** If Edge supports multi-user access in the future, `PermissionPresetService` should be installed to let each user control their tool approval level. The client-side permission UI is already in the 33-plugin bundle — the server-side service is the gap.
+  **Evaluate permission presets for shared deployments.** If Edge supports multi-user access in the future, `PermissionPresetService` should be installed to let each user control their tool approval level. The client-side Permission row is already in the Web bundle — the server-side service and its `permission` settings namespace are the gap.
