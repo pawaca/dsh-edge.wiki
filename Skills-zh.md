@@ -18,7 +18,7 @@
   - **SkillRegistry** + **ToolSkill** — 作为上游 cordis 插件安装。模型拥有 `skill` 工具，可在对话中加载命名指令。
   - **EdgeSkillProvider** — 基于 DO KV 存储的自定义提供者，使用不相交的键前缀（`dsh-edge:skill-meta:*` 存目录元数据，`dsh-edge:skill-body:*` 存内容）。实现上游 `SkillProvider` 接口（`list`/`get`）。通过 `ctx.effect()` 注册以保证 cordis 生命周期。
   - **Skill CRUD 路由** — owner 认证的 `GET/PUT/DELETE /api/skills` 端点。输入校验：name 128 字符、description 512 字符、whenToUse 1024 字符、content 65 KiB、信封 256 KiB。
-  - **客户端 UI** — `dsh-client-ui-skill`（44 个客户端插件之一）提供 `/` 输入触发器用于技能调用，并将 `skill` 工具调用渲染为可折叠的指令卡片。
+  - **客户端 UI** — `dsh-client-ui-skill`（Web 客户端包中的插件之一）提供 `/` 输入触发器用于技能调用，并将 `skill` 工具调用渲染为可折叠的指令卡片。
   - **`skills.list` RPC** — 通过 `ApiProxy` handler 接入真实 `SkillRegistry`，按 `isUserInvocable` 过滤。
 
 文件系统技能发现（Workers 上不可能——无持久化文件系统）由 DO KV 存储替代。技能通过 REST API 创建。

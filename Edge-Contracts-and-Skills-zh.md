@@ -143,7 +143,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 **原因：** 没有版本绑定文件名，补丁会静默超出其用途。没有无补丁则失败的测试，补丁变成空操作。
 
-> ✅ **合规**：7 个补丁文件名包含上游版本：`@deepseek-ai__dsh-sandbox@0.1.1-rc.2.patch`。
+> ✅ **合规**：7 个补丁文件名包含上游版本：`@deepseek-ai__dsh-workspace@0.1.5-rc.2.patch`。
 
 > ❌ **违规**：名为 `fix-llm-streaming.patch` 的补丁，没有版本绑定、没有测试、没有移除条件。
 

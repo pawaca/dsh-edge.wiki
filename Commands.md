@@ -18,7 +18,7 @@ Merged in [#122](https://github.com/pawaca/dsh-edge/pull/122). The upstream `Com
   - **CommandRuntime** (`ctx.commands`) — installed after `AgentRegistry` (provides the `agent` lookup). The `@Remote`-decorated `list()` and `execute()` methods are auto-routed by `TypertGatewayService`.
   - **TYPERT registered** — `commands/list` and `commands/execute` RPC endpoints are served by the Typert gateway, replacing the previous manual stub.
   - **`handleEdgeRemote` stub removed** — the entire `edge-remotes.ts` file was deleted. No manual RPC stubs remain in the codebase.
-  - **Client UI** — `dsh-client-ui-commands` (in the 44-plugin client bundle) renders the `/` command menu in the composer and queries the live `CommandRuntime` catalog.
+  - **Client UI** — `dsh-client-ui-commands` (in the Web client bundle) renders the `/` command menu in the composer and queries the live `CommandRuntime` catalog.
 
 No Edge-owned commands are registered yet. Since 0.11.0 the upstream `dsh-plan-mode` plugin registers `/plan` (`/plan`, `/plan <message>`, `/plan off`) through `ctx.inject(['commands'])`, so `commands/list` returns `plan`; see [Plan Mode](Plan-Mode). Any plugin calling `ctx.commands.register(...)` will have its commands appear in the client `/` menu and be executable.
 

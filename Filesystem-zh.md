@@ -35,14 +35,9 @@
 
 `dsh-tool-fs` 原封安装。四个模型工具使用 `ctx.fs`（解析为 `EdgeFileSystem`）。工具 schema、保护逻辑、diff 输出格式和行号显示都是上游代码。
 
-### 补丁 dsh-sandbox
+### dsh-sandbox（无补丁）
 
-Sandbox 补丁移除两个 Node.js 导入：
-
-  - `node:fs` `realpathSync` → `canonicalPath()` 直接返回路径（VFS 没有符号链接）。
-  - `node:os` `tmpdir()` → `writableRoots` 省略 OS 临时目录。
-
-移除条件：上游提供 VFS 兼容的 sandbox 或移除 Node.js 导入。
+早期版本曾为 `dsh-sandbox` 打补丁，移除其 `node:fs` 和 `node:os` 导入。该补丁已在 [#125](https://github.com/pawaca/dsh-edge/pull/125) 中移除：现在这个包原样加载，没有安装 `ctx.sandbox` 服务，`EdgeFileSystem` 也从不调用 `canonicalPath()` 或 `writableRoots()`。见 [沙箱](Sandbox-zh)。
 
 ## Edge 没有改什么
 
@@ -85,6 +80,6 @@ workspace-files 控制器使用 `readByteRange` 在浏览器侧边栏中提供�
 | EdgeFileSystem | 替换 | 386 行——VFS 委托 + 流式传输 + AsyncLocalStorage |
 | EdgeFileUploadsStub | 占位件 | 29 行——拒绝上传 |
 | ToolFs (read/write/edit/read_image) | 复用 | 一行 `ctx.plugin()` 调用 |
-| dsh-sandbox 补丁 | 补丁 | 移除 `node:fs` + `node:os` 导入 |
+| dsh-sandbox | 复用 | 自 #125 起不再打补丁；EdgeFileSystem 不调用它 |
 
 > **关键观察**：EdgeFileSystem 是教科书式的能力接缝替换——上游定义抽象 `FileSystem` 类，Edge 提供平台相关后端。0.15.0-alpha.1 升级带来了真实的分块流式传输（`streamText`）和二进制读取（`readBytes`、`readByteRange`），缩小了与上游契约的差距。工具层和保护逻辑完全运行上游代码。

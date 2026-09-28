@@ -18,7 +18,7 @@ Merged in [#121](https://github.com/pawaca/dsh-edge/pull/121). The skill subsyst
   - **SkillRegistry** + **ToolSkill** — installed as upstream cordis plugins. The model has the `skill` tool and can load named instructions during a conversation.
   - **EdgeSkillProvider** — custom provider backed by DO KV storage with disjoint key prefixes (`dsh-edge:skill-meta:*` for catalog metadata, `dsh-edge:skill-body:*` for content bodies). Implements the upstream `SkillProvider` interface (`list`/`get`). Registered via `ctx.effect()` for proper cordis lifecycle.
   - **Skill CRUD routes** — owner-authenticated `GET/PUT/DELETE /api/skills` endpoint. Input validation: name 128 chars, description 512 chars, whenToUse 1024 chars, content 65 KiB, envelope 256 KiB.
-  - **Client UI** — `dsh-client-ui-skill` (in the 44-plugin client bundle) provides the `/` input trigger for skill invocation and renders `skill` tool calls as collapsible instruction cards.
+  - **Client UI** — `dsh-client-ui-skill` (in the Web client bundle) provides the `/` input trigger for skill invocation and renders `skill` tool calls as collapsible instruction cards.
   - **`skills.list` RPC** — wired to the real `SkillRegistry` via the `ApiProxy` handler, filtered by `isUserInvocable`.
 
 The filesystem-based skill discovery (impossible on Workers — no persistent filesystem) is replaced by DO KV storage. Skills are created via the REST API.

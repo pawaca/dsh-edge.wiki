@@ -35,14 +35,9 @@ Write guards (`createIfAbsent`, `replaceIfVersion`) prevent stale overwrites. Ed
 
 `dsh-tool-fs` installed as-is. The four model tools (read, write, edit, read_image) use `ctx.fs` which resolves to `EdgeFileSystem`. Tool schemas, guard logic, diff output formatting, and line-number display are upstream.
 
-### Patch dsh-sandbox
+### dsh-sandbox (no patch)
 
-The sandbox patch removes two Node.js imports:
-
-  - `node:fs` `realpathSync` → `canonicalPath()` returns the path directly (VFS has no symlinks).
-  - `node:os` `tmpdir()` → `writableRoots` omits the OS temp directory.
-
-Removal condition: upstream provides a VFS-compatible sandbox or removes the Node.js imports.
+Earlier releases patched `dsh-sandbox` to remove its `node:fs` and `node:os` imports. The patch was dropped in [#125](https://github.com/pawaca/dsh-edge/pull/125): the package now loads unmodified, no `ctx.sandbox` service is installed, and `EdgeFileSystem` never calls `canonicalPath()` or `writableRoots()`. See [Sandbox](Sandbox).
 
 ## What Edge Did NOT Change
 
@@ -85,6 +80,6 @@ Each turn's VFS binding is scoped via `AsyncLocalStorage`, so two sessions shari
 | EdgeFileSystem | Replace | 386 lines — VFS delegation + streaming + AsyncLocalStorage |
 | EdgeFileUploadsStub | Stub | 29 lines — rejects uploads |
 | ToolFs (read/write/edit/read_image) | Reuse | One `ctx.plugin()` call |
-| dsh-sandbox patch | Patch | Removes `node:fs` + `node:os` imports |
+| dsh-sandbox | Reuse | Unpatched since #125; not called by EdgeFileSystem |
 
 > **Key observation**: EdgeFileSystem is a textbook capability-seam replacement — upstream defines the abstract `FileSystem` class, Edge provides the platform-specific backend. The 0.15.0-alpha.1 upgrade brought real chunked streaming (`streamText`) and binary reads (`readBytes`, `readByteRange`) to close the gap with upstream's contract. The tool layer and guard logic run entirely upstream code.

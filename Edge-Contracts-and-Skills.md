@@ -143,7 +143,7 @@ The contracts exist to minimize merge conflicts, maximize upstream leverage, pro
 
 **Why:** Without a version-bound filename, patches silently outlive their purpose. Without a failing-without test, patches become no-ops.
 
-> ✅ **Compliance**: All 7 patches include the upstream version in their filename: `@deepseek-ai__dsh-sandbox@0.1.1-rc.2.patch`.
+> ✅ **Compliance**: All 7 patches include the upstream version in their filename: `@deepseek-ai__dsh-workspace@0.1.5-rc.2.patch`.
 
 > ❌ **Violation**: A patch named `fix-llm-streaming.patch` with no version binding, no test, no removal condition.
 
