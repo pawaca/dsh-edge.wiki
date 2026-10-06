@@ -1,7 +1,7 @@
 # 消息反馈
 逐消息评分与笔记服务——作为纯上游插件安装，零 Edge 专属存储。
 
-上游参考：[`@deepseek-ai/dsh-message-feedback`](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/feedback)
+上游参考：[`@deepseek-ai/dsh-message-feedback`](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/docs/subsystems/feedback.md)
 
 ## 上游提供了什么
 

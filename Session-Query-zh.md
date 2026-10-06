@@ -1,7 +1,7 @@
 # 会话查询
 上游会话搜索和查询系统在 Edge 中的适配。
 
-上游参考：[会话查询文档](https://deepseek-harness.github.io/deepseek-harness/reference/s/session-query)
+上游参考：[会话查询文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session-query)
 
 ## 上游提供了什么
 会话查询提供跨会话语料库的全文搜索。由两个包组成：

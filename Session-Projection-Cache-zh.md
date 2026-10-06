@@ -1,7 +1,7 @@
 # 会话投影缓存
 上游持久化投影检查点系统的 Edge 适配。
 
-上游参考：[Session Projection Cache 文档](https://deepseek-harness.github.io/deepseek-harness/reference/p/session-projection-cache)
+上游参考：[Session Projection Cache 文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/packages/session/session-projection-cache/README.md)
 
 ## 上游提供什么
 

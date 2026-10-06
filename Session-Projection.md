@@ -1,7 +1,7 @@
 # Session Projection
 Edge adaptation of the upstream log-derived state projection system.
 
-Upstream reference: [Session Projection documentation](https://deepseek-harness.github.io/deepseek-harness/reference/s/session-projection)
+Upstream reference: [Session Projection documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session-projection)
 
 ## What Upstream Provides
 Session projection is a capability seam that lets domain plugins supply clients with derived state values computed from the committed session event log. It has two services:

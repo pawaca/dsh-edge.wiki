@@ -1,7 +1,7 @@
 # Spill Storage
 Edge adaptation of the upstream tool-output overflow storage.
 
-Upstream reference: [Spill Storage documentation](https://deepseek-harness.github.io/deepseek-harness/reference/s/spill)
+Upstream reference: [Spill Storage documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/spill)
 
 ## What Upstream Provides
 Spill storage is an optional capability seam that persists large tool outputs and returns model-facing locators with retrieval guidance. It comprises three packages:

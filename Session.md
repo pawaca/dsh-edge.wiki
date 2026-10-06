@@ -1,7 +1,7 @@
 # Session
 Edge adaptation of the upstream event-sourced session log.
 
-Upstream reference: [Session](https://deepseek-harness.github.io/deepseek-harness/reference/s/session)
+Upstream reference: [Session](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session)
 
 ## What Upstream Provides
 The Session is an **append-only log of typed events** — the single source of truth for all agent interaction history. LLM message history is derived from this log, never stored separately. Key concepts:

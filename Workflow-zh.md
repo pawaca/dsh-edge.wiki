@@ -17,7 +17,7 @@
 
 已实现（仅 Isolated）。Edge 安装了 `dsh-workflow`（seam）和 `dsh-tool-workflow`（面向模型的 `workflow` 工具），并用 Edge 自有引擎 `src/edge-workflow-engine.ts` 提供 `ctx.workflowEngine`，没有使用 `dsh-workflow-worker-thread`。
 
-0.18.0 起（[#235](https://github.com/pawaca/dsh-edge/pull/235)），Isolated 部署在默认的标准模式预设（`standard`）中提供 `workflow`。与上游一致，PTC 模式预设（`ptc`）禁用 `workflow`，因为这类会话通过 `run_code` 编排（见[代码运行时](Code-Runtime-zh)）。
+0.18.0 起（[#235](https://github.com/pawaca/dsh-edge/pull/235)），Isolated 部署在默认的标准模式预设（`standard`）中提供 `workflow`。与上游一致，PTC 模式预设（`ptc`）禁用 `workflow`，因为这类会话通过 `run_code` 编排（见[PTC 运行时](PTC-Runtime-zh)）。
 
 ### 为什么用 Edge 自有引擎
 

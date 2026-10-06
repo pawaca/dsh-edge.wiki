@@ -10,7 +10,7 @@ Upstream reference: [Tools](https://deepseek-harness.github.io/deepseek-harness/
   - **Registration** — `register()` accepts a `ToolDefinition` built via `defineTool()`, with typed parameters, mandatory output schema (`ToolOutputDefinition` with `schema` + `render`), execution function, and UI presentation callbacks.
   - **Schema generation** — `schemas()` projects model-facing tool definitions through allowlists and restrictions.
   - **Execution pipeline** — a 7-stage waterfall: pre-execute (approval) → monotonic guard → around-dispatch → tool body → post-execute → finalizeContent → result emit. Each stage can allow, deny, replace, or observe. Composite tools use `deferContext()` / `concludeTurn()` on `ToolRunContext` for nested dispatch; `executionMode()` on the registry selects the active scheduling strategy.
-  - **Concurrency** — tools optionally declare `isConcurrencySafe` to opt into parallel execution; the agent loop forms barriers and rolling pools accordingly. PTC (programmatic tool calling) mode adds a `run_code` tool whose TypeScript program calls the other tools; it needs a `ctx.codeRuntime`.
+  - **Concurrency** — tools optionally declare `isConcurrencySafe` to opt into parallel execution; the agent loop forms barriers and rolling pools accordingly. PTC (programmatic tool calling) mode adds a `run_code` tool whose TypeScript program calls the other tools; it needs a `ctx.ptcRuntime` (`ctx.codeRuntime` before upstream 0.2.0).
 
 Individual tools are separate plugins (`ToolFs`, `ToolGoal`, `ToolWeb`) that call `ctx.tools.register()` during their `apply()`. The runtime doesn't know which tools exist — it only provides the registry and pipeline.
 
@@ -48,7 +48,7 @@ The registration goes through `ctx.effect()` so the tool is tied to the cordis l
   - Concurrency scheduling and barrier logic
   - `deferContext()` / `concludeTurn()` — used by composite upstream tools (e.g., ToolGoal); Edge's bash tool is a leaf tool
   - `executionMode()` — owned by the upstream `ToolRuntime` service
-  - PTC mode transport — Edge only supplies the `ctx.codeRuntime` it needs. Since 0.18.0 ([#235](https://github.com/pawaca/dsh-edge/pull/235)) every deployment presents tools natively; the session's preset decides the presentation, and only the PTC mode preset (`ptc`, Worker Loader deployments) switches a session to `run_code` through `presentAs('ptc')` (see [Code Runtime](Code-Runtime))
+  - PTC mode transport — Edge only supplies the `ctx.ptcRuntime` it needs (`ctx.codeRuntime` before 0.19.0). Since 0.18.0 ([#235](https://github.com/pawaca/dsh-edge/pull/235)) every deployment presents tools natively; the session's preset decides the presentation, and only the PTC mode preset (`ptc`, Worker Loader deployments) switches a session to `run_code` through `presentAs('ptc')` (see [PTC Runtime](PTC-Runtime))
   - UI presentation vocabulary (card types, diff views, terminal views)
   - Error handling (ToolArgsError, ToolOutputError, ToolNotFoundError)
   - Scoped registration and restriction filtering

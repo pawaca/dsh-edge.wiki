@@ -1,7 +1,7 @@
 # Session Query
 Edge adaptation of the upstream session search and query system.
 
-Upstream reference: [Session Query documentation](https://deepseek-harness.github.io/deepseek-harness/reference/s/session-query)
+Upstream reference: [Session Query documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session-query)
 
 ## What Upstream Provides
 The Session Query  provides full-text search across the session corpus. It consists of two packages:

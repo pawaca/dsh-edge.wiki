@@ -1,7 +1,7 @@
 # Session Title
 Edge adaptation of the upstream session title generation system.
 
-Upstream reference: [Session Title documentation](https://deepseek-harness.github.io/deepseek-harness/reference/s/session-title)
+Upstream reference: [Session Title documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session-title)
 
 ## What Upstream Provides
 The Session Title  manages persistent, write-once-override title state for sessions. It consists of two plugins:
@@ -19,7 +19,7 @@ The title is also registered as a `'title'` projection definition in `SessionPro
  - `fallbackMaxWords: 8`, `maxTitleBytes: 640` — title length limits
  - `targetWords: 6`, `targetCjkCharacters: 12` — LLM generation targets
  - `maxInputBytes: 4096`, `maxOutputTokens: 32`, `timeoutMs: 10_000` — LLM call bounds
- - `provider: 'deepseek-official'`, `model: 'deepseek-v4-flash'` — uses the same DeepSeek provider configured for the main agent
+ - `provider: 'deepseek-official'`, `model: 'deepseek-flash'` (DeepSeek-V4.1-Flash since 0.19.0) — uses the same DeepSeek provider configured for the main agent
 
 ### **Transport Bridge** Title projection push
 Title changes flow through the generic `onChanged` projection bridge — the same mechanism that delivers goal and all other projection keys. When `SessionTitleService` appends a `session/title` event, the projection registry computes the new title value, `onChanged` buffers it, and `publishSessionEvent` drains it as a WebSocket frame after flush.

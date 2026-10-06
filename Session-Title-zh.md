@@ -1,7 +1,7 @@
 # 会话标题
 上游会话标题生成系统在 Edge 中的适配。
 
-上游参考：[会话标题文档](https://deepseek-harness.github.io/deepseek-harness/reference/s/session-title)
+上游参考：[会话标题文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session-title)
 
 ## 上游提供了什么
 会话标题管理 session 的持久化、写一次可覆盖的标题状态。由两个插件组成：
@@ -19,7 +19,7 @@
  - `fallbackMaxWords: 8`、`maxTitleBytes: 640` — 标题长度限制
  - `targetWords: 6`、`targetCjkCharacters: 12` — LLM 生成目标
  - `maxInputBytes: 4096`、`maxOutputTokens: 32`、`timeoutMs: 10_000` — LLM 调用边界
- - `provider: 'deepseek-official'`、`model: 'deepseek-v4-flash'` — 使用与主 agent 相同的 DeepSeek 提供者
+ - `provider: 'deepseek-official'`、`model: 'deepseek-flash'`（0.19.0 起为 DeepSeek-V4.1-Flash）— 使用与主 agent 相同的 DeepSeek 提供者
 
 ### **传输桥** 标题投影推送
 标题变更通过通用的 `onChanged` 投影桥流转——与 goal 和所有其他投影键使用相同的机制。`SessionTitleService` 追加 `session/title` 事件后，投影注册表计算新标题值，`onChanged` 缓冲，`publishSessionEvent` 在 flush 后以 WebSocket 帧 drain。

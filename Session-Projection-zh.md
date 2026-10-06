@@ -1,7 +1,7 @@
 # 会话投影
 上游日志派生状态投影系统在 Edge 中的适配。
 
-上游参考：[会话投影文档](https://deepseek-harness.github.io/deepseek-harness/reference/s/session-projection)
+上游参考：[会话投影文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session-projection)
 
 ## 上游提供了什么
 会话投影是一项能力接缝，让领域插件向客户端提供从已提交事件日志计算的派生状态值。包含两个服务：

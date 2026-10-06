@@ -45,11 +45,13 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Workspace Files API](Workspace-Files-API) / [工作区文件 API](Workspace-Files-API-zh)
 - [Tool Call Timeout](Tool-Call-Timeout) / [工具调用超时](Tool-Call-Timeout-zh)
 - [LSP Navigation](LSP-Navigation) / [LSP 导航](LSP-Navigation-zh) — 🚫 Not implemented
-- [Code Runtime](Code-Runtime) / [代码运行时](Code-Runtime-zh) — ⚠️ PTC mode preset only (Isolated)
+- [PTC Runtime](PTC-Runtime) / [PTC 运行时](PTC-Runtime-zh) — ⚠️ PTC mode preset only (Isolated)
 - [Web Access](Web-Access) / [Web 访问](Web-Access-zh)
 - [Skills](Skills) / [技能](Skills-zh)
 - [Workflow](Workflow) / [工作流](Workflow-zh) — ⚠️ Isolated only, Standard mode
 - [Subagent](Subagent) / [子代理](Subagent-zh)
+- [Todo](Todo) / [待办列表](Todo-zh) — 🚫 Not implemented (P2, #234)
+- [Deliverables](Deliverables) / [交付物](Deliverables-zh) — ⚠️ Panel only
 
 ## Policy & Interaction
 
@@ -71,6 +73,8 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Typert](Typert) / [Typert](Typert-zh)
 - [Client Modules](Client-Modules) / [客户端模块](Client-Modules-zh)
 - [Client Slots](Client-Slots) / [客户端 Slots](Client-Slots-zh)
+- [Client Resources](Client-Resources) / [客户端资源](Client-Resources-zh)
+- [Right Sidebar](Right-Sidebar) / [右侧边栏](Right-Sidebar-zh)
 - [Conversation](Conversation) / [Conversation 组装](Conversation-zh)
 - [Storage](Storage) / [存储](Storage-zh)
 - [Workspace](Workspace) / [工作区](Workspace-zh)

@@ -1,7 +1,7 @@
 # Spill 存储
 上游工具输出溢出存储在 Edge 中的适配。
 
-上游参考：[Spill 存储文档](https://deepseek-harness.github.io/deepseek-harness/reference/s/spill)
+上游参考：[Spill 存储文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/spill)
 
 ## 上游提供了什么
 Spill 存储是一项可选能力接缝，用于持久化大型工具输出并返回带检索指引的模型可见定位符。包含三个包：

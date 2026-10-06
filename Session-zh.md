@@ -1,7 +1,7 @@
 # 会话
 上游事件溯源会话日志在 Edge 中的适配。
 
-上游参考：[会话文档](https://deepseek-harness.github.io/deepseek-harness/reference/s/session)
+上游参考：[会话文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session)
 
 ## 上游提供了什么
 Session 是一个**追加式的类型化事件日志**——所有 Agent 交互历史的唯一 source of truth。LLM 消息历史从此日志派生，不单独存储。核心概念：

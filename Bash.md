@@ -1,6 +1,8 @@
 # Bash Execution
 Edge replaces upstream's native shell with just-bash, a pure JavaScript shell running against Cloudflare Computer's workspace. Since 0.18.0, deployments with the Linux container also route commands that need native programs to a real Linux shell.
 
+Upstream reference: [Shell Executor documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/shell)
+
 ## What Upstream Provides
 
 Upstream's bash tool spawns a real shell process via `node:child_process`. The model sends a command string, the host executes it as a child process with full Linux capabilities — native binaries (`git`, `python`, `cargo`), pipes, background processes, signals, and environment variables. Output is streamed back. The tool is registered through the standard `ctx.tools` pipeline.

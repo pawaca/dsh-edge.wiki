@@ -1,7 +1,7 @@
 # Attachment
 Edge adaptation of the upstream durable image attachment storage.
 
-Upstream reference: [Attachment documentation](https://deepseek-harness.github.io/deepseek-harness/reference/s/attachment)
+Upstream reference: [Attachment documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/docs/subsystems/attachment.md)
 
 ## What Upstream Provides
 The attachment subsystem validates, normalizes, and durably stores images attached to user prompts. It follows the capability seam pattern:

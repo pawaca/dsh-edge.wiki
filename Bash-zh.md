@@ -1,6 +1,8 @@
 # Bash 执行
 Edge 用 just-bash（纯 JavaScript shell）替换了上游的原生 shell，操作 Cloudflare Computer 的 workspace。自 0.18.0 起，带 Linux 容器的部署还会把需要原生程序的命令路由到真正的 Linux shell。
 
+上游参考：[Shell 执行器文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/shell)
+
 ## 上游提供了什么
 
 上游的 bash 工具通过 `node:child_process` 启动真实 shell 进程。模型发送命令，宿主以子进程执行，具备完整 Linux 能力——原生二进制（`git`、`python`、`cargo`）、管道、后台进程、信号和环境变量。输出流式返回。工具通过标准 `ctx.tools` 管线注册。

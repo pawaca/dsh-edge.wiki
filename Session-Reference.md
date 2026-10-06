@@ -1,7 +1,7 @@
 # Session Reference
 Upstream cross-session and file reference system — implemented in Edge since 0.11.0.
 
-Upstream reference: [Session Reference documentation](https://deepseek-harness.github.io/deepseek-harness/reference/s/session-reference)
+Upstream reference: [Session Reference documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session-reference)
 
 ## What Upstream Provides
 The Session Reference enables two capabilities:

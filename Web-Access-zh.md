@@ -1,6 +1,8 @@
 # Web 访问
 上游 web 搜索和页面抓取能力在 Edge 中的适配。
 
+上游参考：[Web 访问文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/web)
+
 ## 上游提供了什么
 
 Web 访问子系统为模型提供两个从互联网获取信息的工具：

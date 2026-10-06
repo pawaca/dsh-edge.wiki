@@ -35,11 +35,13 @@
   - [Workspace Files API](Workspace-Files-API)
   - [Tool Call Timeout](Tool-Call-Timeout)
   - [LSP Navigation](LSP-Navigation) 🚫
-  - [Code Runtime](Code-Runtime) ⚠️
+  - [PTC Runtime](PTC-Runtime) ⚠️
   - [Web Access](Web-Access)
   - [Skills](Skills)
   - [Workflow](Workflow) ⚠️
   - [Subagent](Subagent)
+  - [Todo](Todo) 🚫
+  - [Deliverables](Deliverables) ⚠️
 - **Policy & Interaction**
   - [Goal](Goal)
   - [Goal Round Driver](Goal-Round-Driver)
@@ -57,6 +59,8 @@
   - [Typert](Typert)
   - [Client Modules](Client-Modules)
   - [Client Slots](Client-Slots)
+  - [Client Resources](Client-Resources)
+  - [Right Sidebar](Right-Sidebar)
   - [Conversation](Conversation)
   - [Storage](Storage)
   - [Workspace](Workspace)
@@ -105,11 +109,13 @@
   - [工作区文件 API](Workspace-Files-API-zh)
   - [工具调用超时](Tool-Call-Timeout-zh)
   - [LSP 导航](LSP-Navigation-zh) 🚫
-  - [代码运行时](Code-Runtime-zh) ⚠️
+  - [PTC 运行时](PTC-Runtime-zh) ⚠️
   - [Web 访问](Web-Access-zh)
   - [技能](Skills-zh)
   - [工作流](Workflow-zh) ⚠️
   - [子代理](Subagent-zh)
+  - [待办列表](Todo-zh) 🚫
+  - [交付物](Deliverables-zh) ⚠️
 - **策略与交互**
   - [目标](Goal-zh)
   - [目标轮次驱动](Goal-Round-Driver-zh)
@@ -127,6 +133,8 @@
   - [Typert](Typert-zh)
   - [客户端模块](Client-Modules-zh)
   - [客户端 Slots](Client-Slots-zh)
+  - [客户端资源](Client-Resources-zh)
+  - [右侧边栏](Right-Sidebar-zh)
   - [Conversation 组装](Conversation-zh)
   - [存储](Storage-zh)
   - [工作区](Workspace-zh)

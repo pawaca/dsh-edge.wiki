@@ -1,7 +1,7 @@
 # Plugin Inventory
 Upstream plugin state projection served from an Edge loader projection — how the settings page lists plugins since 0.11.0.
 
-> No dedicated upstream documentation page. Packages: `@deepseek-ai/dsh-host-plugin-inventory` (+ `@deepseek-ai/dsh-cordis-host-runner` upstream)
+Upstream reference: [Profile management documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/docs/subsystems/boot.md) (launcher profiles and the plugin manager). Packages: `@deepseek-ai/dsh-host-plugin-inventory` (+ `@deepseek-ai/dsh-cordis-host-runner` upstream). Edge has no launcher profile and does not ship the plugin manager: Workers cannot install or import packages at runtime, so the composition is fixed at build time and this page's loader projection lists it.
 
 ## What Upstream Provides
 

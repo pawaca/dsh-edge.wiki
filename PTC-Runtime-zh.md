@@ -1,20 +1,22 @@
-# 代码运行时
-0.17.0 起在 Isolated（Dynamic Worker）运行时中实现（[#211](https://github.com/pawaca/dsh-edge/pull/211)、[#212](https://github.com/pawaca/dsh-edge/pull/212)），为 `run_code` 工具运行 TypeScript 程序。0.18.0 起 `run_code` 只在可选的 PTC 模式预设中提供（[#235](https://github.com/pawaca/dsh-edge/pull/235)）。
+# PTC 运行时
+程序化工具调用（PTC）运行时，上游 0.2.0 之前称为代码运行时。0.17.0 起在 Isolated（Dynamic Worker）运行时中实现（[#211](https://github.com/pawaca/dsh-edge/pull/211)、[#212](https://github.com/pawaca/dsh-edge/pull/212)），为 `run_code` 工具运行 TypeScript 程序。0.18.0 起 `run_code` 只在可选的 PTC 模式预设中提供（[#235](https://github.com/pawaca/dsh-edge/pull/235)）。0.19.0 起随上游 0.2.0 改名为 `ctx.ptcRuntime`（[#244](https://github.com/pawaca/dsh-edge/pull/244)）。
 
-上游参考：[Code Runtime](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/code-runtime)
+上游参考：[PTC 运行时文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/ptc-runtime)
 
 ## 上游提供了什么
 
-代码运行时是一个可选的能力接缝，执行模型编写的程序并捕获输出和返回值。独立于 agent loop 主干。
+PTC 运行时是一个可选的能力接缝，执行模型编写的程序并捕获输出和返回值。独立于 agent loop 主干。
 
-  - **CodeRuntime**（`ctx.codeRuntime`）— 抽象服务，提供 `run(request)` 方法、语言描述符（`'typescript'` 或 `'python'`）和隔离标签（`'worker-thread'`、`'process'` 或 `'container'`）。
+  - **PtcRuntime**（`ctx.ptcRuntime`，`@deepseek-ai/dsh-ptc-runtime`）— 抽象服务，带语言描述符和隔离标签。一次运行分两步：`resolve(request)` 校验调用方的 `PtcRunRequest`（程序、绑定、可选的 `cwd`、`timeoutMs`、沙箱策略）并补上提供者的默认值，然后 `run(spec)` 执行补全后的 `PtcRunSpec`。0.2.0 之前它是只有一个 `run(request)` 的 `ctx.codeRuntime`。
   - **程序**以 async 函数体运行，支持顶层 `await` 和 `return`。宿主函数作为全局命名空间对象暴露（如 `tools.search()`）。
   - **故障分类**：exception、timeout、abort、worker-exit（OOM）、invalid-output（非 JSON）、output-limit。
   - **绑定安全**：命名空间名视为不可信输入，防止原型链污染，所有参数/返回值必须是无损 JSON。
 
 ## 当前 Edge 状态
 
-已实现（仅 Isolated，`language: 'typescript'`，`isolation: 'dynamic-worker'`）。在有 Worker Loader 的部署中，Edge 用自有运行时 `src/edge-code-runtime.ts` 提供 `ctx.codeRuntime`。Direct 部署不挂载代码运行时。
+已实现（仅 Isolated，`language: 'typescript'`，`isolation: 'dynamic-worker'`）。在有 Worker Loader 的部署中，Edge 用上游 `PtcRuntime` 的自有子类 `src/edge-code-runtime.ts` 提供 `ctx.ptcRuntime`，替代 `@deepseek-ai/dsh-ptc-runtime-node`。Direct 部署不挂载 PTC 运行时。
+
+它的 `resolve` 让每个程序都在 `/workspace` 中运行，并使用部署的墙钟上限。它不声明单次运行预算，因此 `run_code` 不提供上游 0.2.0 的 `timeoutMs`；显式传给运行时的 `timeoutMs` 会被拒绝，而不是悄悄换成上限。
 
 工具以何种方式呈现取决于会话的预设（0.18.0，[#235](https://github.com/pawaca/dsh-edge/pull/235)）：
 
@@ -25,7 +27,7 @@
 
 ### 为什么用 Edge 自有运行时
 
-已发布的 `dsh-code-runtime-worker-thread` 用 `new AsyncFunction` 编译程序，用 `node:module.stripTypeScriptTypes` 去除类型，再放进 Node Worker 隔离执行。这三样 workerd 都不提供。
+已发布的 Node 运行时（`dsh-ptc-runtime-node`，原名 `dsh-code-runtime-worker-thread`）用 `new AsyncFunction` 编译程序，用 `node:module.stripTypeScriptTypes` 去除类型，再放进 Node Worker 隔离执行。这三样 workerd 都不提供。
 
 ### 架构
 

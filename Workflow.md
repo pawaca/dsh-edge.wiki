@@ -17,7 +17,7 @@ Scripts return structured results. Fatal errors (schema violations, limit breach
 
 Implemented (Isolated only). Edge installs `dsh-workflow` (the seam) and `dsh-tool-workflow` (the model-facing `workflow` tool). It provides `ctx.workflowEngine` with an Edge-owned engine, `src/edge-workflow-engine.ts`, instead of `dsh-workflow-worker-thread`.
 
-Since 0.18.0 ([#235](https://github.com/pawaca/dsh-edge/pull/235)) `workflow` is offered in the default Standard mode preset (`standard`) on Isolated deployments. As upstream, the PTC mode preset (`ptc`) denies `workflow`, because its sessions orchestrate through `run_code` (see [Code Runtime](Code-Runtime)).
+Since 0.18.0 ([#235](https://github.com/pawaca/dsh-edge/pull/235)) `workflow` is offered in the default Standard mode preset (`standard`) on Isolated deployments. As upstream, the PTC mode preset (`ptc`) denies `workflow`, because its sessions orchestrate through `run_code` (see [PTC Runtime](PTC-Runtime)).
 
 ### Why an Edge engine
 

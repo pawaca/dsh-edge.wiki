@@ -1,6 +1,8 @@
 # Web Access
 Edge adaptation of the upstream web search and fetch capability.
 
+Upstream reference: [Web Access documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/web)
+
 ## What Upstream Provides
 
 The web access subsystem gives the model two tools for retrieving information from the internet:

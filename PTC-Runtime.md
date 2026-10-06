@@ -1,20 +1,22 @@
-# Code Runtime
-Implemented in 0.17.0 for the Isolated (Dynamic Worker) runtime ([#211](https://github.com/pawaca/dsh-edge/pull/211), [#212](https://github.com/pawaca/dsh-edge/pull/212)): TypeScript programs behind the `run_code` tool. Since 0.18.0 `run_code` is offered only in the opt-in PTC mode preset ([#235](https://github.com/pawaca/dsh-edge/pull/235)).
+# PTC Runtime
+The programmatic tool calling (PTC) runtime, called the code runtime before upstream 0.2.0. Implemented in 0.17.0 for the Isolated (Dynamic Worker) runtime ([#211](https://github.com/pawaca/dsh-edge/pull/211), [#212](https://github.com/pawaca/dsh-edge/pull/212)): TypeScript programs behind the `run_code` tool. Since 0.18.0 `run_code` is offered only in the opt-in PTC mode preset ([#235](https://github.com/pawaca/dsh-edge/pull/235)). Since 0.19.0 it follows the upstream 0.2.0 rename to `ctx.ptcRuntime` ([#244](https://github.com/pawaca/dsh-edge/pull/244)).
 
-Upstream reference: [Code Runtime](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/code-runtime)
+Upstream reference: [PTC runtime documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/ptc-runtime)
 
 ## What Upstream Provides
 
-The code runtime is an optional capability seam that executes programs written by models, capturing output and return values. It is independent of the agent loop's main trunk.
+The PTC runtime is an optional capability seam that executes programs written by models, capturing output and return values. It is independent of the agent loop's main trunk.
 
-  - **CodeRuntime** (`ctx.codeRuntime`) — abstract service with `run(request)` method, language descriptor (`'typescript'` or `'python'`), and isolation label (`'worker-thread'`, `'process'`, or `'container'`).
+  - **PtcRuntime** (`ctx.ptcRuntime`, `@deepseek-ai/dsh-ptc-runtime`) — abstract service with a language descriptor and an isolation label. A run takes two steps: `resolve(request)` validates the caller's `PtcRunRequest` (program, bindings, optional `cwd`, `timeoutMs`, sandbox policy) and applies the provider's defaults, then `run(spec)` executes the completed `PtcRunSpec`. Before 0.2.0 this was `ctx.codeRuntime` with a single `run(request)`.
   - **Programs** run as async function bodies with top-level `await` and `return`. Host functions are exposed as global namespace objects (e.g., `tools.search()`).
   - **Failure classification**: exception, timeout, abort, worker-exit (OOM), invalid-output (non-JSON), output-limit.
   - **Binding safety**: namespace names treated as untrusted input, prototype pollution prevented, all parameters/returns must be lossless JSON.
 
 ## Current Edge Status
 
-Implemented (Isolated only, `language: 'typescript'`, `isolation: 'dynamic-worker'`). Edge provides `ctx.codeRuntime` with an Edge-owned runtime, `src/edge-code-runtime.ts`, on deployments with a Worker Loader. Direct deployments mount no code runtime.
+Implemented (Isolated only, `language: 'typescript'`, `isolation: 'dynamic-worker'`). Edge provides `ctx.ptcRuntime` with an Edge-owned subclass of the upstream `PtcRuntime`, `src/edge-code-runtime.ts`, on deployments with a Worker Loader. It substitutes for `@deepseek-ai/dsh-ptc-runtime-node`. Direct deployments mount no PTC runtime.
+
+Its `resolve` runs every program in `/workspace` under the deployment's wall-clock ceiling. It declares no per-run budget, so `run_code` does not offer upstream 0.2.0's `timeoutMs`, and an explicit `timeoutMs` passed to the runtime is refused rather than silently replaced by the ceiling.
 
 How tools are presented depends on the session's preset (0.18.0, [#235](https://github.com/pawaca/dsh-edge/pull/235)):
 
@@ -25,7 +27,7 @@ How tools are presented depends on the session's preset (0.18.0, [#235](https://
 
 ### Why an Edge runtime
 
-The published `dsh-code-runtime-worker-thread` compiles programs with `new AsyncFunction`, strips types with `node:module.stripTypeScriptTypes`, and isolates them in Node Workers. workerd has none of those.
+The published Node runtime (`dsh-ptc-runtime-node`, formerly `dsh-code-runtime-worker-thread`) compiles programs with `new AsyncFunction`, strips types with `node:module.stripTypeScriptTypes`, and isolates them in Node Workers. workerd has none of those.
 
 ### Architecture
 

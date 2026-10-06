@@ -1,7 +1,7 @@
 # 会话引用
 上游跨会话与文件引用系统——自 0.11.0 起在 Edge 中实现。
 
-上游参考：[会话引用文档](https://deepseek-harness.github.io/deepseek-harness/reference/s/session-reference)
+上游参考：[会话引用文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session-reference)
 
 ## 上游提供了什么
 会话引用提供两个能力：

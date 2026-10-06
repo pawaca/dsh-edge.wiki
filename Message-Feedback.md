@@ -1,7 +1,7 @@
 # Message Feedback
 Per-message rating and note service — installed as a pure upstream plugin with zero Edge-owned storage.
 
-Upstream reference: [`@deepseek-ai/dsh-message-feedback`](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/feedback)
+Upstream reference: [`@deepseek-ai/dsh-message-feedback`](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/docs/subsystems/feedback.md)
 
 ## What Upstream Provides
 

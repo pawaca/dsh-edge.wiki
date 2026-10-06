@@ -1,7 +1,7 @@
 # MCP 客户端
 通过 Model Context Protocol 接入外部工具服务器。
 
-> 无上游专属文档。上游包：`@deepseek-ai/dsh-mcp-client@0.1.1-rc.2`（Edge 未使用，见下文）。
+上游参考：[MCP 文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/docs/subsystems/mcp.md)。上游包 `@deepseek-ai/dsh-mcp-client` 未被 Edge 使用，见下文。上游 0.2.0 还提供 MCP 资源发现与读取（`@deepseek-ai/dsh-mcp-resources`）；Edge 的 MCP 管理器只提供工具，此项记为 P2 缺口。
 
 ## 上游提供了什么
 
