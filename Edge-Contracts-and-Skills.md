@@ -61,7 +61,7 @@ The contracts exist to minimize merge conflicts, maximize upstream leverage, pro
 
 **Why:** Mixed versions create invisible incompatibilities between packages designed and tested together.
 
-> ✅ **Compliance**: All 101 `@deepseek-ai/dsh-*` packages in `standalone/package.json` pin to `0.2.0-rc.1` (`dshEdge.upstreamVersion`, 0.19.0). All 6 patches are version-bound.
+> ✅ **Compliance**: All 101 `@deepseek-ai/dsh-*` packages in `standalone/package.json` pin to `0.2.0-rc.2` (`dshEdge.upstreamVersion`, 0.19.1). All 6 patches are version-bound.
 
 > ❌ **Violation**: Upgrading `dsh-tools` to `0.1.2` alone while leaving everything else at `0.1.1-rc.2`.
 
@@ -146,7 +146,7 @@ The contracts exist to minimize merge conflicts, maximize upstream leverage, pro
 
 **Why:** Without a version-bound filename, patches silently outlive their purpose. Without a failing-without test, patches become no-ops.
 
-> ✅ **Compliance**: All 6 patches under `apps/dsh-edge/standalone/patches/` carry the upstream version in their filename, and `audit.json` records each one's rationale and removal condition. On the 0.2.0-rc.1 baseline (0.19.0): `dsh-api-gateway` (lazy module-level `AbortController`), `dsh-api-session-controller` (no `node:fs` mkdir; Edge owns cold-history activation), `dsh-llm` (attribution version without `node:module`), `dsh-tool-web` (HTML parsing without a global `document`), `dsh-web-fetch-http` (public-target checks per hop over the Workers `fetch`), and `dsh-workspace` (lexical path normalization instead of `realpath`). The 0.18 web-search redirect patch was dropped in [#244](https://github.com/pawaca/dsh-edge/pull/244): one Worker shim serves `fetch(..., { redirect: 'error' })` instead.
+> ✅ **Compliance**: All 6 patches under `apps/dsh-edge/standalone/patches/` carry the upstream version in their filename, and `audit.json` records each one's rationale and removal condition. On the 0.2.0-rc.2 baseline (0.19.1; all six applied to rc.2 unchanged from rc.1): `dsh-api-gateway` (lazy module-level `AbortController`), `dsh-api-session-controller` (no `node:fs` mkdir; Edge owns cold-history activation), `dsh-llm` (attribution version without `node:module`), `dsh-tool-web` (HTML parsing without a global `document`), `dsh-web-fetch-http` (public-target checks per hop over the Workers `fetch`), and `dsh-workspace` (lexical path normalization instead of `realpath`). The 0.18 web-search redirect patch was dropped in [#244](https://github.com/pawaca/dsh-edge/pull/244): one Worker shim serves `fetch(..., { redirect: 'error' })` instead.
 
 > ❌ **Violation**: A patch named `fix-llm-streaming.patch` with no version binding, no test, no removal condition.
 
@@ -221,7 +221,7 @@ A state machine that drives PRs through iterative review rounds:
 
 ## Upstream Baseline Upgrades
 
-Since [#243](https://github.com/pawaca/dsh-edge/pull/243), `AGENTS.md` also defines how an upstream-baseline PR proceeds (0.19.0 moved to 0.2.0-rc.1 this way):
+Since [#243](https://github.com/pawaca/dsh-edge/pull/243), `AGENTS.md` also defines how an upstream-baseline PR proceeds (0.19.0 moved to 0.2.0-rc.1 and 0.19.1 to 0.2.0-rc.2 this way):
 
 1. Before changing code, run `pnpm run upstream-parity -- docs-diff <new-version>` and record a disposition for every behavior change it lists.
 2. After the bump, run `pnpm run upstream-parity -- refresh` and classify every new entry until `pnpm run upstream-parity` passes (it is part of `pnpm run check`).

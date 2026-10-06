@@ -61,7 +61,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 **原因：** 混合版本会在原本一起设计和测试的包之间产生隐性不兼容。
 
-> ✅ **合规**：`standalone/package.json` 中 101 个 `@deepseek-ai/dsh-*` 包全部锁定 `0.2.0-rc.1`（`dshEdge.upstreamVersion`，0.19.0）。6 个补丁全部版本绑定。
+> ✅ **合规**：`standalone/package.json` 中 101 个 `@deepseek-ai/dsh-*` 包全部锁定 `0.2.0-rc.2`（`dshEdge.upstreamVersion`，0.19.1）。6 个补丁全部版本绑定。
 
 > ❌ **违规**：单独升级 `dsh-tools` 到 `0.1.2`，而其他包保持 `0.1.1-rc.2`。
 
@@ -146,7 +146,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 **原因：** 没有版本绑定文件名，补丁会静默超出其用途。没有无补丁则失败的测试，补丁变成空操作。
 
-> ✅ **合规**：`apps/dsh-edge/standalone/patches/` 下的 6 个补丁文件名都包含上游版本，`audit.json` 记录了每个补丁的理由和移除条件。在 0.2.0-rc.1 基线（0.19.0）上：`dsh-api-gateway`（模块级 `AbortController` 延迟创建）、`dsh-api-session-controller`（去掉 `node:fs` mkdir；冷历史激活由 Edge 负责）、`dsh-llm`（不用 `node:module` 取得署名版本）、`dsh-tool-web`（没有全局 `document` 也能解析 HTML）、`dsh-web-fetch-http`（在 Workers `fetch` 上逐跳检查公网目标）和 `dsh-workspace`（用词法路径规范化代替 `realpath`）。0.18 的 web-search 重定向补丁在 [#244](https://github.com/pawaca/dsh-edge/pull/244) 中移除，改由一个 Worker 垫片处理 `fetch(..., { redirect: 'error' })`。
+> ✅ **合规**：`apps/dsh-edge/standalone/patches/` 下的 6 个补丁文件名都包含上游版本，`audit.json` 记录了每个补丁的理由和移除条件。在 0.2.0-rc.2 基线（0.19.1；6 个补丁原样从 rc.1 适用到 rc.2）上：`dsh-api-gateway`（模块级 `AbortController` 延迟创建）、`dsh-api-session-controller`（去掉 `node:fs` mkdir；冷历史激活由 Edge 负责）、`dsh-llm`（不用 `node:module` 取得署名版本）、`dsh-tool-web`（没有全局 `document` 也能解析 HTML）、`dsh-web-fetch-http`（在 Workers `fetch` 上逐跳检查公网目标）和 `dsh-workspace`（用词法路径规范化代替 `realpath`）。0.18 的 web-search 重定向补丁在 [#244](https://github.com/pawaca/dsh-edge/pull/244) 中移除，改由一个 Worker 垫片处理 `fetch(..., { redirect: 'error' })`。
 
 > ❌ **违规**：名为 `fix-llm-streaming.patch` 的补丁，没有版本绑定、没有测试、没有移除条件。
 
@@ -221,7 +221,7 @@ dsh-edge PR 的八项阻塞检查：
 
 ## 上游基线升级
 
-自 [#243](https://github.com/pawaca/dsh-edge/pull/243) 起，`AGENTS.md` 还规定了上游基线 PR 的流程（0.19.0 就是这样升到 0.2.0-rc.1 的）：
+自 [#243](https://github.com/pawaca/dsh-edge/pull/243) 起，`AGENTS.md` 还规定了上游基线 PR 的流程（0.19.0 升到 0.2.0-rc.1、0.19.1 升到 0.2.0-rc.2 都是这样做的）：
 
 1. 改代码之前运行 `pnpm run upstream-parity -- docs-diff <new-version>`，并为它列出的每项行为变化记录处置方式。
 2. 升级版本后运行 `pnpm run upstream-parity -- refresh`，把每个新条目都归类，直到 `pnpm run upstream-parity` 通过（它是 `pnpm run check` 的一部分）。

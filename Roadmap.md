@@ -1,11 +1,12 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.19.0 (upstream Harness 0.2.0-rc.1).
+Open issues organized by effort, impact, and dependencies. Updated as of v0.19.1 (upstream Harness 0.2.0-rc.2).
 
 ## Recently Completed
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| — | Upstream baseline 0.2.0-rc.2 — no migration (session format stays V4); due reminders are carried out as scheduled user messages; bash path-safety guidance; rc.2 Web client refinements | [#254](https://github.com/pawaca/dsh-edge/pull/254) | 0.19.1 |
 | — | Upstream baseline 0.2.0-rc.1 — sessions migrate to format V4 on first start (only changed rows rewritten; no rollback to 0.18), Edge-owned settings and reminder services, DeepSeek Messages API (`/anthropic`) with V4.1 Flash as the default model, 0.2.0 Web client | [#244](https://github.com/pawaca/dsh-edge/pull/244) | 0.19.0 |
 | — | Upstream parity check — every upstream plugin and tool package used or classified; wiki coverage of every upstream subsystem | [#243](https://github.com/pawaca/dsh-edge/pull/243) | 0.19.0 |
 | — | Stop during a shell command in Isolated mode ends the turn within 2 s | [#245](https://github.com/pawaca/dsh-edge/pull/245) | 0.19.0 |
@@ -46,7 +47,7 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.19.0
 
 ## Upstream Parity Gaps
 
-Upstream 0.2.0-rc.1 packages the Edge does not mount yet, from `apps/dsh-edge/upstream-parity.json` (`pnpm run upstream-parity` lists every entry). No issue is filed unless one is named.
+Upstream 0.2.0-rc.2 packages the Edge does not mount yet, from `apps/dsh-edge/upstream-parity.json` (`pnpm run upstream-parity` lists every entry). No issue is filed unless one is named.
 
 | Priority | Package | What it adds |
 |---|---|---|
@@ -64,7 +65,7 @@ Upstream 0.2.0-rc.1 packages the Edge does not mount yet, from `apps/dsh-edge/up
 | P2 | `dsh-client-ui-settings-agent-loop`, `dsh-client-ui-settings-web-search` | Replace the 0.18 plugin configuration cards, which moved into the plugin manager the Edge does not ship |
 | P3 | settings pages for shell and subagent, `dsh-tool-ralph`, `dsh-tool-session-query`, subagent model selection | Opt-in or lower-impact upstream features |
 
-Known limitations of 0.19.0: rolling back to 0.18 after the upgrade is not supported, and the Agent presets page intro mentions upstream's Creator mode, which the Edge does not offer.
+Known limitations of 0.19: rolling back to 0.18 after the upgrade is not supported, and the Agent presets page intro mentions upstream's Creator mode, which the Edge does not offer.
 
 ## Tier 1 — Moderate Integration
 
@@ -72,6 +73,7 @@ Upstream plugins with no platform blockers. Require adapter code or dependency w
 
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
+| [#253](https://github.com/pawaca/dsh-edge/issues/253) | A title generated after a session is archived is shown but never persisted (restart shows the fallback title) | None (root cause in the archive gate and title projection) | All | Hours |
 | [#123](https://github.com/pawaca/dsh-edge/issues/123) | Skill management slash commands | None (`ctx.userQuestions` available for confirmations) | All | Days |
 | [#180](https://github.com/pawaca/dsh-edge/issues/180) | GitHub webhook review sessions | None (uses `web_fetch` for PR diffs) | All | Days |
 | [#234](https://github.com/pawaca/dsh-edge/issues/234) | Port upstream todo, grep/glob, and AGENTS.md instructions | None (`grep`/`glob` and `AGENTS.md` need Edge-owned VFS adapters) | All | Days |
@@ -83,7 +85,7 @@ Requires investigating Cloudflare products, upstream dependency graphs, or signi
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | Session Query — DO SQL FTS5 | None | All | Week |
-| [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | #92; subagents ✅ (#105); upstream publication of an ApiProxyService package (none in the 0.2.0-rc.1 baseline) | All | Weeks |
+| [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | #92; subagents ✅ (#105); upstream publication of an ApiProxyService package (none in the 0.2.0-rc.2 baseline) | All | Weeks |
 | [#114](https://github.com/pawaca/dsh-edge/issues/114) | Steer mode UI investigation | None | All | Days |
 
 ## Tier 3 — Platform Extension
