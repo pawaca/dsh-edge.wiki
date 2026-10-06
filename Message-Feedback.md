@@ -19,7 +19,7 @@ Key characteristics:
 
 ## What Edge Changed
 
-### 0.1.5-rc.2 simplification (current)
+### 0.1.5-rc.2 simplification (still current in 0.19.0)
 
 The `MessageFeedbackService` plugin is installed directly from upstream with a single config line:
 
@@ -39,6 +39,8 @@ this.context.typert.register(MESSAGE_FEEDBACK_TYPERT as never)
 ```
 
 No Edge-specific code. The upstream service handles everything — event derivation, persistence through Session log, cold read/write ownership, versioning, and note validation.
+
+0.19.0 (upstream 0.2.0-rc.1, [#244](https://github.com/pawaca/dsh-edge/pull/244)) keeps this unchanged: the same two calls, no patch. In the Web client (`@deepseek-ai/dsh-client-ui-message-feedback`), an unrecorded rating opens the session feedback dialog with category chips and a detail box, then records through `messageFeedback.put`. Session-level feedback is not offered: upstream's `/feedback` command and `sessionFeedback.record` belong to `@deepseek-ai/dsh-command-feedback`, which the Edge does not mount (a P2 parity gap).
 
 ### What was removed in this upgrade
 

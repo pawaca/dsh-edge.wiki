@@ -19,7 +19,7 @@
 
 ## Edge 改动了什么
 
-### 0.1.5-rc.2 简化（当前状态）
+### 0.1.5-rc.2 简化（0.19.0 仍是当前状态）
 
 `MessageFeedbackService` 插件直接从上游安装，只需一行配置：
 
@@ -39,6 +39,8 @@ this.context.typert.register(MESSAGE_FEEDBACK_TYPERT as never)
 ```
 
 无 Edge 专属代码。上游服务处理一切——事件派生、通过 Session 日志持久化、冷态读写所有权、版本控制和笔记验证。
+
+0.19.0（上游 0.2.0-rc.1，[#244](https://github.com/pawaca/dsh-edge/pull/244)）保持不变：仍是这两个调用，没有补丁。在网页客户端（`@deepseek-ai/dsh-client-ui-message-feedback`）中，点击尚未记录的评价会打开会话反馈对话框，带分类选项和详情输入框，提交后通过 `messageFeedback.put` 记录。会话级反馈不提供：上游的 `/feedback` 命令和 `sessionFeedback.record` 属于 `@deepseek-ai/dsh-command-feedback`，Edge 没有挂载（P2 对等缺口）。
 
 ### 本次升级移除了什么
 

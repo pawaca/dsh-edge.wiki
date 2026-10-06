@@ -20,7 +20,7 @@ flush()                                        // 后端级持久性屏障
 
 活跃写入路径通过 `session/event`、`session/flush` 和 `session/disposed` 监听器按 id 将已发布 session 的事件路由到活跃写句柄。`flush` 完成即为持久性屏障。崩溃恢复保留已持久追加的事件，仅截断未确认 append 的残尾。
 
-历史会话格式通过静态格式目录（`dsh-session-format-catalog`）迁移。当前格式版本为 V3。
+历史会话格式通过静态格式目录（`dsh-session-format-catalog`）迁移。上游 0.2.0 起当前格式版本为 V4（见[会话格式](Session-Format-zh)）。
 
 ## Edge 改了什么
 
@@ -48,7 +48,7 @@ flush()                                        // 后端级持久性屏障
 连续的 `assistant/chunk` 事件通过 `packChunkRuns()` 压缩为单条存储行，通过 `decodeStorageRecord()` 展开。两个函数位于 `chunk-rows.ts` — 从上游代码适配的 Edge 自有模块（上游在 0.1.5 中从公开 API 移除）。打包行类型：`text-chunks`、`reasoning-chunks`、`tool-call-chunks`。最小运行长度：3 个连续同类 delta。长 session 的 DO SQL 行数减少 5–10 倍。
 
 ### **替换件** 格式迁移
-`migrateSession()` 使用上游 `sessionFormatCatalog` 将存储的 session 从旧格式（V0、V1、V2）转换为 V3。读取所有事件行，通过目录的恢复管道处理，然后原子替换 session 的事件并更新 header 版本。V0 session 需要在迁移前执行特殊的 `reorderV0SurfaceEvents()` 处理。
+`migrateStoredSessions()` 在 Durable Object 启动时，用上游目录把所有旧格式（V0–V3）的已存 session 转换为 V4。每个父会话的还原都会拿到其子代理子会话的目录证据，这些证据在任何写入之前从 DO SQL 读取。先在不写入的情况下还原所有 session（预检），然后与摘要修复一起在单个事务中提交写入。只改写与已存行不同的行，除非重建事件表的写入更少（0.19.0，[#244](https://github.com/pawaca/dsh-edge/pull/244)）。V0 session 需要在迁移前执行特殊的 `reorderV0SurfaceEvents()` 处理。步骤和实测成本见[会话格式](Session-Format-zh)。
 
 ### **替换件** 物化摘要
 `dsh_session_summaries` 存储预计算的会话列表元数据（updated_at、last_prompt_at、last_seq、blank、title）。在 `appendBatch()` 的事务内通过 `updateSummaryFromBatch()` 原子更新。列表操作通过 `SESSION_SUMMARY_MATERIALIZED` 读取 — 单次 JOIN，无子查询。子查询版 `SESSION_SUMMARY_SELECT` 仅用于 `recomputeSummary()` 进行启动时过期行修复。
@@ -68,7 +68,7 @@ flush()                                        // 后端级持久性屏障
 ## 性能特征
 
 ### 写入路径
-`appendBatch()` 在 `storage.transactionSync()` 内运行：打包 chunk、插入存储记录、递增 revision、更新物化摘要、确认主队列输入、持久化定时任务变更 — 全部原子。典型的 50 事件 turn 在 chunk packing 后产生约 10 条存储行。
+`appendBatch()` 在 `storage.transactionSync()` 内运行：打包 chunk、插入存储记录、递增 revision、更新物化摘要、确认主队列输入 — 全部原子。0.19.0 起提醒不再存于会话事件中：Edge 的定时服务把它们存在 `dsh_schedule_tasks` 中（见[定时任务](Schedule-zh)）。典型的 50 事件 turn 在 chunk packing 后产生约 10 条存储行。
 
 ### 读取路径 — 会话列表
 `SESSION_SUMMARY_MATERIALIZED` 是 `SELECT ... FROM dsh_sessions JOIN dsh_session_summaries`，按 `updated_at DESC` 分页。不访问事件表。O(页面大小)。
@@ -77,10 +77,10 @@ flush()                                        // 后端级持久性屏障
 `readHistoryPage()` 使用边界查询定位消息产出的 surface 事件，然后只加载所需的事件窗口。受 `EDGE_HISTORY_PAGE_LIMITS` 约束（最多 65,536 事件、8 MiB 存储字节、每页 50 条消息）。打包行在读取时解码。
 
 ### 启动时修复
-`syncSummaries()` 每次 DO 激活运行一次。检测摘要 revision 与 session revision 不一致的条目并重算。受限于过期 session 数量（正常关闭后通常为零）。
+`syncSummaries()` 每次 DO 激活运行一次，与启动时的格式迁移在同一个事务中。检测摘要 revision 与 session revision 不一致的条目并重算。受限于过期 session 数量（正常关闭后通常为零）。
 
 ### 格式迁移
-`migrateSession()` 在首次 `open()` 非当前格式版本的 session 时运行。读取所有事件、通过格式目录转换、原子替换。每个遗留 session 一次性成本；后续打开跳过迁移。
+只要还有旧格式的已存 session，`migrateStoredSessions()` 就会在启动时运行，并且只写入新格式有变化的行。在已发布 0.18.0 生成的状态上（10 个 session、609 行事件），0.19.0 的迁移写入 55 行、读取约 2,900 行，预热后耗时 38–40 ms；再次启动不再写入。`open()` 遇到旧格式 session 时仍会迁移，作为兜底。这是一次性成本；之后的格式检查只是比较头部。
 
 ## 架构总结
 
@@ -89,7 +89,7 @@ flush()                                        // 后端级持久性屏障
 | DurableObjectSessionPersistence | **替换** | JSONL 文件后端 |
 | DurableObjectSessionHandle | **替换** | JSONL 文件句柄 |
 | Chunk packing（`chunk-rows.ts`） | **替换** | 不需要（文件 I/O 无行数限制） |
-| 格式迁移 | **复用** | `sessionFormatCatalog`（上游，直接使用） |
+| 格式迁移 | **复用** | 上游格式目录，直接使用；Edge 提供子会话证据和按行写入 |
 | 物化摘要 | **替换** | 内存扫描（上游不需要） |
 | 残尾修复 | **替换** | JSONL 截断修复 |
 

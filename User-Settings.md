@@ -4,38 +4,46 @@ Edge adaptation of the upstream namespace-based settings system.
 > Upstream reference: [User Settings](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/settings)
 
 ## What Upstream Provides
-The settings system organizes configuration by namespace. Each plugin registers a schemastery schema via `ctx.settings.register()`, getting a `SettingsScope` handle for get/watch/update/replace. Values resolve through three layers: schema defaults → composition base → user overrides. The abstract `SettingsProvider` seam (`ctx.settings`) handles document persistence; the settings service handles namespace registration, schema validation, and change events.
+Since upstream 0.2.0 settings are **plugin configuration forms**. `ctx.settings` (`SettingsForms`) projects the live (volatile) Config fields of each active entry in the launcher profile as a form namespace named by the entry id. A form descriptor carries resolved values, inherited values, explicit overrides, and an optimistic revision. `update` merges fields, `replace` resets live fields to inherited configuration first, and `mutate` addresses individual paths while preserving secrets the client did not send back; every write validates the whole Config and refuses a stale revision. The configuration editor persists edits to the profile on disk through Cordis patches, and `settings/document-updated` tells the UI to refresh.
+
+Before 0.2.0, plugins registered namespaces through `ctx.settings.register()` over an abstract `SettingsProvider` seam that persisted one document (`dsh-settings-file` on the desktop). Upstream removed that provider in 0.2.0.
 
 ## What Edge Changed
 
-### **Direct Reuse** Settings service
-The upstream settings service (`ctx.settings`) is used as-is. Namespace registration, three-layer resolution, `get()`/`watch()`/`update()`/`replace()`, and change events (`settings/document-updated`, `settings/updated`) are entirely upstream code.
+### **Edge-owned** settings service (0.19.0)
+Edge has no launcher profile, no Loader, and no disk, so since 0.19.0 ([#244](https://github.com/pawaca/dsh-edge/pull/244)) it serves the `ctx.settings` seam itself as `EdgeSettings` (`src/edge-settings.ts`):
 
-### **Replacement** Settings provider → DO KV
-`DurableObjectSettingsProvider` extends the upstream `SettingsProvider` abstract class. Persists the entire settings document as a single DO KV entry at `dsh-edge:settings-document`. Implements `load()` (read from KV on startup) and `persist()` (write to KV on change). Reports `writable: true`, so settings updates are accepted at runtime without redeployment.
+  - **Storage** — one JSON document in Durable Object KV at `dsh-edge:settings-document`, the key the 0.18 `DurableObjectSettingsProvider` used, so stored settings carry over unchanged.
+  - **Namespaces** — Edge code registers each namespace with a schema and an optional `base`. Values resolve as schema defaults → `base` → the owner's section.
+  - **Writes** — `update`/`replace`/`mutate` from the Settings page, validated against the schema, serialized across all namespaces (they share one document), refused with the upstream `SettingsConflictError` on a stale `expectedRevision`, then persisted with one `storage.put()` and announced with `settings/document-updated`.
+  - **Live fields** — volatile Config fields are served as their plain values, as upstream `SettingsForms` does.
+  - **Secrets** — redacted in every descriptor.
+  - **Settings page** — the upstream settings controller is mounted with `hasDocument: false`, so the page does not offer an "Open configuration file" action that could only fail on Workers.
 
-### Edge-registered settings namespaces
-Edge-owned code registers these namespaces through the same upstream `ctx.settings.register()` API, so they share the provider, validation, and change events above:
-
+### Settings namespaces
 | Namespace | Owner | Contents |
 |---|---|---|
 | `edge-runtime` | `runtime-settings.ts` | `bashRouting` (`auto` / `light` / `container`, default `auto`) and `containerSleepMinutes` (5 / 10 / 30, default 10); a change applies to the next command without a restart (0.18.0, #227, #228) |
 | `agent-presets` | `agent-presets.ts` | `default`, the preset new sessions start on (default `standard`), written by Settings → Agent presets and validated against Edge preset ids (0.18.0, #240); see [Agent Presets](Agent-Presets) |
 | `edge-approval` | `approval-policy.ts` | `mode` (`ask` / `never`, default `never`) gating `web_fetch` and MCP tool calls |
-| `ui-onboarding` | `session-store.ts` | An untyped object namespace (any value accepted) that the upstream Web client reads for its onboarding state |
+| `llm-deepseek` | `edge-llm-settings.ts` | The DeepSeek API-key provider's live configuration, edited on the Models page (0.19.0) |
+| `ui-chat`, `ui-conversation`, `locale`, `ui-theme`, `ui-settings-general`, `ui-settings` | `edge-client-settings.ts` | The host-half `Config` of the shipped Web client plugins (0.19.0) |
 
-Upstream plugins installed directly register their own namespaces, for example `llm-deepseek` from `dsh-llm-deepseek`.
+**DeepSeek provider (`llm-deepseek`).** Upstream 0.2.0 providers take live configuration from the Loader under their Loader entry id. Edge mounts `dsh-llm-deepseek-api-key` directly, so it registers `llm-deepseek` itself with the deployment's values as `base`, names the provider's fiber as that entry, and commits each saved change into the running provider. It is the same section 0.18 stored Models page edits under, so they keep applying. On start, a saved Base URL that is DeepSeek's old OpenAI-compatible root (`https://api.deepseek.com`, `/v1`, `/beta`) is rewritten once to `https://api.deepseek.com/anthropic` ([#246](https://github.com/pawaca/dsh-edge/pull/246)); see [LLM Streaming](LLM-Streaming).
+
+**Web client plugins.** Upstream serves each browser plugin's host-half `Config` under its Web composition entry id. The Edge Web client is assembled statically with no Loader, so Edge registers the same schemas under the same ids: theme, language, transcript view, busy-send behavior, the preview notice, and developer tools. `ui-chat` has the base `linkOpening: 'new-tab'`, so chat links keep opening in a new browser tab as before 0.19. A test fails when a shipped client plugin gains live settings without a registration.
+
+The 0.18 `ui-onboarding` namespace is gone.
 
 The default model for new sessions is **not** a settings namespace. It is kept by the upstream `agentDefaultModel` seam, which Edge implements as `EdgeAgentDefaultModel` in DO KV (`dsh-edge:agent-default-model`). As upstream, the latest model picked in any session becomes the new-session default; `DEEPSEEK_MODEL` applies only until the owner first picks, and a failed save keeps the prior default (0.18.0, #240).
 
 ## What Edge Did NOT Change
 
-  - Namespace registration and schema validation
-  - Three-layer resolution (defaults → base → user)
-  - Serialized write ordering within namespaces
-  - Change event semantics (`settings/document-updated` vs `settings/updated`)
-  - Settings RPC (describe/update/replace/mutate) — handled by apiproxy
+  - Schema validation of every write, with schemastery
+  - The describe/update/replace/mutate operations and optimistic revisions the Settings page uses
   - Secret role handling — secret values never appear in responses
+  - The Settings page and its forms — upstream client code
+  - Upstream `Config` schemas — Edge registers the published ones, not copies
 
 ## Performance Characteristics
 
@@ -45,7 +53,9 @@ The settings document is loaded once at DO initialization and cached in memory. 
 ## Architecture Summary
 | Component | Category | Edge Code |
 |---|---|---|
-| Settings service | **Reuse** | Upstream — namespace registration, resolution, events |
-| DurableObjectSettingsProvider | **Replace** | ~30 lines — extends SettingsProvider, persists to DO KV |
+| Settings service (`ctx.settings`) | **Replace** (0.19.0) | `EdgeSettings` — one DO KV document, namespace registration, describe/update/replace/mutate |
+| DeepSeek provider settings | **Adapter** (0.19.0) | `edge-llm-settings.ts` — the `llm-deepseek` namespace a Loader would provide |
+| Web client settings | **Adapter** (0.19.0) | `edge-client-settings.ts` — upstream client `Config` schemas under their entry ids |
+| Settings controller | **Reuse** | Upstream, with `hasDocument: false` |
 
-> **Key observation**: The settings provider is a textbook minimal replacement — extends the upstream abstract class, implements two methods (`load` and `persist`), and delegates everything else to upstream. The entire settings UI, namespace system, and validation are upstream.
+> **Key observation**: Upstream 0.2.0 tied settings to its launcher profile and Loader, which Workers do not have. Edge keeps the page, the schemas, and the operation contract, and replaces only where values live: one Durable Object document under the key earlier releases already used.

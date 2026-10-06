@@ -16,10 +16,16 @@ LLM 子系统（`ctx.llm`）提供完整的模型交互栈：
 ## Edge 改了什么
 
 ### LlmRuntime
-`LlmRuntime` 原封安装。流式协议、块组装、重试策略、模型发现和 `llm/stream` 瀑布完全是上游代码。
+`LlmRuntime` 原封安装。流式协议、块组装、重试策略解析、模型发现和 `llm/stream` 瀑布完全是上游代码。
+
+自上游 0.2.0 起，一次适配器调用就是一次提供者请求：失败请求的重试由 `@deepseek-ai/dsh-llm-retry` 负责，它在持久的步骤边界响应 `agent/request-error`。Edge 尚未挂载它（P1 缺口），因此瞬时网络错误或限流会让这一轮失败。
 
 ### DeepSeek 适配器
-上游 `dsh-llm-deepseek` 适配器原封安装。注册 `deepseek-official` 提供者，基于 DeepSeek API 实现流式契约，处理上下文窗口溢出映射，提供模型目录和推理强度元数据。无 Edge 专属适配器代码。
+0.19.0 起（[#244](https://github.com/pawaca/dsh-edge/pull/244)），Edge 挂载上游 `@deepseek-ai/dsh-llm-deepseek-api-key` 插件；上游 0.2.0 把 `dsh-llm-deepseek` 拆成 API key 和账号两个版本，Edge 不提供账号登录。该插件注册 `deepseek-official` 提供者，只使用 DeepSeek 的 Anthropic 兼容 Messages API（`<baseURL>/v1/messages`），处理上下文窗口溢出映射，并提供模型目录和推理强度元数据。适配器本身未修改；Edge 只加了三处很薄的代码（`src/edge-llm-settings.ts`、`src/fetch-redirect-error.ts`）：
+
+  - **实时设置。** 上游 0.2.0 的提供者从插件 Loader 条目获取实时配置。Edge 没有 Loader，因此自行以上游条目 id `llm-deepseek` 注册提供者的设置命名空间（部署配置作为基础值），把提供者的 fiber 命名为该条目以便 Models 页面找到它，并把每次保存的修改提交到运行中的提供者。0.18 上在 Models 页面做的修改保存在 `llm-deepseek` 下，继续生效。
+  - **旧端点映射**（0.19.0，[#246](https://github.com/pawaca/dsh-edge/pull/246)）。0.18 使用的 DeepSeek OpenAI 兼容根地址在 Messages 协议下返回 404。`https://api.deepseek.com`、`/v1`、`/beta` 会映射到 `https://api.deepseek.com/anthropic`，`DEEPSEEK_BASE_URL` 和 Models 页面保存的 Base URL 都适用（后者在启动时改写一次，页面显示的就是实际使用的值）。其他端点（例如网关）保持不变；如果返回 404，这一轮的错误会附上提示：该端点可能不支持 Messages API，以及在哪里修改（Models 页面或 `DEEPSEEK_BASE_URL`）。提示不会复述端点地址，因为地址里可能带有凭据。
+  - **`redirect: 'error'`。** Workers 的 `fetch()` 不支持这种模式，而上游提供者用它拒绝重定向。Worker 入口最先导入的一个垫片按 Fetch 标准实现它：请求时不跟随重定向，收到重定向时以网络错误失败。
 
 ### 通过 Worker 环境变量配置
 Edge 通过 Worker 环境变量配置适配器，替代上游的 CLI 参数或配置文件：
@@ -27,13 +33,16 @@ Edge 通过 Worker 环境变量配置适配器，替代上游的 CLI 参数或�
 | 环境变量 | 默认值 | 用途|
 |---|---|---|
 | `DEEPSEEK_API_KEY` | — | 提供者认证（BYOK）|
-| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | API 端点（自定义部署）|
-| `DEEPSEEK_MODEL` | `deepseek-v4-flash` | 部署默认模型，在所有者首次选择模型前用于新 session（0.18.0，#240）|
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com/anthropic` | Messages API 端点（自定义部署）。DeepSeek 的旧根地址会映射到默认值（0.19.0）|
+| `DEEPSEEK_MODEL` | `deepseek-flash` | 部署默认模型，在所有者首次选择模型前用于新 session（0.18.0，[#240](https://github.com/pawaca/dsh-edge/pull/240)；0.19.0 起为 DeepSeek-V4.1-Flash）|
 | `DEEPSEEK_MAX_OUTPUT_TOKENS` | `256000` | 每请求输出 token 上限|
 | `DEEPSEEK_REASONING_EFFORT` | `high` | 思考深度（off/low/high/max）|
 | `DEEPSEEK_STREAM_IDLE_TIMEOUT_MS` | `120000` | 流无数据时的最大等待|
 
 所有变量在 DO 初始化时验证（`deepseek.ts`）。无效值立即抛错——无静默降级。
+
+### 模型目录
+0.19.0 起上游模型目录为 DeepSeek-V4.1-Flash（`deepseek-flash`，支持图片）和 V4 Pro（`deepseek-v4-pro`）；上游去掉了 V4 Flash 和视觉预览版。已有 session 继续使用其记录的模型，DeepSeek API 仍然接受 0.18 的模型 id。0.18 上在 Models 页面做的修改会保存整份模型列表，因此这类实例可能仍列出 0.18 的模型 id。
 
 ### 模型选择持久化
 `EdgeModelSelectionBridge` 将每 session 的模型选择持久化到 DO KV（`dsh-edge:session-model:{id}`）。上游存在本地文件系统。该桥提供内存缓存 + 异步 KV 降级，匹配上游的三级解析：session 日志 → 保存的选择 → 默认值。
@@ -60,7 +69,7 @@ Edge 支持两种图片存储后端。首次使用的后端按所有者实例固
 - 流式协议（StreamChunk 联合、排序不变量）
 - Adapter 契约（10 条不变量、单次尝试）
 - 块组装和消息冻结
-- 重试策略（默认：5 次重试、指数退避）
+- 重试策略解析（默认：5 次重试、指数退避）。该策略只由 `dsh-llm-retry` 执行，Edge 尚未挂载
 - Token 计量和计费计算
 - 模型目录和推理强度解析
 - `llm/stream` 瀑布拦截
@@ -81,10 +90,11 @@ Edge 使用自带密钥模式——用户通过 `DEEPSEEK_API_KEY` 环境变量�
 | 组件 | 分类 | Edge 代码|
 |---|---|---|
 | LlmRuntime |  | 一行 `ctx.plugin()` 调用|
-| DeepSeek 适配器 |  | 一行 `ctx.plugin()` 调用 + 配置|
-| 环境变量配置 |  | `deepseek.ts`（约 80 行）|
-| 模型选择桥 |  | `model-selection-bridge.ts`（约 60 行）|
-| 上传索引 |  | `do-upload-index.ts`（约 40 行）|
+| DeepSeek 适配器 |  | `edge-llm-settings.ts`：挂载、实时设置、404 提示|
+| `redirect: 'error'` 垫片 |  | `fetch-redirect-error.ts`（约 20 行）|
+| 环境变量配置 |  | `deepseek.ts`（约 100 行，含旧端点映射）|
+| 模型选择桥 |  | `model-selection-bridge.ts`（约 90 行）|
+| 上传索引 |  | `do-upload-index.ts`（约 90 行）|
 
 >
-**关键观察**：LLM 子系统是最关键的上游能力，需要零业务逻辑适配。所有 Edge 代码都是配置映射（环境变量 → 插件配置）和存储委托（文件系统 → DO KV）。流式协议、适配器、组装和重试逻辑 100% 上游。
+**关键观察**：LLM 子系统是最关键的上游能力，需要零业务逻辑适配。所有 Edge 代码都是配置映射（环境变量和 `llm-deepseek` 设置命名空间 → 插件配置）、存储委托（文件系统 → DO KV）和一个 Fetch 标准垫片。流式协议、适配器和组装 100% 上游；请求重试有待挂载上游 `dsh-llm-retry`。

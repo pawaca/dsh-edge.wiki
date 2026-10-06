@@ -21,23 +21,36 @@ Reconnection is split: Gateway mux restores the physical WebSocket; Connection p
 ## What Edge Changed
 
 ### Reuse: Complete upstream Web Client
-Edge does not author its own Web Client. `dist/index.html` boots **43 upstream pre-built plugins** (plus the Edge plugin, 44 entries in `expected-boot-graph.json` as of 0.11.0) via `window.__DSH_BOOT__`, including `dsh-client-modules`, `dsh-client-connection`, `dsh-client-ui-renderer`, `dsh-client-ui-conversation`, `dsh-api-gateway`/`dsh-api-remotes`, and many more. All from `@deepseek-ai/*` packages in `dist/plugins/`.
+Edge does not author its own Web Client. The standalone assembly (`standalone/scripts/assemble-standalone-web.mjs`) writes `dist/index.html`, which boots **52 upstream pre-built plugins** plus the Edge plugin (53 entries in `standalone/expected-boot-graph.json` as of 0.19.0) via `window.__DSH_BOOT__`, including `dsh-client-modules`, `dsh-client-connection`, `dsh-client-ui-renderer`, `dsh-client-ui-conversation`, `dsh-api-gateway`/`dsh-api-remotes`, the right sidebar, and many more. All from `@deepseek-ai/*` packages in `dist/plugins/`.
 
-### Bridge: WebSocket dual-channel transport
-Edge's Durable Object implements two downlink-only channels:
+### Reuse with a reviewed roster (0.19.0, [#244](https://github.com/pawaca/dsh-edge/pull/244))
+The roster follows upstream 0.2.0's Web composition, except for client plugins whose Host side the Edge does not provide; each would only render errors:
+
+  - product analytics (`dsh-client-product-analytics`);
+  - the PTY terminal (`dsh-api-terminal-controller`, `dsh-client-ui-sidebar-terminal`; see [PTY Session](PTY-Session));
+  - DeepSeek account sign-in (`dsh-client-ui-settings-account`; Edge authenticates with an API key);
+  - the plugin manager (`dsh-client-ui-plugin-manager`) and the settings pages that mount inside it (shell, agent loop, subagent, web search);
+  - the session-log upload preference (`dsh-client-ui-settings-session-log`) and the permission-preset picker (`dsh-client-ui-permission-presets`).
+
+Upstream loads each browser plugin's Host-half `Config` through the Loader and serves it as a settings namespace named by the plugin's Web composition entry id. Edge has no Loader, so it registers the same schemas under the same ids for the shipped client (theme, language, transcript view, busy-send behavior, the preview notice, developer tools); a test fails when a shipped client plugin gains live settings without a registration. Edge's only base override keeps chat links opening in a new browser tab, as before 0.19 (the in-app browser is one setting away). The settings controller reports no local settings document, so the page offers no "Open configuration file" action.
+
+### Bridge: WebSocket transport
+Edge's Durable Object implements two downlink-only channels and one Remote stream channel:
 
   - `mux` channel (`/api/events.mux`) — session events, projections, queue updates via multiplexed push.
   - `host` channel (`/api/events.host`) — session lifecycle, workspace changes, agent errors.
+  - `remote.mux` channel (`/api/remote.mux`) — the client's Remote streams (for example `session/control` and `workspaceFiles/changes`), opened through the upstream gateway. Since 0.19.0 upstream frames pass through unchanged (see [HTTP Server](HTTP-Server)).
 
-Uses Cloudflare Hibernatable WebSockets API (`this.ctx.acceptWebSocket()`). On `mux` connect, replays full baseline (all existing sessions and their queues). All frames wrapped in `ServerRequest` envelope matching upstream `dsh-host-apiproxy` protocol. Downlink only — client messages are rejected.
+Uses Cloudflare Hibernatable WebSockets API (`this.ctx.acceptWebSocket()`). On `mux` connect, replays full baseline (all existing sessions and their queues). The two event channels are downlink only — client messages are rejected.
 
-### Bridge: HTTP API proxy
-`edge-api.ts` implements upstream `ApiProxy` interface covering `sessions.*`, `workspace.*`, `skills.*`, `settings.*`, `credentials.*`, `llm.*`, `agentPresets.*`. Typert RPC via `handleTypertRpc()`.
+### Bridge: HTTP API
+Typert Remote calls go through `handleTypertRpc()` to the upstream gateway. `edge-api.ts` implements the former `ApiProxy` operations (`sessions.*`, `workspace.*`, `skills.*`, `settings.*`, `credentials.*`, `llm.*`, `agentPresets.*`); it keeps the Edge-owned session lifecycle and answers Remote calls that no mounted controller serves. See [HTTP Server](HTTP-Server).
 
 ### New: Edge browser plugin
 `packages/client/ui-edge` is Edge's only authored browser-side code, injected via Slot system:
 
-  - `EdgeSettingsSection` — deployment info, version check, sign-out.
+  - `EdgeSettingsSection` (Settings → DSH Edge) — deployment info, release channel and version check, what the instance can do, the Linux container card, tool permissions, sign-out.
+  - `EdgeMcpSection` (Settings → MCP Connectors) — Edge's MCP server management (see [MCP Client](MCP-Client)).
   - A download fallback for conversation file links: it wraps the generated `ctx.remote.session.openWorkspacePath` and, when the Host refuses a native open, streams the file through `/api/workspace/file` as a browser download (0.11.0, [#143](https://github.com/pawaca/dsh-edge/pull/143)).
 
 The former `EdgeDirectoryFlow` popover was removed in 0.11.0; workspace creation now uses the upstream `dsh-client-ui-directory-picker-browse` dialog (see [Workspace](Workspace)).
@@ -66,14 +79,15 @@ The former `EdgeDirectoryFlow` popover was removed in 0.11.0; workspace creation
 
 | Component | Category | Edge Code |
 |---|---|---|
-| 43 upstream client plugins | Reuse | Pre-built bundles in `dist/plugins/` |
+| 52 upstream client plugins | Reuse | Pre-built bundles in `dist/plugins/` |
+| Client settings namespaces | Bridge | `edge-client-settings.ts` registers Host-half `Config` schemas |
 | Module loader / boot graph | Reuse | `dist/index.html` inline script |
 | WebSocket mux + host channels | Bridge | `instance.ts` `openDownlink()` / `broadcast()` |
-| HTTP ApiProxy implementation | Bridge | `edge-api.ts` implements `ApiProxy` |
-| Edge settings + file download fallback | New | `packages/client/ui-edge` |
+| HTTP Edge API | Bridge | `edge-api.ts` (former `ApiProxy` operations) |
+| Edge settings, MCP connectors, file download fallback | New | `packages/client/ui-edge` |
 
 > **Key observation**: Edge's strategy for Web Client is 100% upstream reuse of the browser-side application. Edge only provides the server-side transport layer (WebSocket + HTTP) that speaks the upstream protocol, plus a tiny Edge-specific UI plugin injected via Slots. There are no forks, monkey-patches, or custom renderers on the browser side.
 
 ## TODO
 
-> **Update boot graph when upstream adds new client plugins.** When upstream releases new client plugins (e.g., `dsh-client-ui-schedule`; `dsh-client-ui-approval` was added in 0.16.0), Edge needs to add them to the boot graph in `dist/index.html` and include their pre-built bundles in `dist/plugins/`. Check `expected-boot-graph.json` for consistency.
+> **Review the roster on each upstream baseline.** The assembly reads upstream's Web composition, so new client plugins arrive with a baseline upgrade; `pnpm run upstream-parity` fails until each new entry is used or classified, and `standalone/expected-boot-graph.json` records the reviewed boot graph. A new client plugin whose Host side the Edge does not provide belongs on the exclusion list in `assemble-standalone-web.mjs`, and one with live settings needs a registration in `edge-client-settings.ts`.

@@ -21,23 +21,36 @@ Remote 通信使用 Typert Remote 装饰器，生成严格的 descriptor、运�
 ## Edge 改了什么
 
 ### 复用：完整的上游 Web Client
-Edge 不自行编写 Web Client。`dist/index.html` 通过 `window.__DSH_BOOT__` boot graph 加载 **43 个上游预构建插件**（加上 Edge 插件，0.11.0 的 `expected-boot-graph.json` 共 44 条），包括 `dsh-client-modules`、`dsh-client-connection`、`dsh-client-ui-renderer`、`dsh-client-ui-conversation`、`dsh-api-gateway`/`dsh-api-remotes` 等。所有插件均来自 `@deepseek-ai/*` 上游包，位于 `dist/plugins/`。
+Edge 不自行编写 Web Client。独立组装脚本（`standalone/scripts/assemble-standalone-web.mjs`）生成 `dist/index.html`，通过 `window.__DSH_BOOT__` boot graph 加载 **52 个上游预构建插件**和 Edge 插件（0.19.0 的 `standalone/expected-boot-graph.json` 共 53 条），包括 `dsh-client-modules`、`dsh-client-connection`、`dsh-client-ui-renderer`、`dsh-client-ui-conversation`、`dsh-api-gateway`/`dsh-api-remotes`、右侧边栏等。所有插件均来自 `@deepseek-ai/*` 上游包，位于 `dist/plugins/`。
 
-### 桥接：WebSocket 双通道传输
-Edge 的 Durable Object 实现两个下行通道：
+### 复用：经过审阅的插件清单（0.19.0，[#244](https://github.com/pawaca/dsh-edge/pull/244)）
+插件清单跟随上游 0.2.0 的 Web 组合，但排除了 Edge 不提供宿主端的客户端插件，否则它们只会显示错误：
+
+  - 产品统计（`dsh-client-product-analytics`）；
+  - PTY 终端（`dsh-api-terminal-controller`、`dsh-client-ui-sidebar-terminal`；见 [PTY 会话](PTY-Session-zh)）；
+  - DeepSeek 账号登录（`dsh-client-ui-settings-account`；Edge 使用 API key 认证）；
+  - 插件管理器（`dsh-client-ui-plugin-manager`）及挂在其中的设置页（shell、agent loop、子代理、web 搜索）；
+  - 会话日志上传偏好（`dsh-client-ui-settings-session-log`）和权限预设选择器（`dsh-client-ui-permission-presets`）。
+
+上游通过 Loader 加载每个浏览器插件宿主端的 `Config`，并以该插件在 Web 组合中的条目 id 作为设置命名空间提供。Edge 没有 Loader，因此为随附的客户端以相同 id 注册相同的 schema（主题、语言、对话视图、忙碌时发送行为、预览提示、开发者工具）；某个随附的客户端插件新增实时设置而未登记时，会有测试失败。Edge 唯一的基础值覆盖是让对话中的链接仍在浏览器新标签页打开，和 0.19 之前一样（改一项设置即可使用应用内浏览器）。设置控制器报告没有本地设置文件，因此页面不提供"打开配置文件"操作。
+
+### 桥接：WebSocket 传输
+Edge 的 Durable Object 实现两个下行通道和一个 Remote 流通道：
 
   - `mux` 通道（`/api/events.mux`）— 会话事件、投影变更、队列更新的多路复用推送。
   - `host` 通道（`/api/events.host`）— 会话生命周期、工作区变更、agent 错误。
+  - `remote.mux` 通道（`/api/remote.mux`）— 客户端的 Remote 流（例如 `session/control` 和 `workspaceFiles/changes`），经上游网关打开。0.19.0 起上游帧原样透传（见 [HTTP 服务器](HTTP-Server-zh)）。
 
-使用 Cloudflare Hibernatable WebSockets API（`this.ctx.acceptWebSocket()`）。`mux` 连接时发送完整 baseline（所有现有会话及其队列）。所有帧包装在 `ServerRequest` 信封中，匹配上游 `dsh-host-apiproxy` 协议。仅下行——客户端消息被拒绝。
+使用 Cloudflare Hibernatable WebSockets API（`this.ctx.acceptWebSocket()`）。`mux` 连接时发送完整 baseline（所有现有会话及其队列）。两个事件通道仅下行——客户端消息被拒绝。
 
-### 桥接：HTTP API 代理
-`edge-api.ts` 实现上游 `ApiProxy` 接口，覆盖 `sessions.*`、`workspace.*`、`skills.*`、`settings.*`、`credentials.*`、`llm.*`、`agentPresets.*`。Typert RPC 通过 `handleTypertRpc()` 分派。
+### 桥接：HTTP API
+Typert Remote 调用经 `handleTypertRpc()` 交给上游网关。`edge-api.ts` 实现原 `ApiProxy` 的操作（`sessions.*`、`workspace.*`、`skills.*`、`settings.*`、`credentials.*`、`llm.*`、`agentPresets.*`）；它保留 Edge 自有的 session 生命周期，并响应没有已挂载控制器提供的 Remote 调用。见 [HTTP 服务器](HTTP-Server-zh)。
 
 ### 新增：Edge 浏览器插件
 `packages/client/ui-edge` 是 Edge 唯一自编的浏览器代码，通过 Slot 系统注入：
 
-  - `EdgeSettingsSection` — 部署信息、版本检查、退出登录。
+  - `EdgeSettingsSection`（Settings → DSH Edge）— 部署信息、发布渠道与版本检查、实例能力、Linux 容器卡片、工具权限、退出登录。
+  - `EdgeMcpSection`（Settings → MCP Connectors）— Edge 的 MCP 服务器管理（见 [MCP 客户端](MCP-Client-zh)）。
   - 对话文件链接的下载回退：包装生成的 `ctx.remote.session.openWorkspacePath`，宿主拒绝原生打开时经 `/api/workspace/file` 以浏览器下载方式提供文件（0.11.0，[#143](https://github.com/pawaca/dsh-edge/pull/143)）。
 
 原先的 `EdgeDirectoryFlow` 弹窗已在 0.11.0 移除；工作区创建改用上游 `dsh-client-ui-directory-picker-browse` 对话框（见[工作区](Workspace-zh)）。
@@ -66,14 +79,15 @@ Edge 的 Durable Object 实现两个下行通道：
 
 | 组件 | 分类 | Edge 代码 |
 |---|---|---|
-| 43 个上游 client 插件 | 复用 | `dist/plugins/` 中的预构建 bundle |
+| 52 个上游 client 插件 | 复用 | `dist/plugins/` 中的预构建 bundle |
+| 客户端设置命名空间 | 桥接 | `edge-client-settings.ts` 注册宿主端 `Config` schema |
 | 模块加载器 / boot graph | 复用 | `dist/index.html` 内联脚本 |
 | WebSocket mux + host 通道 | 桥接 | `instance.ts` `openDownlink()` / `broadcast()` |
-| HTTP ApiProxy 实现 | 桥接 | `edge-api.ts` 实现 `ApiProxy` |
-| Edge settings + 文件下载回退 | 新增 | `packages/client/ui-edge` |
+| HTTP Edge API | 桥接 | `edge-api.ts`（原 `ApiProxy` 操作） |
+| Edge 设置、MCP 连接器、文件下载回退 | 新增 | `packages/client/ui-edge` |
 
 > **关键观察**：Edge 对 Web Client 的策略是 100% 复用上游浏览器应用。Edge 仅在服务端提供符合上游协议的传输层（WebSocket + HTTP），加上一个通过 Slot 注入的极小 Edge 专属 UI 插件。浏览器侧没有任何 fork、monkey-patch 或自定义渲染器。
 
 ## TODO
 
-> **上游新增 client 插件时更新 boot graph。** 当上游发布新的 client 插件（如 `dsh-client-ui-schedule`；`dsh-client-ui-approval` 已在 0.16.0 加入）时，Edge 需要将其加入 `dist/index.html` 的 boot graph，并将预构建 bundle 放入 `dist/plugins/`。同时检查 `expected-boot-graph.json` 的一致性。
+> **每次升级上游基线时审阅插件清单。** 组装脚本读取上游的 Web 组合，因此新的 client 插件随基线升级进入；在每个新条目被使用或归类之前，`pnpm run upstream-parity` 会失败，`standalone/expected-boot-graph.json` 记录审阅过的 boot graph。Edge 不提供宿主端的新 client 插件应加入 `assemble-standalone-web.mjs` 的排除列表，有实时设置的插件需要在 `edge-client-settings.ts` 中登记。

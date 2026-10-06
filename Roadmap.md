@@ -1,11 +1,16 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.18.0.
+Open issues organized by effort, impact, and dependencies. Updated as of v0.19.0 (upstream Harness 0.2.0-rc.1).
 
 ## Recently Completed
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| — | Upstream baseline 0.2.0-rc.1 — sessions migrate to format V4 on first start (only changed rows rewritten; no rollback to 0.18), Edge-owned settings and reminder services, DeepSeek Messages API (`/anthropic`) with V4.1 Flash as the default model, 0.2.0 Web client | [#244](https://github.com/pawaca/dsh-edge/pull/244) | 0.19.0 |
+| — | Upstream parity check — every upstream plugin and tool package used or classified; wiki coverage of every upstream subsystem | [#243](https://github.com/pawaca/dsh-edge/pull/243) | 0.19.0 |
+| — | Stop during a shell command in Isolated mode ends the turn within 2 s | [#245](https://github.com/pawaca/dsh-edge/pull/245) | 0.19.0 |
+| — | 0.18's DeepSeek endpoint moves to the Messages root; a gateway 404 is explained | [#246](https://github.com/pawaca/dsh-edge/pull/246) | 0.19.0 |
+| — | Installer: reset a lost owner access key ("Update and reset the access key"); macOS `kill EPERM` fix | [#249](https://github.com/pawaca/dsh-edge/pull/249), [#247](https://github.com/pawaca/dsh-edge/pull/247) | 0.19.0 |
 | [#98](https://github.com/pawaca/dsh-edge/issues/98) | Linux container runtime — "+ Work on code projects" (Workers Paid): a container attached to the instance DO, image `docker.io/pawaca/dsh-edge-computer:<version>` with git, node 22, npm, python3 | [#217](https://github.com/pawaca/dsh-edge/pull/217), [#218](https://github.com/pawaca/dsh-edge/pull/218), [#219](https://github.com/pawaca/dsh-edge/pull/219), [#226](https://github.com/pawaca/dsh-edge/pull/226) | 0.18.0 |
 | — | Per-command bash routing — file and text work stays in the lightweight shell, Linux-only programs run in the container, and a command the lightweight shell cannot run reruns in the container when it changed no files | [#221](https://github.com/pawaca/dsh-edge/pull/221), [#223](https://github.com/pawaca/dsh-edge/pull/223), [#224](https://github.com/pawaca/dsh-edge/pull/224) | 0.18.0 |
 | — | Runtime settings — settings page, `/api/runtime`, container status and **Sleep now**, routing and idle-window settings | [#227](https://github.com/pawaca/dsh-edge/pull/227), [#228](https://github.com/pawaca/dsh-edge/pull/228) | 0.18.0 |
@@ -15,7 +20,7 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.18.0
 | — | System prompt — Edge persona, working directory, tier limits; current date in the owner's time zone | [#236](https://github.com/pawaca/dsh-edge/pull/236) | 0.18.0 |
 | — | Non-UTF-8 command output decoded like a terminal | [#233](https://github.com/pawaca/dsh-edge/pull/233) | 0.18.0 |
 | [#104](https://github.com/pawaca/dsh-edge/issues/104) | Workflow tool — per-run Dynamic Worker engine (Isolated only) | [#210](https://github.com/pawaca/dsh-edge/pull/210), [#212](https://github.com/pawaca/dsh-edge/pull/212) | 0.17.0 |
-| [#102](https://github.com/pawaca/dsh-edge/issues/102) | Code runtime — `run_code` (PTC `both`) on a per-run Dynamic Worker, TypeScript via sucrase (Isolated only) | [#211](https://github.com/pawaca/dsh-edge/pull/211), [#212](https://github.com/pawaca/dsh-edge/pull/212) | 0.17.0 |
+| [#102](https://github.com/pawaca/dsh-edge/issues/102) | Code runtime (PTC runtime since 0.19.0) — `run_code` (PTC `both`) on a per-run Dynamic Worker, TypeScript via sucrase (Isolated only) | [#211](https://github.com/pawaca/dsh-edge/pull/211), [#212](https://github.com/pawaca/dsh-edge/pull/212) | 0.17.0 |
 | — | Runtime provider framework (Direct / Dynamic Worker catalog, provider-gated capabilities) | [#209](https://github.com/pawaca/dsh-edge/pull/209) | 0.17.0 |
 | [#113](https://github.com/pawaca/dsh-edge/issues/113) | MCP client — Streamable HTTP connectors (Edge-owned `edge-mcp-client`, bearer/OAuth auth, meta-tool mode) | [#186](https://github.com/pawaca/dsh-edge/pull/186), [#189](https://github.com/pawaca/dsh-edge/pull/189), [#191](https://github.com/pawaca/dsh-edge/pull/191)–[#203](https://github.com/pawaca/dsh-edge/pull/203) | 0.16.0 |
 | [#187](https://github.com/pawaca/dsh-edge/issues/187) | Per-connector MCP tool policy (`allow_all` / `read_only` / `approve_all`) | [#192](https://github.com/pawaca/dsh-edge/pull/192), [#193](https://github.com/pawaca/dsh-edge/pull/193) | 0.16.0 |
@@ -39,6 +44,28 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.18.0
 | [#45](https://github.com/pawaca/dsh-edge/issues/45) | Spill Storage (VFS-backed EdgeSpillStore) | [#54](https://github.com/pawaca/dsh-edge/pull/54) | 0.5.2 |
 | [#44](https://github.com/pawaca/dsh-edge/issues/44) | Compaction + Token Meter + Session Title auto-generation | [#50](https://github.com/pawaca/dsh-edge/pull/50) | 0.5.1 |
 
+## Upstream Parity Gaps
+
+Upstream 0.2.0-rc.1 packages the Edge does not mount yet, from `apps/dsh-edge/upstream-parity.json` (`pnpm run upstream-parity` lists every entry). No issue is filed unless one is named.
+
+| Priority | Package | What it adds |
+|---|---|---|
+| P1 | `dsh-llm-retry` | Retries a failed model request at a durable step boundary; today a transient network error or rate limit fails the turn |
+| P1 | `dsh-fs-observation-policy` | Read-before-write and changed-since-read guards for the file tools |
+| P1 | `dsh-repeat-tool-reminder` | Advisory reminder when the model repeats an identical tool call (on by default upstream) |
+| P1 | `dsh-session-checkpoint-policy` | Durable checkpoints before model requests and side-effecting tools — evaluate first against the Edge flush model |
+| P2 | `dsh-tool-todo`, `dsh-tool-fs-search`, `dsh-agent-instructions` | Todo list, `grep`/`glob`, `AGENTS.md` loading — [#234](https://github.com/pawaca/dsh-edge/issues/234) |
+| P2 | `dsh-tool-present`, `dsh-workspace-changes` | Deliverables: declared files and per-turn changed files (see [Deliverables](Deliverables)) |
+| P2 | `dsh-mcp-resources` | MCP resource discovery and reads |
+| P2 | `dsh-tool-subagent-control`, `dsh-subagent-fork-in-process` | Messaging, interrupting, and listing running children; fork subagents |
+| P2 | `dsh-command-compact`, `dsh-command-goal`, `dsh-command-feedback` | `/compact`, `/goal`, `/feedback` |
+| P2 | `dsh-session-stats`, `dsh-session-turn-outline`, `dsh-session-log-export` | Session stats and turn outline projections; session-log export |
+| P2 | `dsh-compaction-image-offload` | Offloads images when a route rejects a request over its image budget |
+| P2 | `dsh-client-ui-settings-agent-loop`, `dsh-client-ui-settings-web-search` | Replace the 0.18 plugin configuration cards, which moved into the plugin manager the Edge does not ship |
+| P3 | settings pages for shell and subagent, `dsh-tool-ralph`, `dsh-tool-session-query`, subagent model selection | Opt-in or lower-impact upstream features |
+
+Known limitations of 0.19.0: rolling back to 0.18 after the upgrade is not supported, and the Agent presets page intro mentions upstream's Creator mode, which the Edge does not offer.
+
 ## Tier 1 — Moderate Integration
 
 Upstream plugins with no platform blockers. Require adapter code or dependency wiring. All free plan.
@@ -56,7 +83,7 @@ Requires investigating Cloudflare products, upstream dependency graphs, or signi
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | Session Query — DO SQL FTS5 | None | All | Week |
-| [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | #92; subagents ✅ (#105); upstream publication of an ApiProxyService package (none in the 0.1.5-rc.2 baseline) | All | Weeks |
+| [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | #92; subagents ✅ (#105); upstream publication of an ApiProxyService package (none in the 0.2.0-rc.1 baseline) | All | Weeks |
 | [#114](https://github.com/pawaca/dsh-edge/issues/114) | Steer mode UI investigation | None | All | Days |
 
 ## Tier 3 — Platform Extension

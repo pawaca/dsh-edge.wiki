@@ -1,11 +1,16 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.18.0。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.19.0（上游 Harness 0.2.0-rc.1）。
 
 ## 近期已完成
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
+| — | 上游基线 0.2.0-rc.1 — 会话在首次启动时迁移到 V4 格式（只改写有变化的行，不能回退到 0.18），Edge 自有的设置与提醒服务，DeepSeek Messages API（`/anthropic`）并以 V4.1 Flash 为默认模型，0.2.0 网页客户端 | [#244](https://github.com/pawaca/dsh-edge/pull/244) | 0.19.0 |
+| — | 上游对等检查 — 每个上游插件和工具包都已使用或归类；wiki 覆盖每个上游子系统 | [#243](https://github.com/pawaca/dsh-edge/pull/243) | 0.19.0 |
+| — | Isolated 模式下 shell 命令运行中点停止，2 秒内结束这一轮 | [#245](https://github.com/pawaca/dsh-edge/pull/245) | 0.19.0 |
+| — | 0.18 的 DeepSeek 地址迁移到 Messages 根地址；网关返回 404 时给出说明 | [#246](https://github.com/pawaca/dsh-edge/pull/246) | 0.19.0 |
+| — | 安装器：重置丢失的 owner 访问密钥（"Update and reset the access key"）；修复 macOS 上的 `kill EPERM` | [#249](https://github.com/pawaca/dsh-edge/pull/249)、[#247](https://github.com/pawaca/dsh-edge/pull/247) | 0.19.0 |
 | [#98](https://github.com/pawaca/dsh-edge/issues/98) | Linux 容器运行时 — "+ Work on code projects"（Workers Paid）：容器挂在实例 DO 上，镜像 `docker.io/pawaca/dsh-edge-computer:<version>`，带 git、node 22、npm、python3 | [#217](https://github.com/pawaca/dsh-edge/pull/217)、[#218](https://github.com/pawaca/dsh-edge/pull/218)、[#219](https://github.com/pawaca/dsh-edge/pull/219)、[#226](https://github.com/pawaca/dsh-edge/pull/226) | 0.18.0 |
 | — | 按命令路由 bash — 文件与文本操作留在轻量 shell，只有 Linux 才有的程序在容器中运行；轻量 shell 跑不了且未改动文件的命令会在容器中重跑 | [#221](https://github.com/pawaca/dsh-edge/pull/221)、[#223](https://github.com/pawaca/dsh-edge/pull/223)、[#224](https://github.com/pawaca/dsh-edge/pull/224) | 0.18.0 |
 | — | 运行时设置 — 设置页、`/api/runtime`、容器状态与**立即休眠**、路由与空闲时长设置 | [#227](https://github.com/pawaca/dsh-edge/pull/227)、[#228](https://github.com/pawaca/dsh-edge/pull/228) | 0.18.0 |
@@ -15,7 +20,7 @@
 | — | 系统提示词 — Edge 人设、工作目录、层级限制；按所有者时区告知当前日期 | [#236](https://github.com/pawaca/dsh-edge/pull/236) | 0.18.0 |
 | — | 非 UTF-8 命令输出按终端方式解码 | [#233](https://github.com/pawaca/dsh-edge/pull/233) | 0.18.0 |
 | [#104](https://github.com/pawaca/dsh-edge/issues/104) | 工作流工具 — 每次运行一个 Dynamic Worker 的引擎（仅 Isolated） | [#210](https://github.com/pawaca/dsh-edge/pull/210)、[#212](https://github.com/pawaca/dsh-edge/pull/212) | 0.17.0 |
-| [#102](https://github.com/pawaca/dsh-edge/issues/102) | 代码运行时 — 在每次运行一个的 Dynamic Worker 上提供 `run_code`（PTC `both`），用 sucrase 处理 TypeScript（仅 Isolated） | [#211](https://github.com/pawaca/dsh-edge/pull/211)、[#212](https://github.com/pawaca/dsh-edge/pull/212) | 0.17.0 |
+| [#102](https://github.com/pawaca/dsh-edge/issues/102) | 代码运行时（0.19.0 起为 PTC 运行时）— 在每次运行一个的 Dynamic Worker 上提供 `run_code`（PTC `both`），用 sucrase 处理 TypeScript（仅 Isolated） | [#211](https://github.com/pawaca/dsh-edge/pull/211)、[#212](https://github.com/pawaca/dsh-edge/pull/212) | 0.17.0 |
 | — | 运行时 provider 框架（Direct / Dynamic Worker 目录，按 provider 决定的能力） | [#209](https://github.com/pawaca/dsh-edge/pull/209) | 0.17.0 |
 | [#113](https://github.com/pawaca/dsh-edge/issues/113) | MCP 客户端 — Streamable HTTP 连接器（Edge 自有 `edge-mcp-client`、bearer/OAuth 认证、meta-tool 模式） | [#186](https://github.com/pawaca/dsh-edge/pull/186)、[#189](https://github.com/pawaca/dsh-edge/pull/189)、[#191](https://github.com/pawaca/dsh-edge/pull/191)–[#203](https://github.com/pawaca/dsh-edge/pull/203) | 0.16.0 |
 | [#187](https://github.com/pawaca/dsh-edge/issues/187) | 按连接器的 MCP 工具策略（`allow_all` / `read_only` / `approve_all`） | [#192](https://github.com/pawaca/dsh-edge/pull/192)、[#193](https://github.com/pawaca/dsh-edge/pull/193) | 0.16.0 |
@@ -39,6 +44,28 @@
 | [#45](https://github.com/pawaca/dsh-edge/issues/45) | Spill 存储（VFS 后端 EdgeSpillStore） | [#54](https://github.com/pawaca/dsh-edge/pull/54) | 0.5.2 |
 | [#44](https://github.com/pawaca/dsh-edge/issues/44) | Compaction + Token Meter + 会话标题自动生成 | [#50](https://github.com/pawaca/dsh-edge/pull/50) | 0.5.1 |
 
+## 上游对等缺口
+
+Edge 尚未挂载的上游 0.2.0-rc.1 包，来自 `apps/dsh-edge/upstream-parity.json`（`pnpm run upstream-parity` 列出全部条目）。除非注明，均未建 issue。
+
+| 优先级 | 包 | 带来什么 |
+|---|---|---|
+| P1 | `dsh-llm-retry` | 在持久化的步骤边界重试失败的模型请求；目前一次网络抖动或限流就会让这一轮失败 |
+| P1 | `dsh-fs-observation-policy` | 文件工具的"先读后写"和"读后被改"保护 |
+| P1 | `dsh-repeat-tool-reminder` | 模型重复相同工具调用时给出提示（上游默认开启） |
+| P1 | `dsh-session-checkpoint-policy` | 在模型请求和有副作用的工具之前做持久化检查点 — 需先对照 Edge 的 flush 模型评估 |
+| P2 | `dsh-tool-todo`、`dsh-tool-fs-search`、`dsh-agent-instructions` | 待办列表、`grep`/`glob`、`AGENTS.md` 加载 — [#234](https://github.com/pawaca/dsh-edge/issues/234) |
+| P2 | `dsh-tool-present`、`dsh-workspace-changes` | 交付物：声明的文件与每轮改动的文件（见[交付物](Deliverables-zh)） |
+| P2 | `dsh-mcp-resources` | MCP 资源发现与读取 |
+| P2 | `dsh-tool-subagent-control`、`dsh-subagent-fork-in-process` | 向运行中的子代理发消息、中断和列出；fork 子代理 |
+| P2 | `dsh-command-compact`、`dsh-command-goal`、`dsh-command-feedback` | `/compact`、`/goal`、`/feedback` |
+| P2 | `dsh-session-stats`、`dsh-session-turn-outline`、`dsh-session-log-export` | 会话统计与轮次大纲投影；会话日志导出 |
+| P2 | `dsh-compaction-image-offload` | 路由因图片超出预算拒绝请求时卸载图片 |
+| P2 | `dsh-client-ui-settings-agent-loop`、`dsh-client-ui-settings-web-search` | 替代 0.18 的插件配置卡片，这些卡片已移入 Edge 未提供的插件管理器 |
+| P3 | shell 与子代理的设置页、`dsh-tool-ralph`、`dsh-tool-session-query`、子代理模型选择 | 可选或影响较小的上游功能 |
+
+0.19.0 的已知限制：升级后不支持回退到 0.18；Agent 预设页的介绍提到了上游的 Creator 模式，Edge 不提供该模式。
+
 ## 第一层 — 中等集成
 
 无平台障碍的上游插件。需要适配器代码或依赖接线。全部免费 plan。
@@ -56,7 +83,7 @@
 | # | 标题 | 依赖 | Plan | 工作量 |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | 会话查询 — DO SQL FTS5 | 无 | 全部 | 周 |
-| [#96](https://github.com/pawaca/dsh-edge/issues/96) | 用 ApiProxyService 替换 createEdgeApi() | #92；子代理 ✅（#105）；上游发布 ApiProxyService 包（0.1.5-rc.2 基线中没有） | 全部 | 周 |
+| [#96](https://github.com/pawaca/dsh-edge/issues/96) | 用 ApiProxyService 替换 createEdgeApi() | #92；子代理 ✅（#105）；上游发布 ApiProxyService 包（0.2.0-rc.1 基线中没有） | 全部 | 周 |
 | [#114](https://github.com/pawaca/dsh-edge/issues/114) | Steer 模式 UI 调查 | 无 | 全部 | 天 |
 
 ## 第三层 — 平台扩展

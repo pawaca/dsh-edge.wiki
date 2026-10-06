@@ -10,7 +10,7 @@ dsh-edge wraps published `@deepseek-ai/dsh-*` packages. Upstream ships fast, Edg
 
 - **`CLAUDE.md`** — a one-line pointer that tells Claude Code to read `AGENTS.md`. Avoids rule duplication.
 - **`AGENTS.md`** — the single source of truth: ownership boundaries, commands, runtime invariants, change discipline, review workflow, release procedure, and git hygiene.
-- **`.agents/skills/`** — three specialized skill files that encode the pre-push, code review, and review-loop workflows as structured instructions.
+- **`.agents/skills/`** — four specialized skill files that encode the pre-push, code review, review-loop, and release workflows as structured instructions (mirrored under `.claude/skills/`).
 
 ## File Structure
 
@@ -29,8 +29,11 @@ dsh-edge wraps published `@deepseek-ai/dsh-*` packages. Upstream ships fast, Edg
         │   └── agents/openai.yaml         # Codex agent config
         ├── dsh-code-review/
         │   └── SKILL.md                   # Code review skill
-        └── dsh-pre-push-checks/
-            ├── SKILL.md                   # Pre-push skill
+        ├── dsh-pre-push-checks/
+        │   ├── SKILL.md                   # Pre-push skill
+        │   └── agents/openai.yaml         # Codex agent config
+        └── dsh-release/
+            ├── SKILL.md                   # Release skill
             └── agents/openai.yaml         # Codex agent config
 ```
 
@@ -58,7 +61,7 @@ The contracts exist to minimize merge conflicts, maximize upstream leverage, pro
 
 **Why:** Mixed versions create invisible incompatibilities between packages designed and tested together.
 
-> ✅ **Compliance**: All 30+ `@deepseek-ai/dsh-*` packages in `standalone/package.json` pin to `0.1.1-rc.2`. All 7 patches are version-bound.
+> ✅ **Compliance**: All 101 `@deepseek-ai/dsh-*` packages in `standalone/package.json` pin to `0.2.0-rc.1` (`dshEdge.upstreamVersion`, 0.19.0). All 6 patches are version-bound.
 
 > ❌ **Violation**: Upgrading `dsh-tools` to `0.1.2` alone while leaving everything else at `0.1.1-rc.2`.
 
@@ -78,7 +81,7 @@ The contracts exist to minimize merge conflicts, maximize upstream leverage, pro
 
 **Why:** Renaming a DO class or changing a binding loses access to all existing state. Breaking session event formats means users lose their conversations.
 
-> ✅ **Compliance**: `DshEdgeInstance` class name and `DSH_EDGE` binding stable since v0.1.0. The 5 SQL tables use additive migrations only.
+> ✅ **Compliance**: `DshEdgeInstance` class name and `DSH_EDGE_INSTANCE` binding stable since v0.1.0. Edge-owned SQL tables are added, never renamed. Stored sessions move between upstream formats in place through the upstream catalog (V3 → V4 in 0.19.0, [#244](https://github.com/pawaca/dsh-edge/pull/244)); the installer warns that such an upgrade cannot be rolled back.
 
 > ❌ **Violation**: Renaming `DshEdgeInstance` to `EdgeDurableObject` — all existing DO instances become unreachable.
 
@@ -143,7 +146,7 @@ The contracts exist to minimize merge conflicts, maximize upstream leverage, pro
 
 **Why:** Without a version-bound filename, patches silently outlive their purpose. Without a failing-without test, patches become no-ops.
 
-> ✅ **Compliance**: All 7 patches include the upstream version in their filename: `@deepseek-ai__dsh-workspace@0.1.5-rc.2.patch`.
+> ✅ **Compliance**: All 6 patches under `apps/dsh-edge/standalone/patches/` carry the upstream version in their filename, and `audit.json` records each one's rationale and removal condition. On the 0.2.0-rc.1 baseline (0.19.0): `dsh-api-gateway` (lazy module-level `AbortController`), `dsh-api-session-controller` (no `node:fs` mkdir; Edge owns cold-history activation), `dsh-llm` (attribution version without `node:module`), `dsh-tool-web` (HTML parsing without a global `document`), `dsh-web-fetch-http` (public-target checks per hop over the Workers `fetch`), and `dsh-workspace` (lexical path normalization instead of `realpath`). The 0.18 web-search redirect patch was dropped in [#244](https://github.com/pawaca/dsh-edge/pull/244): one Worker shim serves `fetch(..., { redirect: 'error' })` instead.
 
 > ❌ **Violation**: A patch named `fix-llm-streaming.patch` with no version binding, no test, no removal condition.
 
@@ -159,7 +162,7 @@ The contracts exist to minimize merge conflicts, maximize upstream leverage, pro
 
 ## Skills
 
-Skills are structured instruction files (`SKILL.md`) that AI agents load before performing specific workflows. The three skills form a pipeline:
+Skills are structured instruction files (`SKILL.md`) that AI agents load before performing specific workflows. Three skills form the PR pipeline; `dsh-release` runs a release:
 
 ```
 ┌─────────────────────┐
@@ -181,6 +184,7 @@ Skills are structured instruction files (`SKILL.md`) that AI agents load before 
 | `dsh-pre-push-checks` | Select and run minimum-sufficient checks before pushing | Before any push or PR-ready transition |
 | `dsh-code-review` | Review PRs for Edge-specific correctness (8 blocking checks) | Judging review findings; deciding merge-readiness |
 | `codex-review-loop` | Drive PR through bounded review and CI convergence | After opening/updating a PR |
+| `dsh-release` | Preflight, tag, failure handling, and verification of a release (npm, tag, GitHub Release, Container image) | Publishing or recovering a version |
 
 ### dsh-pre-push-checks
 
@@ -215,6 +219,17 @@ A state machine that drives PRs through iterative review rounds:
 - **Convergence enforcement** — 2nd occurrence → general repair; 3rd → strategy reset; every 2 actionable rounds → checkpoint.
 - **Completion contract** — ready-to-merge requires stable HEAD, all items handled, review passed, CI green. Never merges automatically.
 
+## Upstream Baseline Upgrades
+
+Since [#243](https://github.com/pawaca/dsh-edge/pull/243), `AGENTS.md` also defines how an upstream-baseline PR proceeds (0.19.0 moved to 0.2.0-rc.1 this way):
+
+1. Before changing code, run `pnpm run upstream-parity -- docs-diff <new-version>` and record a disposition for every behavior change it lists.
+2. After the bump, run `pnpm run upstream-parity -- refresh` and classify every new entry until `pnpm run upstream-parity` passes (it is part of `pnpm run check`).
+3. List the wiki pages to add, update, or retire. A stable release needs `pnpm run upstream-parity -- wiki <wiki-clone>` passing or an explicit waiver.
+4. Before the first release on the new baseline, run `tests/upgrade-from-release.probe.mjs` from the latest published release.
+
+`AGENTS.md` also sets Durable Object database budgets: billed rows written and read are a correctness requirement on every path, including migrations.
+
 ## Developer Workflow
 
 ### Before Your First Change
@@ -241,6 +256,6 @@ A state machine that drives PRs through iterative review rounds:
 1. Write bilingual release notes + i18n pairing → `pnpm run doc-pairs -- --write`
 2. Merge release PR to main (squash merge)
 3. Tag: `git tag dsh-edge-v<version> && git push origin dsh-edge-v<version>`
-4. Verify: `npm view dsh-edge@<version>` and `gh release view dsh-edge-v<version>`
+4. Verify: `npm view dsh-edge@<version>`, `gh release view dsh-edge-v<version>`, and the Container image tag on Docker Hub (the `dsh-release` skill holds the preflight checks and failure table)
 
 > **Contracts vs. conventions.** These rules are not style preferences — they are invariants that protect durable state, credential safety, and upgrade paths. The underlying principle is **maximize upstream capability leverage**: use published packages as-is, write the smallest possible adapter layer, and ensure that adapter can absorb upstream changes without rewriting.

@@ -20,7 +20,7 @@ All reads and writes flow through `SessionHandle` — there are no id-addressed 
 
 The live write path routes published session events by id to the active write handle via `session/event`, `session/flush`, and `session/disposed` listeners. A completed `flush` is the durability barrier. Crash recovery preserves durably-appended events and truncates only the torn tail of a never-acknowledged append.
 
-Historical session formats are migrated through a static format catalog (`dsh-session-format-catalog`). The current format version is V3.
+Historical session formats are migrated through a static format catalog (`dsh-session-format-catalog`). Since upstream 0.2.0 the current format version is V4 (see [Session Format](Session-Format)).
 
 ## What Edge Changed
 
@@ -48,7 +48,7 @@ Write ownership is tracked via `activeWriteOwners: Set<SessionId>`. The live wri
 Consecutive `assistant/chunk` events are compressed into single storage rows via `packChunkRuns()` and expanded back via `decodeStorageRecord()`. Both functions live in `chunk-rows.ts` — an Edge-owned module adapted from upstream code that was removed from the public API in 0.1.5. Packed row types: `text-chunks`, `reasoning-chunks`, `tool-call-chunks`. Minimum run length: 3 consecutive deltas of the same kind. Reduces DO SQL row count by 5–10× for long sessions.
 
 ### **Replacement** Format migration
-`migrateSession()` converts stored sessions from older formats (V0, V1, V2) to V3 using the upstream `sessionFormatCatalog`. It reads all event rows, feeds them through the catalog's restore pipeline, then atomically replaces the session's events and updates the header version. V0 sessions require a special `reorderV0SurfaceEvents()` pass before migration.
+`migrateStoredSessions()` converts every stored session in an older format (V0–V3) to V4 when the Durable Object starts, using the upstream catalog. Each parent's restore receives its subagent children's catalog evidence, read from DO SQL before any write. All sessions are first restored without writing (preflight); the writes then commit in one transaction with the summary repair. Only rows that differ from the stored ones are rewritten, unless rebuilding the event table costs fewer writes (0.19.0, [#244](https://github.com/pawaca/dsh-edge/pull/244)). V0 sessions require a special `reorderV0SurfaceEvents()` pass before migration. See [Session Format](Session-Format) for the steps and measured cost.
 
 ### **Replacement** Materialized summaries
 `dsh_session_summaries` stores precomputed session-list metadata (updated_at, last_prompt_at, last_seq, blank, title). Updated atomically inside `appendBatch()`'s transaction via `updateSummaryFromBatch()`. List operations read via `SESSION_SUMMARY_MATERIALIZED` — a single JOIN, no subqueries. The subquery-based `SESSION_SUMMARY_SELECT` exists only inside `recomputeSummary()` for boot-time stale-row repair.
@@ -68,7 +68,7 @@ Consecutive `assistant/chunk` events are compressed into single storage rows via
 ## Performance Characteristics
 
 ### Write path
-`appendBatch()` runs inside `storage.transactionSync()`: packs chunk runs, inserts storage records, increments revision, updates materialized summary, acknowledges main-queue inputs, persists schedule changes — all atomic. A typical turn with 50 events produces ~10 storage rows after chunk packing.
+`appendBatch()` runs inside `storage.transactionSync()`: packs chunk runs, inserts storage records, increments revision, updates materialized summary, acknowledges main-queue inputs — all atomic. Since 0.19.0 reminders no longer live in session events: the Edge schedule service keeps them in `dsh_schedule_tasks` (see [Schedule](Schedule)). A typical turn with 50 events produces ~10 storage rows after chunk packing.
 
 ### Read path — session list
 `SESSION_SUMMARY_MATERIALIZED` is a `SELECT ... FROM dsh_sessions JOIN dsh_session_summaries` with pagination by `updated_at DESC`. No event-table access. O(page size).
@@ -77,10 +77,10 @@ Consecutive `assistant/chunk` events are compressed into single storage rows via
 `readHistoryPage()` uses a boundary query to find message-producing surface events, then loads only the needed event window. Bounded by `EDGE_HISTORY_PAGE_LIMITS` (max 65,536 events, 8 MiB stored bytes, 50 messages per page). Packed rows are decoded on read.
 
 ### Boot-time repair
-`syncSummaries()` runs once per DO activation. Detects sessions where the summary revision doesn't match the session revision and recomputes them. Bounded by stale session count (typically zero after normal shutdown).
+`syncSummaries()` runs once per DO activation, in the same transaction as the startup format migration. Detects sessions where the summary revision doesn't match the session revision and recomputes them. Bounded by stale session count (typically zero after normal shutdown).
 
 ### Format migration
-`migrateSession()` runs on first `open()` of a session with a non-current format version. Reads all events, transforms through the format catalog, and atomically replaces. One-time cost per legacy session; subsequent opens skip migration.
+`migrateStoredSessions()` runs at startup while any stored session is in an older format, and writes only the rows the new format changes. On the state the published 0.18.0 creates (10 sessions, 609 event rows) the 0.19.0 migration wrote 55 rows and read about 2,900, in 38–40 ms warm; a second start writes nothing. `open()` still migrates a session found in an older format, as a fallback. One-time cost; afterwards the format check is a header comparison.
 
 ## Architecture Summary
 
@@ -89,7 +89,7 @@ Consecutive `assistant/chunk` events are compressed into single storage rows via
 | DurableObjectSessionPersistence | **Replace** | JSONL file backend |
 | DurableObjectSessionHandle | **Replace** | JSONL file handle |
 | Chunk packing (`chunk-rows.ts`) | **Replace** | Not needed (file I/O has no row limit) |
-| Format migration | **Reuse** | `sessionFormatCatalog` (upstream, used as-is) |
+| Format migration | **Reuse** | Upstream format catalog, used as-is; Edge supplies child evidence and row-level writes |
 | Materialized summaries | **Replace** | In-memory scan (not needed upstream) |
 | Torn-tail repair | **Replace** | JSONL truncation repair |
 

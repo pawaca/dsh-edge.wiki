@@ -10,7 +10,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 - **`CLAUDE.md`** — 单行指针，引导 Claude Code 读取 `AGENTS.md`。避免规则重复。
 - **`AGENTS.md`** — 唯一事实来源：所有权边界、命令、运行时不变量、变更纪律、审查工作流、发布流程和 git 规范。
-- **`.agents/skills/`** — 三个专用技能文件，编码推送前检查、代码审查和审查循环工作流。
+- **`.agents/skills/`** — 四个专用技能文件，编码推送前检查、代码审查、审查循环和发布工作流（在 `.claude/skills/` 下有同样的副本）。
 
 ## 文件结构
 
@@ -29,8 +29,11 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
         │   └── agents/openai.yaml         # Codex agent 配置
         ├── dsh-code-review/
         │   └── SKILL.md                   # 代码审查技能
-        └── dsh-pre-push-checks/
-            ├── SKILL.md                   # 推送前检查技能
+        ├── dsh-pre-push-checks/
+        │   ├── SKILL.md                   # 推送前检查技能
+        │   └── agents/openai.yaml         # Codex agent 配置
+        └── dsh-release/
+            ├── SKILL.md                   # 发布技能
             └── agents/openai.yaml         # Codex agent 配置
 ```
 
@@ -58,7 +61,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 **原因：** 混合版本会在原本一起设计和测试的包之间产生隐性不兼容。
 
-> ✅ **合规**：`standalone/package.json` 中 30+ 个包全部锁定 `0.1.1-rc.2`。7 个补丁全部版本绑定。
+> ✅ **合规**：`standalone/package.json` 中 101 个 `@deepseek-ai/dsh-*` 包全部锁定 `0.2.0-rc.1`（`dshEdge.upstreamVersion`，0.19.0）。6 个补丁全部版本绑定。
 
 > ❌ **违规**：单独升级 `dsh-tools` 到 `0.1.2`，而其他包保持 `0.1.1-rc.2`。
 
@@ -78,7 +81,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 **原因：** 重命名类或更改 binding 会失去所有已有状态的访问权。破坏 session event 格式意味着用户丢失对话。
 
-> ✅ **合规**：`DshEdgeInstance` 类名和 `DSH_EDGE` binding 自 v0.1.0 以来保持稳定。5 个 SQL 表仅增量迁移。
+> ✅ **合规**：`DshEdgeInstance` 类名和 `DSH_EDGE_INSTANCE` binding 自 v0.1.0 以来保持稳定。Edge 自有的 SQL 表只新增、不改名。已存会话通过上游格式目录原地迁移到新格式（0.19.0 中 V3 → V4，[#244](https://github.com/pawaca/dsh-edge/pull/244)）；安装器会提示这类升级不能回退。
 
 > ❌ **违规**：将 `DshEdgeInstance` 重命名为 `EdgeDurableObject`——所有现有 DO 实例变得不可访问。
 
@@ -143,7 +146,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 **原因：** 没有版本绑定文件名，补丁会静默超出其用途。没有无补丁则失败的测试，补丁变成空操作。
 
-> ✅ **合规**：7 个补丁文件名包含上游版本：`@deepseek-ai__dsh-workspace@0.1.5-rc.2.patch`。
+> ✅ **合规**：`apps/dsh-edge/standalone/patches/` 下的 6 个补丁文件名都包含上游版本，`audit.json` 记录了每个补丁的理由和移除条件。在 0.2.0-rc.1 基线（0.19.0）上：`dsh-api-gateway`（模块级 `AbortController` 延迟创建）、`dsh-api-session-controller`（去掉 `node:fs` mkdir；冷历史激活由 Edge 负责）、`dsh-llm`（不用 `node:module` 取得署名版本）、`dsh-tool-web`（没有全局 `document` 也能解析 HTML）、`dsh-web-fetch-http`（在 Workers `fetch` 上逐跳检查公网目标）和 `dsh-workspace`（用词法路径规范化代替 `realpath`）。0.18 的 web-search 重定向补丁在 [#244](https://github.com/pawaca/dsh-edge/pull/244) 中移除，改由一个 Worker 垫片处理 `fetch(..., { redirect: 'error' })`。
 
 > ❌ **违规**：名为 `fix-llm-streaming.patch` 的补丁，没有版本绑定、没有测试、没有移除条件。
 
@@ -159,7 +162,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 ## 技能
 
-技能是结构化指令文件（`SKILL.md`），AI agent 在执行特定工作流前加载。三个技能形成流水线：
+技能是结构化指令文件（`SKILL.md`），AI agent 在执行特定工作流前加载。三个技能组成 PR 流水线；`dsh-release` 负责发布：
 
 ```
 ┌─────────────────────┐
@@ -181,6 +184,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 | `dsh-pre-push-checks` | 选择并运行推送前的最小充分检查 | 任何推送或 PR ready 转换前 |
 | `dsh-code-review` | 按 Edge 特定正确性审查 PR（8 项阻塞检查） | 判断审查发现；决定是否可合并 |
 | `codex-review-loop` | 驱动 PR 通过有界的审查和 CI 收敛 | 开启/更新 PR 后 |
+| `dsh-release` | 发布的预检、打标签、失败处理和验证（npm、tag、GitHub Release、Container 镜像） | 发布或恢复某个版本时 |
 
 ### dsh-pre-push-checks
 
@@ -215,6 +219,17 @@ dsh-edge PR 的八项阻塞检查：
 - **收敛执行** — 第 2 次 → 通用修复；第 3 次 → 策略重置；每 2 轮可行动 → 检查点。
 - **完成契约** — 可合并要求稳定 HEAD、所有项目已处理、审查通过、CI 绿色。永远不自动合并。
 
+## 上游基线升级
+
+自 [#243](https://github.com/pawaca/dsh-edge/pull/243) 起，`AGENTS.md` 还规定了上游基线 PR 的流程（0.19.0 就是这样升到 0.2.0-rc.1 的）：
+
+1. 改代码之前运行 `pnpm run upstream-parity -- docs-diff <new-version>`，并为它列出的每项行为变化记录处置方式。
+2. 升级版本后运行 `pnpm run upstream-parity -- refresh`，把每个新条目都归类，直到 `pnpm run upstream-parity` 通过（它是 `pnpm run check` 的一部分）。
+3. 列出需要新增、更新或退役的 wiki 页面。正式版要求 `pnpm run upstream-parity -- wiki <wiki-clone>` 通过，或得到明确豁免。
+4. 新基线上的首个版本发布前，从最新已发布版本运行 `tests/upgrade-from-release.probe.mjs`。
+
+`AGENTS.md` 还规定了 Durable Object 数据库预算：计费的写入行数和读取行数在每条路径（包括迁移）上都是正确性要求。
+
 ## 开发者工作流
 
 ### 首次变更前
@@ -241,6 +256,6 @@ dsh-edge PR 的八项阻塞检查：
 1. 编写双语发布说明 + i18n 配对 → `pnpm run doc-pairs -- --write`
 2. 合并发布 PR 到 main（squash merge）
 3. 打标签：`git tag dsh-edge-v<version> && git push origin dsh-edge-v<version>`
-4. 验证：`npm view dsh-edge@<version>` 和 `gh release view dsh-edge-v<version>`
+4. 验证：`npm view dsh-edge@<version>`、`gh release view dsh-edge-v<version>` 以及 Docker Hub 上的 Container 镜像标签（预检和失败处理表见 `dsh-release` 技能）
 
 > **契约 vs. 惯例。** 这些规则不是风格偏好——它们是保护持久状态、凭据安全和升级路径的不变量。底层原则是**最大化利用上游能力**：原样使用已发布的包，编写最小可能的适配层，确保该适配器能在无需重写的情况下吸收上游变更。

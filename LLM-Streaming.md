@@ -16,10 +16,16 @@ The LLM subsystem (`ctx.llm`) provides the complete model interaction stack:
 ## What Edge Changed
 
 ### LlmRuntime
-`LlmRuntime` is installed as-is. Streaming protocol, block assembly, retry policy, model discovery, and the `llm/stream` waterfall are entirely upstream code.
+`LlmRuntime` is installed as-is. Streaming protocol, block assembly, retry-policy resolution, model discovery, and the `llm/stream` waterfall are entirely upstream code.
+
+Since upstream 0.2.0 one adapter call is one provider attempt: retrying a failed request is the job of `@deepseek-ai/dsh-llm-retry`, which answers `agent/request-error` at a durable step boundary. Edge does not mount it yet (a P1 gap), so a transient network error or rate limit fails the turn.
 
 ### DeepSeek adapter
-The upstream `dsh-llm-deepseek` adapter is installed as-is. It registers the `deepseek-official` provider, implements the streaming contract over the DeepSeek API, handles context-window overflow mapping, and provides model catalog and reasoning effort metadata. No Edge-specific adapter code.
+Since 0.19.0 ([#244](https://github.com/pawaca/dsh-edge/pull/244)) Edge mounts the upstream `@deepseek-ai/dsh-llm-deepseek-api-key` plugin; upstream 0.2.0 split `dsh-llm-deepseek` into an API-key and an account variant, and Edge declines the account sign-in. The plugin registers the `deepseek-official` provider and speaks only DeepSeek's Anthropic-compatible Messages API (`<baseURL>/v1/messages`). It handles context-window overflow mapping and provides the model catalog and reasoning-effort metadata. The adapter itself is unmodified; Edge adds three thin pieces (`src/edge-llm-settings.ts`, `src/fetch-redirect-error.ts`):
+
+  - **Live settings.** Upstream 0.2.0 providers take live configuration from the plugin Loader entry. Edge has no Loader, so it registers the provider's settings namespace itself under the upstream entry id `llm-deepseek` (the deployment values are its base), names the provider's fiber as that entry so the Models page finds it, and commits each saved change into the running provider. Models page edits made on 0.18, stored under `llm-deepseek`, keep applying.
+  - **Legacy endpoint mapping** (0.19.0, [#246](https://github.com/pawaca/dsh-edge/pull/246)). DeepSeek's OpenAI-compatible root, which 0.18 used, answers 404 on the Messages wire. `https://api.deepseek.com`, `/v1`, and `/beta` map to `https://api.deepseek.com/anthropic`, both in `DEEPSEEK_BASE_URL` and in a Base URL saved on the Models page (rewritten once on start, so the page shows the value in use). Any other endpoint, such as a gateway, is kept; if it answers 404, the turn's error adds a hint that the endpoint may not serve the Messages API and where to change it (the Models page or `DEEPSEEK_BASE_URL`). The hint does not repeat the endpoint, which may carry a credential.
+  - **`redirect: 'error'`.** Workers `fetch()` rejects this mode, which upstream providers use to refuse redirects. One shim imported first by the Worker entry serves it as the Fetch standard defines: request without following, and fail as a network error when a redirect arrives.
 
 ### Configuration via Worker environment
 Edge configures the adapter through Worker environment variables instead of upstream's CLI flags or config files:
@@ -27,13 +33,16 @@ Edge configures the adapter through Worker environment variables instead of upst
 | Environment Variable | Default | Purpose|
 |---|---|---|
 | `DEEPSEEK_API_KEY` | — | Provider authentication (BYOK)|
-| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | API endpoint (custom deployments)|
-| `DEEPSEEK_MODEL` | `deepseek-v4-flash` | Deployment default model, used for new sessions until the owner first picks a model (0.18.0, #240)|
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com/anthropic` | Messages API endpoint (custom deployments). DeepSeek's legacy roots map to the default (0.19.0)|
+| `DEEPSEEK_MODEL` | `deepseek-flash` | Deployment default model, used for new sessions until the owner first picks a model (0.18.0, [#240](https://github.com/pawaca/dsh-edge/pull/240); DeepSeek-V4.1-Flash since 0.19.0)|
 | `DEEPSEEK_MAX_OUTPUT_TOKENS` | `256000` | Output token cap per request|
 | `DEEPSEEK_REASONING_EFFORT` | `high` | Thinking depth (off/low/high/max)|
 | `DEEPSEEK_STREAM_IDLE_TIMEOUT_MS` | `120000` | Max silence before stream abort|
 
 All variables are validated at DO initialization (`deepseek.ts`). Invalid values throw immediately — no silent fallbacks.
+
+### Model catalog
+Since 0.19.0 the upstream catalog is DeepSeek-V4.1-Flash (`deepseek-flash`, image input) and V4 Pro (`deepseek-v4-pro`); upstream removed V4 Flash and the vision preview. Existing sessions keep the model they recorded, and the DeepSeek API still accepts the 0.18 ids. A Models page edit made on 0.18 stores the whole model list, so such an instance may still list the 0.18 ids.
 
 ### Model selection persistence
 `EdgeModelSelectionBridge` persists per-session model selections to DO KV (`dsh-edge:session-model:{id}`). Upstream stores selections in the local filesystem. The bridge provides an in-memory cache with async KV fallback, matching upstream's three-level resolution: session log → saved selection → default.
@@ -60,7 +69,7 @@ Both backends accept the same image formats and sizes at upload (PNG/JPEG; 4 per
 - Streaming protocol (StreamChunk union, ordering invariants)
 - Adapter contract (10 invariants, single-attempt-per-call)
 - Block assembly and message freezing
-- Retry policy (default: 5 retries, exponential backoff)
+- Retry policy resolution (default: 5 retries, exponential backoff). The policy is applied only by `dsh-llm-retry`, which Edge does not mount yet
 - Token accounting and billing calculation
 - Model catalog and reasoning effort resolution
 - `llm/stream` waterfall interception
@@ -81,10 +90,11 @@ Edge uses a Bring Your Own Key model — the user provides their DeepSeek API ke
 | Component | Category | Edge Code|
 |---|---|---|
 | LlmRuntime |  | One `ctx.plugin()` call|
-| DeepSeek adapter |  | One `ctx.plugin()` call + config|
-| Env var configuration |  | `deepseek.ts` (~80 lines)|
-| Model selection bridge |  | `model-selection-bridge.ts` (~60 lines)|
-| Upload index |  | `do-upload-index.ts` (~40 lines)|
+| DeepSeek adapter |  | `edge-llm-settings.ts`: mount, live settings, 404 hint|
+| `redirect: 'error'` shim |  | `fetch-redirect-error.ts` (~20 lines)|
+| Env var configuration |  | `deepseek.ts` (~100 lines, including the legacy endpoint mapping)|
+| Model selection bridge |  | `model-selection-bridge.ts` (~90 lines)|
+| Upload index |  | `do-upload-index.ts` (~90 lines)|
 
 >
-**Key observation**: The LLM subsystem is the most critical upstream capability and requires zero business-logic adaptation. All Edge-owned code is configuration mapping (env vars → plugin config) and storage delegation (filesystem → DO KV). The streaming protocol, adapter, assembly, and retry logic are 100% upstream.
+**Key observation**: The LLM subsystem is the most critical upstream capability and requires zero business-logic adaptation. All Edge-owned code is configuration mapping (env vars and the `llm-deepseek` settings namespace → plugin config), storage delegation (filesystem → DO KV), and one Fetch-standard shim. The streaming protocol, adapter, and assembly are 100% upstream; request retries wait on mounting upstream `dsh-llm-retry`.
