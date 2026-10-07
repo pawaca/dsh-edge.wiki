@@ -20,7 +20,7 @@ The summarization call replays the system prompt, tool schemas, and shadowed-reg
 ## What Edge Changed
 
 ### All compaction plugins
-Both `BasicCompactionEngine` and `ToolResultPruner` are installed as-is with zero Edge-specific code. No configuration overrides, no adapter, no patches. Compaction uses the same LLM provider (DeepSeek) that handles regular turns, so it works automatically once `LlmRuntime` is available.
+Both `BasicCompactionEngine` and `ToolResultPruner` are installed as-is with zero Edge-specific code. No configuration overrides, no adapter, no patches. Compaction uses the same LLM provider (DeepSeek) that handles regular turns, so it works automatically once `LlmRuntime` is available. Since 0.22.0 ([#279](https://github.com/pawaca/dsh-edge/pull/279)) the upstream `/compact` command (`dsh-command-compact`) compacts a session on request through `compaction.compactNow`; it takes no arguments and reports how many history items it compacted.
 
 ## What Edge Did NOT Change
 

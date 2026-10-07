@@ -20,7 +20,7 @@
   - **`handleEdgeRemote` 桩已删除** — 整个 `edge-remotes.ts` 文件已删除。代码库中不再有手写 RPC 桩。
   - **客户端 UI** — `dsh-client-ui-commands`（Web 客户端包中的插件之一）在 composer 中渲染 `/` 命令菜单，查询实时 `CommandRuntime` 目录。
 
-当前没有注册任何 Edge 自有命令。0.11.0 起上游 `dsh-plan-mode` 插件通过 `ctx.inject(['commands'])` 注册 `/plan`（`/plan`、`/plan <message>`、`/plan off`），`commands/list` 返回 `plan`；见[计划模式](Plan-Mode-zh)。任何插件调用 `ctx.commands.register(...)` 都会让其命令出现在客户端 `/` 菜单中并可执行。
+当前没有注册任何 Edge 自有命令。0.11.0 起上游 `dsh-plan-mode` 插件通过 `ctx.inject(['commands'])` 注册 `/plan`（`/plan`、`/plan <message>`、`/plan off`）；见[计划模式](Plan-Mode-zh)。自 0.22.0 起（[#279](https://github.com/pawaca/dsh-edge/pull/279)），上游 `dsh-command-compact` 注册 `/compact`（见[压缩](Compaction-zh)），所以 `commands/list` 返回 `compact` 和 `plan`。上游的 `/goal`（`dsh-command-goal`）暂未挂载：其轮次须先在 Edge turn 内运行（见[目标](Goal-zh)，修复正在 [#280](https://github.com/pawaca/dsh-edge/pull/280) 中审查）。上游的 `/feedback`（`dsh-command-feedback`）未挂载：它通过 `node:fs` 在 Harness 主目录下保存匿名用户 id，Workers 无法持久保存。任何插件调用 `ctx.commands.register(...)` 都会让其命令出现在客户端 `/` 菜单中并可执行。
 
 ## 与技能的关系
 

@@ -22,6 +22,15 @@
 
 "设置 → 插件"现在显示带真实阶段的宿主组合。它一上线就暴露 `DirectoryPickerController` 处于 `pending`（其 `directoryPicker` inject 从未被提供）；0.11.0 在 [#141](https://github.com/pawaca/dsh-edge/pull/141) 中修复了这一点，该行现在显示 `active`。
 
+### “设置”标签页（0.22.0）
+
+上游在插件管理器页面上渲染插件配置卡片。Edge 不提供该页面：该页面通过运行时 Loader 安装和卸载插件，而 Edge 没有 Loader。自 0.22.0 起（[#278](https://github.com/pawaca/dsh-edge/pull/278)），`dsh-edge-client-ui` 在只读的“插件列表”旁边增加一个“设置”标签页（`settings.plugins.tab`）。该标签页声明 `plugins.item` 插槽，并按上游的方式渲染每张卡片（标题、摘要、表单）。两张上游卡片原样提供：
+
+- **Agent 循环**（`dsh-client-ui-settings-agent-loop`）：并行工具调用数，命名空间 `agent-loop`。
+- **网页搜索**（`dsh-client-ui-settings-web-search`）：API key（存放在设置文档之外）、接口地址和每次请求的搜索次数，命名空间 `web-search-deepseek`。
+
+`src/edge-plugin-settings.ts` 以上游的条目 id 注册这两个命名空间，按它们挂载插件，并把保存的值提交给正在运行的插件，与 `edge-llm-settings.ts` 为模型页所做的相同。保存的接口地址必须通过 `DEEPSEEK_SEARCH_BASE_URL` 的校验，并去掉结尾的 `/` 后交给提供者。已不再合法的存储值（例如 0.18 的卡片保存的值）会在启动时丢弃，而不会让运行时无法启动。打包脚本把卡片对 `dsh-client-ui-plugin-manager` 的依赖改为 `dsh-edge-client-ui`，即在 Edge 上声明该插槽的包。
+
 ## 为什么不是 Loader
 
 Edge 使用**静态组装**而非动态加载。所有插件在部署时由 `assemble-standalone-web.mjs` 预构建，通过 `expected-boot-graph.json` 验证，作为 Cloudflare Assets 分发。没有 cordis Loader，没有运行时包发现，没有 per-session preset 切换。因此清单读取的是两个静态来源的投影，而不是实时 Loader。

@@ -29,7 +29,7 @@ The roster follows upstream 0.2.0's Web composition, except for client plugins w
   - product analytics (`dsh-client-product-analytics`);
   - the PTY terminal (`dsh-api-terminal-controller`, `dsh-client-ui-sidebar-terminal`; see [PTY Session](PTY-Session));
   - DeepSeek account sign-in (`dsh-client-ui-settings-account`; Edge authenticates with an API key);
-  - the plugin manager (`dsh-client-ui-plugin-manager`) and the settings pages that mount inside it (shell, agent loop, subagent, web search);
+  - the plugin manager (`dsh-client-ui-plugin-manager`) and the shell and subagent settings pages that mount inside it. Since 0.22.0 the agent-loop and web-search pages ship: Edge hosts their cards in Settings → Built-in plugins and serves their namespaces (see [Plugin Inventory](Plugin-Inventory));
   - the session-log upload preference (`dsh-client-ui-settings-session-log`) and the permission-preset picker (`dsh-client-ui-permission-presets`).
 
 Upstream loads each browser plugin's Host-half `Config` through the Loader and serves it as a settings namespace named by the plugin's Web composition entry id. Edge has no Loader, so it registers the same schemas under the same ids for the shipped client (theme, language, transcript view, busy-send behavior, the preview notice, developer tools); a test fails when a shipped client plugin gains live settings without a registration. Edge's only base override keeps chat links opening in a new browser tab, as before 0.19 (the in-app browser is one setting away). The settings controller reports no local settings document, so the page offers no "Open configuration file" action.

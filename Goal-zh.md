@@ -21,6 +21,8 @@
 
 四个 goal 插件和 `SessionProjectionCache` 全部原封安装。模型工具、提示词注入、续跑逻辑、状态管理、GoalBar UI 和投影缓存完全是上游代码。
 
+**已知缺口：** 上游的轮次驱动在 agent 空闲后、即 Edge turn 关闭之后才排入下一轮，所以轮次在 turn 之外运行：其事件经延迟投递到达，turn 时限和停止功能也管不到它。在 turn 之外启用的目标（GoalBar 的“恢复”按钮、`goals/create`），其轮次会立即失败，报错 `File operations are only available during an active turn.`，因为文件工具需要 turn 的工作区范围。出于同样原因，上游 `/goal`（`dsh-command-goal`）未挂载。让每一轮都在 Edge turn 内运行的修复正在审查中（[#280](https://github.com/pawaca/dsh-edge/pull/280)）。
+
 ### 传输桥 — Goal 投影推送
 
 GoalService 注册了 `'goal'` 投影。Edge 通过通用的 `onChanged` 桥捕获变更——覆盖 goal、title 和所有未来的投影键——在 flush 后以 WebSocket 帧推送。

@@ -29,7 +29,7 @@ Edge 不自行编写 Web Client。独立组装脚本（`standalone/scripts/assem
   - 产品统计（`dsh-client-product-analytics`）；
   - PTY 终端（`dsh-api-terminal-controller`、`dsh-client-ui-sidebar-terminal`；见 [PTY 会话](PTY-Session-zh)）；
   - DeepSeek 账号登录（`dsh-client-ui-settings-account`；Edge 使用 API key 认证）；
-  - 插件管理器（`dsh-client-ui-plugin-manager`）及挂在其中的设置页（shell、agent loop、子代理、web 搜索）；
+  - 插件管理器（`dsh-client-ui-plugin-manager`）及挂在其中的 shell 和子代理设置页。自 0.22.0 起提供 agent loop 和 web 搜索两个设置页：Edge 在“设置 → 内置插件”中承载它们的卡片，并提供它们的设置命名空间（见[插件清单](Plugin-Inventory-zh)）；
   - 会话日志上传偏好（`dsh-client-ui-settings-session-log`）和权限预设选择器（`dsh-client-ui-permission-presets`）。
 
 上游通过 Loader 加载每个浏览器插件宿主端的 `Config`，并以该插件在 Web 组合中的条目 id 作为设置命名空间提供。Edge 没有 Loader，因此为随附的客户端以相同 id 注册相同的 schema（主题、语言、对话视图、忙碌时发送行为、预览提示、开发者工具）；某个随附的客户端插件新增实时设置而未登记时，会有测试失败。Edge 唯一的基础值覆盖是让对话中的链接仍在浏览器新标签页打开，和 0.19 之前一样（改一项设置即可使用应用内浏览器）。设置控制器报告没有本地设置文件，因此页面不提供"打开配置文件"操作。

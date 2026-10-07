@@ -14,7 +14,7 @@
 ## Edge 改了什么
 
 ### **直接复用** 两个服务
-`SessionProjectionRegistry` 和 `SessionProjectionCache`（v0.1.2-rc.1）全部原封安装。注册表驱动计算，缓存通过 `storageDomain`（由 `DurableObjectStorageBackend` 支撑）处理持久化。所有投影单元注册（goal、title、sessionListMetadata）来自上游插件。Edge 的自定义 `agentPreset` 投影声明 `stateVersion: 1` 用于缓存失效。
+`SessionProjectionRegistry` 和 `SessionProjectionCache`（v0.1.2-rc.1）全部原封安装。注册表驱动计算，缓存通过 `storageDomain`（由 `DurableObjectStorageBackend` 支撑）处理持久化。所有投影单元注册（goal、title、sessionListMetadata）来自上游插件。自 0.22.0 起（[#281](https://github.com/pawaca/dsh-edge/pull/281)），为网页聊天视图挂载了上游 `dsh-session-stats`（`sessionStats`：整个会话的 turn 数、step 数，以及模型、工具、首 token 和解码耗时）。它的状态大小固定，存放在会话已有的缓存文档中，并从恢复会话时本就会加载的日志折叠而来，所以不增加存储读取。上游 `dsh-session-turn-outline`（`turnOutline`）未挂载：它为每个 turn 保留一条预览且没有上限，而缓存把一个会话的所有 projection 存为一个 Durable Object 值。Edge 的自定义 `agentPreset` 投影声明 `stateVersion: 1` 用于缓存失效。
 
 ### **传输桥** WebSocket 投影推送
 上游客户端从进程内内存读取投影。Edge 通过 `sessionProjections.onChanged()` 捕获变更，以 `session/projection` WebSocket 帧推送。桥在事件发生时同步缓冲条目，在 `publishSessionEvent()` 中按 seq 匹配 drain——确保投影在其对应事件持久化后才到达。

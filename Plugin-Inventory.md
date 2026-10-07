@@ -22,6 +22,15 @@ The client plugins `dsh-client-ui-settings-plugins` and `dsh-client-ui-settings-
 
 Settings → Plugins now shows the host composition with real phases. It surfaced `DirectoryPickerController` as `pending` (its `directoryPicker` inject was never provided); 0.11.0 fixed that in [#141](https://github.com/pawaca/dsh-edge/pull/141), so the row reads `active` now.
 
+### Settings tab (0.22.0)
+
+Upstream renders plugin configuration cards on the plugin manager page, which Edge does not ship: that page installs and removes plugins through a runtime Loader the Edge does not have. Since 0.22.0 ([#278](https://github.com/pawaca/dsh-edge/pull/278)) `dsh-edge-client-ui` adds a **Settings** tab next to the read-only **Plugin list** (`settings.plugins.tab`). The tab declares the `plugins.item` slot and renders each card as upstream does (title, summary, form). Two upstream cards ship unchanged:
+
+- **Agent loop** (`dsh-client-ui-settings-agent-loop`): parallel tool calls, namespace `agent-loop`.
+- **Web search** (`dsh-client-ui-settings-web-search`): API key (stored outside the settings document), endpoint, and searches per request, namespace `web-search-deepseek`.
+
+`src/edge-plugin-settings.ts` registers both namespaces under upstream's entry ids, mounts the plugins from them, and commits a saved value into the running plugin, as `edge-llm-settings.ts` does for the Models page. A saved endpoint must pass the `DEEPSEEK_SEARCH_BASE_URL` check and reaches the provider without a trailing slash. A stored value that no longer validates, such as one a 0.18 card saved, is discarded at start instead of stopping the runtime. The assembler maps the cards' `dsh-client-ui-plugin-manager` inject to `dsh-edge-client-ui`, the package that declares the slot on the Edge.
+
 ## Why Not a Loader
 
 Edge uses **static assembly** instead of dynamic loading. All plugins are pre-built at deploy time by `assemble-standalone-web.mjs`, verified against `expected-boot-graph.json`, and served as Cloudflare Assets. There is no cordis Loader, no runtime package discovery, and no per-session preset switching. The inventory therefore reads a projection of the two static sources rather than a live Loader.

@@ -20,7 +20,7 @@
 ## Edge 改了什么
 
 ### 全部压缩插件
-`BasicCompactionEngine` 和 `ToolResultPruner` 全部原封安装，零 Edge 代码。无配置覆盖、无适配器、无补丁。压缩使用与普通 turn 相同的 LLM 提供者（DeepSeek），`LlmRuntime` 可用后即自动工作。
+`BasicCompactionEngine` 和 `ToolResultPruner` 全部原封安装，零 Edge 代码。无配置覆盖、无适配器、无补丁。压缩使用与普通 turn 相同的 LLM 提供者（DeepSeek），`LlmRuntime` 可用后即自动工作。自 0.22.0 起（[#279](https://github.com/pawaca/dsh-edge/pull/279)），上游的 `/compact` 命令（`dsh-command-compact`）通过 `compaction.compactNow` 按需压缩会话；它不接受参数，并报告压缩了多少条历史。
 
 ## Edge 没有改什么
 

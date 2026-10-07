@@ -21,6 +21,8 @@ All goal state is event-sourced: the `goal/change` events in the session log are
 
 All four goal plugins and the `SessionProjectionCache` are installed as-is. Model tools, system prompt injection, continuation logic, state management, GoalBar UI, and projection caching are entirely upstream code.
 
+**Known gap:** upstream's round driver queues each round once the agent is idle, after the Edge turn has closed, so a round runs outside the turn: its events arrive through late delivery, and the turn deadline and Stop do not cover it. A goal armed outside a turn (the GoalBar Resume button, `goals/create`) has its round fail at once with `File operations are only available during an active turn.`, because file tools need the turn's workspace scope. For the same reason upstream `/goal` (`dsh-command-goal`) is not mounted. A fix that runs every round inside an Edge turn is in review ([#280](https://github.com/pawaca/dsh-edge/pull/280)).
+
 ### Transport Bridge — Goal projection push
 
 GoalService registers a `'goal'` projection in `SessionProjectionRegistry`. Edge captures changes via the generic `onChanged` bridge — which covers goal, title, and all future projection keys — and delivers them as WebSocket frames after flush.

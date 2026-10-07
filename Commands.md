@@ -20,7 +20,7 @@ Merged in [#122](https://github.com/pawaca/dsh-edge/pull/122). The upstream `Com
   - **`handleEdgeRemote` stub removed** — the entire `edge-remotes.ts` file was deleted. No manual RPC stubs remain in the codebase.
   - **Client UI** — `dsh-client-ui-commands` (in the Web client bundle) renders the `/` command menu in the composer and queries the live `CommandRuntime` catalog.
 
-No Edge-owned commands are registered yet. Since 0.11.0 the upstream `dsh-plan-mode` plugin registers `/plan` (`/plan`, `/plan <message>`, `/plan off`) through `ctx.inject(['commands'])`, so `commands/list` returns `plan`; see [Plan Mode](Plan-Mode). Any plugin calling `ctx.commands.register(...)` will have its commands appear in the client `/` menu and be executable.
+No Edge-owned commands are registered yet. Since 0.11.0 the upstream `dsh-plan-mode` plugin registers `/plan` (`/plan`, `/plan <message>`, `/plan off`) through `ctx.inject(['commands'])`; see [Plan Mode](Plan-Mode). Since 0.22.0 ([#279](https://github.com/pawaca/dsh-edge/pull/279)) upstream `dsh-command-compact` registers `/compact` (see [Compaction](Compaction)), so `commands/list` returns `compact` and `plan`. Upstream `/goal` (`dsh-command-goal`) is not mounted yet: its rounds must run inside Edge turns first (see [Goal](Goal), fix in review in [#280](https://github.com/pawaca/dsh-edge/pull/280)). Upstream `/feedback` (`dsh-command-feedback`) is not mounted: it stores an anonymous user id through `node:fs` under the Harness home, which Workers cannot persist. Any plugin calling `ctx.commands.register(...)` will have its commands appear in the client `/` menu and be executable.
 
 ## Relationship with Skills
 
