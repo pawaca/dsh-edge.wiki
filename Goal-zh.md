@@ -21,7 +21,7 @@
 
 四个 goal 插件和 `SessionProjectionCache` 全部原封安装。模型工具、提示词注入、续跑逻辑、状态管理、GoalBar UI 和投影缓存完全是上游代码。
 
-**已知缺口：** 上游的轮次驱动在 agent 空闲后、即 Edge turn 关闭之后才排入下一轮，所以轮次在 turn 之外运行：其事件经延迟投递到达，turn 时限和停止功能也管不到它。在 turn 之外启用的目标（GoalBar 的“恢复”按钮、`goals/create`），其轮次会立即失败，报错 `File operations are only available during an active turn.`，因为文件工具需要 turn 的工作区范围。出于同样原因，上游 `/goal`（`dsh-command-goal`）未挂载。让每一轮都在 Edge turn 内运行的修复正在审查中（[#280](https://github.com/pawaca/dsh-edge/pull/280)）。
+**目标轮次在 Edge turn 内运行（0.22.0，[#280](https://github.com/pawaca/dsh-edge/pull/280)）：** 上游的轮次驱动在 agent 空闲后排入下一轮。轮次待开始期间（目标处于激活状态、已启用、未达轮次上限），Edge 保持 turn 打开，并在轮次开始后继续，所以每一轮都带有该 turn 的工作区范围、10 分钟时限、停止功能和实时事件。可能启用目标的调用（`goals/create`、GoalBar 的 `goals/resume`，以及上游 `/goal` 所走的 `commands/execute`）在一个新占用的 turn 内运行；加入已打开的 turn 时，则在该 turn 的工作区范围内运行，所以它们触发的轮次也在其中；调用结果立即返回，turn 在 `ctx.waitUntil` 中继续。停止行为与上游一致：停止或到达时限会取消正在运行的轮次，由驱动持久地暂停目标；在两轮之间，Edge 解除目标的启用（不记录事件，点恢复即可继续）；turn 正在停止时被启用的目标会立即被解除启用。轮次在 30 秒内未开始时，turn 结束前会解除目标的启用。上游 `/goal`（`dsh-command-goal`）已挂载。
 
 ### 传输桥 — Goal 投影推送
 

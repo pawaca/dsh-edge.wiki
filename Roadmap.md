@@ -6,7 +6,7 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.19.3
 
 | # | Title | PR | Version |
 |---|---|---|---|
-| — | Agent-loop and web-search settings cards in Built-in plugins → Settings; upstream `/compact`; session stats; `present` deliverables | [#278](https://github.com/pawaca/dsh-edge/pull/278), [#279](https://github.com/pawaca/dsh-edge/pull/279), [#281](https://github.com/pawaca/dsh-edge/pull/281), [#282](https://github.com/pawaca/dsh-edge/pull/282) | 0.22.0-alpha.1 |
+| — | Agent-loop and web-search settings cards in Built-in plugins → Settings; upstream `/compact` and `/goal`; every goal round inside an Edge turn; session stats; `present` deliverables | [#278](https://github.com/pawaca/dsh-edge/pull/278), [#279](https://github.com/pawaca/dsh-edge/pull/279), [#280](https://github.com/pawaca/dsh-edge/pull/280), [#281](https://github.com/pawaca/dsh-edge/pull/281), [#282](https://github.com/pawaca/dsh-edge/pull/282) | 0.22.0-alpha.1 |
 | [#234](https://github.com/pawaca/dsh-edge/issues/234) | Upstream todo list, `AGENTS.md` instructions, and `glob`/`grep` (Edge-owned over the VFS) | [#268](https://github.com/pawaca/dsh-edge/pull/268), [#269](https://github.com/pawaca/dsh-edge/pull/269), [#270](https://github.com/pawaca/dsh-edge/pull/270), [#272](https://github.com/pawaca/dsh-edge/pull/272) | 0.21.0 |
 | [#253](https://github.com/pawaca/dsh-edge/issues/253) | A late generated title is stored as soon as it changes, so a restart no longer reverts a shown title; Edge CI runs the release workflow's Windows integration and browser snapshots on every change | [#258](https://github.com/pawaca/dsh-edge/pull/258), [#259](https://github.com/pawaca/dsh-edge/pull/259) | 0.19.3 |
 | — | Upstream baseline 0.2.0-rc.2 — no migration (session format stays V4); due reminders are carried out as scheduled user messages; bash path-safety guidance; rc.2 Web client refinements | [#254](https://github.com/pawaca/dsh-edge/pull/254) | 0.19.1 → 0.19.3 |
@@ -59,7 +59,7 @@ The four P1 gaps (`dsh-repeat-tool-reminder`, `dsh-llm-retry`, `dsh-fs-observati
 | P2 | `dsh-workspace-changes` | Per-turn changed files and diffs for the deliverables panel (see [Deliverables](Deliverables)); needs an Edge-owned change source over the VFS |
 | P2 | `dsh-mcp-resources` | MCP resource discovery and reads |
 | P2 | `dsh-tool-subagent-control`, `dsh-subagent-fork-in-process` | Messaging, interrupting, and listing running children; fork subagents |
-| P2 | `dsh-command-goal`, `dsh-command-feedback` | `/goal` (its rounds must run inside Edge turns first; fix in review, [#280](https://github.com/pawaca/dsh-edge/pull/280), see [Goal](Goal)) and `/feedback` (needs an Edge store for its anonymous id) |
+| P2 | `dsh-command-feedback` | `/feedback` (needs an Edge store for its anonymous id) |
 | P2 | `dsh-session-turn-outline`, `dsh-session-log-export` | Turn outline projection (needs a bounded or sharded projection-cache representation); session-log export |
 | P2 | `dsh-compaction-image-offload` | Offloads images when a route rejects a request over its image budget |
 | P3 | settings pages for shell and subagent, `dsh-tool-ralph`, `dsh-tool-session-query`, subagent model selection | Opt-in or lower-impact upstream features |
