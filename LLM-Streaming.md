@@ -18,7 +18,7 @@ The LLM subsystem (`ctx.llm`) provides the complete model interaction stack:
 ### LlmRuntime
 `LlmRuntime` is installed as-is. Streaming protocol, block assembly, retry-policy resolution, model discovery, and the `llm/stream` waterfall are entirely upstream code.
 
-Since upstream 0.2.0 one adapter call is one provider attempt: retrying a failed request is the job of `@deepseek-ai/dsh-llm-retry`, which answers `agent/request-error` at a durable step boundary. Edge does not mount it yet (a P1 gap), so a transient network error or rate limit fails the turn.
+Since upstream 0.2.0 one adapter call is one provider attempt: retrying a failed request is the job of `@deepseek-ai/dsh-llm-retry`, which answers `agent/request-error` at a durable step boundary. Edge mounts it unmodified since 0.20.0 ([#262](https://github.com/pawaca/dsh-edge/pull/262)). The DeepSeek provider's default normal-mode policy applies: a rate limit, server error, timeout, transport error, or empty response is retried within the turn up to five times, waiting 0.5–10 s or as long as the provider's `Retry-After` asks; each retry is logged (`llm/retry`, `llm/retry-started`) before its wait. An error a retry cannot fix, such as an unknown model (404), is not retried.
 
 ### DeepSeek adapter
 Since 0.19.0 ([#244](https://github.com/pawaca/dsh-edge/pull/244)) Edge mounts the upstream `@deepseek-ai/dsh-llm-deepseek-api-key` plugin; upstream 0.2.0 split `dsh-llm-deepseek` into an API-key and an account variant, and Edge declines the account sign-in. The plugin registers the `deepseek-official` provider and speaks only DeepSeek's Anthropic-compatible Messages API (`<baseURL>/v1/messages`). It handles context-window overflow mapping and provides the model catalog and reasoning-effort metadata. The adapter itself is unmodified; Edge adds three thin pieces (`src/edge-llm-settings.ts`, `src/fetch-redirect-error.ts`):
@@ -69,7 +69,7 @@ Both backends accept the same image formats and sizes at upload (PNG/JPEG; 4 per
 - Streaming protocol (StreamChunk union, ordering invariants)
 - Adapter contract (10 invariants, single-attempt-per-call)
 - Block assembly and message freezing
-- Retry policy resolution (default: 5 retries, exponential backoff). The policy is applied only by `dsh-llm-retry`, which Edge does not mount yet
+- Retry policy resolution (default: 5 retries, exponential backoff). Applied by `dsh-llm-retry`, mounted since 0.20.0
 - Token accounting and billing calculation
 - Model catalog and reasoning effort resolution
 - `llm/stream` waterfall interception
@@ -97,4 +97,4 @@ Edge uses a Bring Your Own Key model — the user provides their DeepSeek API ke
 | Upload index |  | `do-upload-index.ts` (~90 lines)|
 
 >
-**Key observation**: The LLM subsystem is the most critical upstream capability and requires zero business-logic adaptation. All Edge-owned code is configuration mapping (env vars and the `llm-deepseek` settings namespace → plugin config), storage delegation (filesystem → DO KV), and one Fetch-standard shim. The streaming protocol, adapter, and assembly are 100% upstream; request retries wait on mounting upstream `dsh-llm-retry`.
+**Key observation**: The LLM subsystem is the most critical upstream capability and requires zero business-logic adaptation. All Edge-owned code is configuration mapping (env vars and the `llm-deepseek` settings namespace → plugin config), storage delegation (filesystem → DO KV), and one Fetch-standard shim. The streaming protocol, adapter, and assembly are 100% upstream; request retries are upstream `dsh-llm-retry` (0.20.0).

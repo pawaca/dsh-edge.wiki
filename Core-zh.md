@@ -67,7 +67,7 @@ Edge 端到端支持上游的两种消息模式：
 Edge 在上游 turn 基础上增加三项代价：
 
 - **占位检查**：每个 prompt 一次 Map 查找验证无并发 turn — O(1)，亚微秒。
-- **Flush 屏障**：每个事件在 WebSocket 发布前 flush 到 DO SQL。每事件增加约 1ms 同步 SQL 写入。上游在检查点边界 flush；Edge 逐事件 flush 以提供更强的持久性保证。
+- **Flush 屏障**：turn 事件在通过 WebSocket 发布之前先存入 DO SQL，并在约 100 毫秒的窗口内批量写入，所以一次流式回复只需几次写入批次，而不是每个增量写一次。自 0.20.0 起（[#265](https://github.com/pawaca/dsh-edge/pull/265)），上游的 `dsh-session-checkpoint-policy` 还会在每次模型请求、每次顶层工具调用和每一步之前 flush，所以工具不会在其调用存盘之前开始执行。本地实测，不调用工具的一轮约多写 5 行，调用 3 次工具的一轮约多写 22 行。
 - **Shell 绑定**：`EdgeShellBindings.bind()` 在 turn 期间关联 Computer VFS workspace 和 Agent — 一次 Map 插入，在 `finally` 中释放。
 
 ### 并发 session

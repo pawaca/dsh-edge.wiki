@@ -22,7 +22,7 @@
 
 ### 直接复用 上游工具插件
 
-六个上游工具插件直接安装：
+七个上游工具插件直接安装：
 
   - `ToolFs` — 文件 read/write/edit/read_image（底层 `EdgeFileSystem`）
   - `ToolGoal` — create_goal/get_goal/update_goal
@@ -30,6 +30,11 @@
   - `ToolSkill` — `skill`（0.9.0）
   - `ToolAskUser` — 经 `ctx.userQuestions` 的 `ask_user_question`（0.11.0，见[用户交互](User-Interaction-zh)）
   - `dsh-plan-mode` — `exit_plan_mode`（0.11.0，见[计划模式](Plan-Mode-zh)）
+  - `ToolTodo` — `todo_write`（0.21.0，见[待办列表](Todo-zh)）
+
+### 替换件 Edge 的 glob 和 grep
+
+`dsh-tool-fs-search` 通过 `ctx.subprocess` 运行打包的 ripgrep 程序，Workers 无法提供。自 0.21.0 起（[#270](https://github.com/pawaca/dsh-edge/pull/270)），`src/edge-fs-search.ts` 以相同的名字、参数和输出结构、结果文本、搜索卡片以及超长结果另存，注册上游的 `glob` 和 `grep`，复用上游导出的辅助函数，并在工作区 VFS 上执行搜索。与 ripgrep 的差异见[文件系统](Filesystem-zh)。
 
 ### 替换件 Edge bash 工具
 
@@ -72,7 +77,8 @@ bash 工具的性能由 `just-bash` 命令解析和 VFS I/O 决定，而非工�
 | 组件 | 分类 | Edge 代码 |
 |---|---|---|
 | ToolRuntime | 复用 | 一行 `ctx.plugin()` 调用 |
-| ToolFs, ToolGoal, ToolWeb, ToolSkill, ToolAskUser, PlanModeController | 复用 | 六行 `ctx.plugin()` 调用 |
+| ToolFs, ToolGoal, ToolWeb, ToolSkill, ToolAskUser, PlanModeController, ToolTodo | 复用 | 七行 `ctx.plugin()` 调用 |
+| glob, grep | 替换 | `edge-fs-search.ts` 在工作区 VFS 上执行，沿用上游结构和渲染 |
 | SpillPolicy, TimeoutPolicy | 复用 | 两行 `ctx.plugin()` 调用 |
 | Edge bash 工具 | 替换 | `createEdgeBashTool()` 通过 `defineTool()` |
 

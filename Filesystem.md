@@ -39,6 +39,23 @@ Write guards (`createIfAbsent`, `replaceIfVersion`) prevent stale overwrites. Ed
 
 Earlier releases patched `dsh-sandbox` to remove its `node:fs` and `node:os` imports. The patch was dropped in [#125](https://github.com/pawaca/dsh-edge/pull/125): the package now loads unmodified, no `ctx.sandbox` service is installed, and `EdgeFileSystem` never calls `canonicalPath()` or `writableRoots()`. See [Sandbox](Sandbox).
 
+### Direct Reuse observation policy (0.20.0)
+
+Since 0.20.0 ([#263](https://github.com/pawaca/dsh-edge/pull/263)) Edge mounts upstream `dsh-fs-observation-policy` unmodified. `edit`, and `write` over an existing file, are refused until the session has read that file, and refused as stale when the file changed after the read (for example through `bash` or the Linux container). `EdgeFileSystem` serves the guards the policy requests: a write or edit of one file runs one at a time under a per-target lock, as upstream's `LocalFileSystem` does, and waits for a later millisecond than the file's mtime, so two same-size writes in one millisecond still get different versions. Shell and container writes do not take that lock, as in upstream; one that finished before a guarded write is caught, one that lands during it is not.
+
+### Replacement glob and grep (0.21.0)
+
+Upstream's `dsh-tool-fs-search` needs the ripgrep binary through `ctx.subprocess`. `src/edge-fs-search.ts` ([#270](https://github.com/pawaca/dsh-edge/pull/270)) keeps its tool contracts and runs the search over the VFS (see [Tools](Tools)):
+
+  - **Walk.** One `readdir` per directory, which also returns each file's size and mtime, so `glob` sorts oldest-first like ripgrep's `--sort=modified` without a `stat` per file. VCS directories (`.git` and the others upstream excludes) are skipped; `grep` also skips hidden entries, as ripgrep does. `.gitignore` is not applied.
+  - **Globs.** `minimatch` with ripgrep's rules: a pattern with no `/` matches the basename at any depth, no extglobs, and syntax ripgrep 15 rejects (an unclosed `[` or `{`, a reversed range, a dangling `\`) fails as `SEARCH_INVALID_PATTERN`.
+  - **Regex.** `re2js`, the linear-time RE2 engine `just-bash` already ships, so a pathological pattern cannot stall the Durable Object.
+  - **Caps.** A search lists at most 20,000 entries; `grep` reads a file as a stream and stops past 4 MiB or a NUL byte, and keeps at most 20,000 matching lines or 20 MB of their text. Every cap is enforced while the work happens, and cancellation (the 30-second tool timeout) is checked around each listing and each read.
+
+### Patch: path lookups on a cold cache (0.21.0)
+
+Computer's VFS resolves a path with a recursive SQL query, and keeps up to 8,192 resolved paths in memory. In `@cloudflare/computer` 0.3.1 the query's join order let SQLite look up directory entries by parent only, so with the cache cold (a new or evicted Durable Object) each path level read every entry of its directory. Since 0.21.0 ([#274](https://github.com/pawaca/dsh-edge/pull/274)) Edge retains a one-query patch (`CROSS JOIN`) so the lookup uses the full `(parent_inode, name)` key. On a cold cache, searching the contents of 1,000 files dropped from 491,163 rows read to 41,637, and listing them from 10,175 to 2,654; results are unchanged. `tests/vfs-resolve-plan.spec.ts` fails when the published library no longer needs the patch.
+
 ## What Edge Did NOT Change
 
   - Tool definitions and parameter schemas (read/write/edit/read_image)
@@ -81,5 +98,8 @@ Each turn's VFS binding is scoped via `AsyncLocalStorage`, so two sessions shari
 | EdgeFileUploadsStub | Stub | 29 lines — rejects uploads |
 | ToolFs (read/write/edit/read_image) | Reuse | One `ctx.plugin()` call |
 | dsh-sandbox | Reuse | Unpatched since #125; not called by EdgeFileSystem |
+| dsh-fs-observation-policy | Reuse | One `ctx.plugin()` call; per-target write lock in EdgeFileSystem (0.20.0) |
+| glob, grep | Replace | `edge-fs-search.ts` over the VFS (0.21.0) |
+| @cloudflare/computer path query | Patch | One query, `CROSS JOIN` (0.21.0) |
 
 > **Key observation**: EdgeFileSystem is a textbook capability-seam replacement — upstream defines the abstract `FileSystem` class, Edge provides the platform-specific backend. The 0.15.0-alpha.1 upgrade brought real chunked streaming (`streamText`) and binary reads (`readBytes`, `readByteRange`) to close the gap with upstream's contract. The tool layer and guard logic run entirely upstream code.

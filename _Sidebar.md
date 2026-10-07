@@ -40,7 +40,7 @@
   - [Skills](Skills)
   - [Workflow](Workflow) ⚠️
   - [Subagent](Subagent)
-  - [Todo](Todo) 🚫
+  - [Todo](Todo)
   - [Deliverables](Deliverables) ⚠️
 - **Policy & Interaction**
   - [Goal](Goal)
@@ -114,7 +114,7 @@
   - [技能](Skills-zh)
   - [工作流](Workflow-zh) ⚠️
   - [子代理](Subagent-zh)
-  - [待办列表](Todo-zh) 🚫
+  - [待办列表](Todo-zh)
   - [交付物](Deliverables-zh) ⚠️
 - **策略与交互**
   - [目标](Goal-zh)

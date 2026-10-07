@@ -39,6 +39,23 @@
 
 早期版本曾为 `dsh-sandbox` 打补丁，移除其 `node:fs` 和 `node:os` 导入。该补丁已在 [#125](https://github.com/pawaca/dsh-edge/pull/125) 中移除：现在这个包原样加载，没有安装 `ctx.sandbox` 服务，`EdgeFileSystem` 也从不调用 `canonicalPath()` 或 `writableRoots()`。见 [沙箱](Sandbox-zh)。
 
+### 直接复用 观察策略（0.20.0）
+
+自 0.20.0 起（[#263](https://github.com/pawaca/dsh-edge/pull/263)），Edge 原样挂载上游 `dsh-fs-observation-policy`。`edit`，以及用 `write` 覆盖已有文件，在本会话读过该文件之前会被拒绝；文件在读取之后被改动过（例如通过 `bash` 或 Linux 容器）时，会因已过期被拒绝。`EdgeFileSystem` 提供该策略要求的保护：对同一文件的写入或编辑在按目标加的锁下逐个执行，与上游 `LocalFileSystem` 一致，并会等到比文件 mtime 更晚的毫秒再写入，所以同一毫秒内两次同样大小的写入仍会得到不同的版本。shell 和容器的写入不经过这把锁，与上游一致；在受保护写入之前完成的改动会被发现，发生在其间的不会。
+
+### 替换件 glob 和 grep（0.21.0）
+
+上游的 `dsh-tool-fs-search` 需要通过 `ctx.subprocess` 运行 ripgrep 程序。`src/edge-fs-search.ts`（[#270](https://github.com/pawaca/dsh-edge/pull/270)）保留它的工具契约，在 VFS 上执行搜索（见[工具](Tools-zh)）：
+
+  - **遍历。** 每个目录一次 `readdir`，同时返回每个文件的大小和 mtime，所以 `glob` 能像 ripgrep 的 `--sort=modified` 那样最旧的在前，而不必对每个文件 `stat`。跳过版本控制目录（`.git` 及上游排除的其他目录）；`grep` 还会像 ripgrep 一样跳过隐藏条目。不应用 `.gitignore`。
+  - **Glob。** 用 `minimatch` 按 ripgrep 的规则匹配：不含 `/` 的模式匹配任意深度的文件名，不支持扩展 glob；ripgrep 15 拒绝的语法（未闭合的 `[` 或 `{`、反向范围、末尾悬空的 `\`）以 `SEARCH_INVALID_PATTERN` 失败。
+  - **正则。** `re2js`，即 `just-bash` 已经打包的线性时间 RE2 引擎，所以病态正则不会卡住 Durable Object。
+  - **上限。** 一次搜索最多列出 20,000 个条目；`grep` 以流的方式读文件，超过 4 MiB 或遇到 NUL 字节就停止，最多保留 20,000 行匹配或 20 MB 文本。所有上限都在执行过程中强制执行，并在每次列目录和每次读取前后检查是否已取消（30 秒的工具超时）。
+
+### 补丁：冷缓存下的路径查找（0.21.0）
+
+Computer 的 VFS 用一条递归 SQL 查询解析路径，并在内存中保留最多 8,192 个已解析的路径。在 `@cloudflare/computer` 0.3.1 中，这条查询的连接顺序让 SQLite 只按父目录查找目录条目，所以缓存为空时（新启动或被回收的 Durable Object），路径的每一层都会读取该目录的全部条目。自 0.21.0 起（[#274](https://github.com/pawaca/dsh-edge/pull/274)），Edge 保留一处只改这条查询的补丁（`CROSS JOIN`），让查找使用完整的 `(parent_inode, name)` 键。冷缓存下，搜索 1,000 个文件的内容从读取 491,163 行降到 41,637 行，列出它们从 10,175 行降到 2,654 行；结果不变。当已发布的库不再需要这个补丁时，`tests/vfs-resolve-plan.spec.ts` 会失败。
+
 ## Edge 没有改什么
 
   - 工具定义和参数 schema（read/write/edit/read_image）
@@ -81,5 +98,8 @@ workspace-files 控制器使用 `readByteRange` 在浏览器侧边栏中提供�
 | EdgeFileUploadsStub | 占位件 | 29 行——拒绝上传 |
 | ToolFs (read/write/edit/read_image) | 复用 | 一行 `ctx.plugin()` 调用 |
 | dsh-sandbox | 复用 | 自 #125 起不再打补丁；EdgeFileSystem 不调用它 |
+| dsh-fs-observation-policy | 复用 | 一次 `ctx.plugin()` 调用；EdgeFileSystem 中按目标加写锁（0.20.0） |
+| glob, grep | 替换 | `edge-fs-search.ts` 在 VFS 上执行（0.21.0） |
+| @cloudflare/computer 路径查询 | 补丁 | 一条查询改为 `CROSS JOIN`（0.21.0） |
 
 > **关键观察**：EdgeFileSystem 是教科书式的能力接缝替换——上游定义抽象 `FileSystem` 类，Edge 提供平台相关后端。0.15.0-alpha.1 升级带来了真实的分块流式传输（`streamText`）和二进制读取（`readBytes`、`readByteRange`），缩小了与上游契约的差距。工具层和保护逻辑完全运行上游代码。

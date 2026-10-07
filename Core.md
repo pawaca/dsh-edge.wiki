@@ -67,7 +67,7 @@ The client's composer policy automatically selects the mode: `resolve(running, g
 Edge adds three costs on top of upstream's turn:
 
 - **Claim check**: one Map lookup per prompt to verify no concurrent turn — O(1), sub-microsecond.
-- **Flush barrier**: each event is flushed to DO SQL before WebSocket publish. This adds a synchronous SQL write per event (~1ms). Upstream flushes at checkpoint boundaries; Edge flushes per-event for stronger durability guarantees.
+- **Flush barrier**: turn events are stored in DO SQL before they are published over WebSocket, batched within a window of about 100 ms so a streamed reply costs a few write batches rather than one per delta. Since 0.20.0 ([#265](https://github.com/pawaca/dsh-edge/pull/265)) upstream's `dsh-session-checkpoint-policy` also flushes before each model request, each top-level tool call, and each step, so a tool never starts before its call is stored. Measured locally it adds about 5 written rows to a turn without tools and 22 to a turn with three tool calls.
 - **Shell binding**: `EdgeShellBindings.bind()` associates the Computer VFS workspace with the agent for the turn duration — one Map insertion, released in `finally`.
 
 ### Concurrent sessions

@@ -61,9 +61,14 @@ Upstream tool plugins inject their own sections via the standard `ctx.systemProm
 | `tool:edit` | `TOOL_EDIT` (1300) | ToolFs | Use edit for targeted changes. old_string must be unique. |
 | `tool:web_search` | `TOOL_WEB_SEARCH` (2000) | ToolWeb | Search guidance. Adapts text based on fetch availability. |
 | `tool:web_fetch` | `TOOL_WEB_FETCH` (2100) | ToolWeb | Fetch a specific URL; content is untrusted data. |
+| `tool:glob` | `TOOL_GLOB` (1400) | edge-fs-search | Use the glob tool, not shell find (upstream text, 0.21.0). |
+| `tool:grep` | `TOOL_GREP` (1500) | edge-fs-search | Use the grep tool, not shell grep or rg (upstream text, 0.21.0). |
 | `tool:goal` | `TOOL_GOAL` (2400) | ToolGoal | Goal creation policy, round limits, blocked threshold. |
 
-Edge does not modify these sections. They register themselves when their plugins are installed and unregister when plugins are disposed.
+Edge does not modify these sections. They register themselves when their plugins are installed and unregister when plugins are disposed. Edge's `glob`/`grep` register upstream's section text verbatim.
+
+### Workspace instructions (`AGENTS.md`)
+Since 0.21.0 ([#269](https://github.com/pawaca/dsh-edge/pull/269)) Edge mounts upstream `dsh-agent-instructions` unmodified. It is not a prompt section: before the first request it adds one baseline `<system-reminder>` user message with the `AGENTS.md` / `CLAUDE.md` chain (and their `.local.md` overlays) from the project root (the nearest directory with `.git`, else the working directory) down to the session's working directory, capped at 64 KiB. When a `read`, `write`, or `edit` reaches a deeper directory, that directory's instructions join the next request. The loader reads through `ctx.fs`, so it sees the workspace VFS with no Edge adapter; the user-global file is `/.dsh/AGENTS.md`, because Workers have no home directory.
 
 ## What Edge Did NOT Change
 

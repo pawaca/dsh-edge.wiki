@@ -18,7 +18,7 @@ LLM 子系统（`ctx.llm`）提供完整的模型交互栈：
 ### LlmRuntime
 `LlmRuntime` 原封安装。流式协议、块组装、重试策略解析、模型发现和 `llm/stream` 瀑布完全是上游代码。
 
-自上游 0.2.0 起，一次适配器调用就是一次提供者请求：失败请求的重试由 `@deepseek-ai/dsh-llm-retry` 负责，它在持久的步骤边界响应 `agent/request-error`。Edge 尚未挂载它（P1 缺口），因此瞬时网络错误或限流会让这一轮失败。
+自上游 0.2.0 起，一次适配器调用就是一次提供者请求：失败请求的重试由 `@deepseek-ai/dsh-llm-retry` 负责，它在持久的步骤边界响应 `agent/request-error`。Edge 自 0.20.0 起原样挂载它（[#262](https://github.com/pawaca/dsh-edge/pull/262)）。采用 DeepSeek 提供者默认的 normal 模式策略：遇到限流、服务端错误、超时、网络错误或空响应时，在同一轮内最多重试 5 次，等待 0.5–10 秒，或按服务端 `Retry-After` 要求的时长；每次重试都在等待之前记入日志（`llm/retry`、`llm/retry-started`）。重试无法解决的错误不会重试，例如模型不存在（404）。
 
 ### DeepSeek 适配器
 0.19.0 起（[#244](https://github.com/pawaca/dsh-edge/pull/244)），Edge 挂载上游 `@deepseek-ai/dsh-llm-deepseek-api-key` 插件；上游 0.2.0 把 `dsh-llm-deepseek` 拆成 API key 和账号两个版本，Edge 不提供账号登录。该插件注册 `deepseek-official` 提供者，只使用 DeepSeek 的 Anthropic 兼容 Messages API（`<baseURL>/v1/messages`），处理上下文窗口溢出映射，并提供模型目录和推理强度元数据。适配器本身未修改；Edge 只加了三处很薄的代码（`src/edge-llm-settings.ts`、`src/fetch-redirect-error.ts`）：
@@ -69,7 +69,7 @@ Edge 支持两种图片存储后端。首次使用的后端按所有者实例固
 - 流式协议（StreamChunk 联合、排序不变量）
 - Adapter 契约（10 条不变量、单次尝试）
 - 块组装和消息冻结
-- 重试策略解析（默认：5 次重试、指数退避）。该策略只由 `dsh-llm-retry` 执行，Edge 尚未挂载
+- 重试策略解析（默认：5 次重试、指数退避）。由 `dsh-llm-retry` 执行，0.20.0 起已挂载
 - Token 计量和计费计算
 - 模型目录和推理强度解析
 - `llm/stream` 瀑布拦截
@@ -97,4 +97,4 @@ Edge 使用自带密钥模式——用户通过 `DEEPSEEK_API_KEY` 环境变量�
 | 上传索引 |  | `do-upload-index.ts`（约 90 行）|
 
 >
-**关键观察**：LLM 子系统是最关键的上游能力，需要零业务逻辑适配。所有 Edge 代码都是配置映射（环境变量和 `llm-deepseek` 设置命名空间 → 插件配置）、存储委托（文件系统 → DO KV）和一个 Fetch 标准垫片。流式协议、适配器和组装 100% 上游；请求重试有待挂载上游 `dsh-llm-retry`。
+**关键观察**：LLM 子系统是最关键的上游能力，需要零业务逻辑适配。所有 Edge 代码都是配置映射（环境变量和 `llm-deepseek` 设置命名空间 → 插件配置）、存储委托（文件系统 → DO KV）和一个 Fetch 标准垫片。流式协议、适配器和组装 100% 上游；请求重试由上游 `dsh-llm-retry` 负责（0.20.0）。

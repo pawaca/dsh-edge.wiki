@@ -61,9 +61,14 @@
 | `tool:edit` | `TOOL_EDIT`（1300） | ToolFs | 用 edit 做定向修改。old_string 必须唯一。 |
 | `tool:web_search` | `TOOL_WEB_SEARCH`（2000） | ToolWeb | 搜索指导。根据 fetch 可用性调整文本。 |
 | `tool:web_fetch` | `TOOL_WEB_FETCH`（2100） | ToolWeb | 获取指定 URL；内容是不可信数据。 |
+| `tool:glob` | `TOOL_GLOB`（1400） | edge-fs-search | 用 glob 工具，不用 shell 的 find（上游原文，0.21.0）。 |
+| `tool:grep` | `TOOL_GREP`（1500） | edge-fs-search | 用 grep 工具，不用 shell 的 grep 或 rg（上游原文，0.21.0）。 |
 | `tool:goal` | `TOOL_GOAL`（2400） | ToolGoal | 目标创建策略、轮次限制、阻塞阈值。 |
 
-Edge 不修改这些段落。它们在插件安装时自动注册，插件卸载时自动取消。
+Edge 不修改这些段落。它们在插件安装时自动注册，插件卸载时自动取消。Edge 的 `glob`/`grep` 原样注册上游的段落文本。
+
+### 工作区说明（`AGENTS.md`）
+自 0.21.0 起（[#269](https://github.com/pawaca/dsh-edge/pull/269)），Edge 原样挂载上游 `dsh-agent-instructions`。它不是提示词段落：在第一次请求之前，它加入一条基线 `<system-reminder>` 用户消息，内容是从项目根目录（最近一个含 `.git` 的目录，否则为工作目录）到会话工作目录逐级的 `AGENTS.md` / `CLAUDE.md`（以及它们的 `.local.md` 覆盖文件），上限 64 KiB。当 `read`、`write` 或 `edit` 进入更深的目录时，该目录的说明会加入下一次请求。加载器通过 `ctx.fs` 读取，所以无需 Edge 适配就能看到工作区 VFS；用户全局文件是 `/.dsh/AGENTS.md`，因为 Workers 没有用户主目录。
 
 ## Edge 没有改什么
 

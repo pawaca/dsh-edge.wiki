@@ -22,7 +22,7 @@ Individual tools are separate plugins (`ToolFs`, `ToolGoal`, `ToolWeb`) that cal
 
 ### Direct Reuse Upstream tool plugins
 
-Six upstream tool plugins are installed directly:
+Seven upstream tool plugins are installed directly:
 
   - `ToolFs` — file read/write/edit/read_image (backed by `EdgeFileSystem`)
   - `ToolGoal` — create_goal/get_goal/update_goal
@@ -30,6 +30,11 @@ Six upstream tool plugins are installed directly:
   - `ToolSkill` — `skill` (0.9.0)
   - `ToolAskUser` — `ask_user_question` over `ctx.userQuestions` (0.11.0, see [User Interaction](User-Interaction))
   - `dsh-plan-mode` — `exit_plan_mode` (0.11.0, see [Plan Mode](Plan-Mode))
+  - `ToolTodo` — `todo_write` (0.21.0, see [Todo](Todo))
+
+### Replacement Edge glob and grep
+
+`dsh-tool-fs-search` runs the packaged ripgrep binary through `ctx.subprocess`, which Workers cannot provide. Since 0.21.0 ([#270](https://github.com/pawaca/dsh-edge/pull/270)) `src/edge-fs-search.ts` registers upstream's `glob` and `grep` with the same names, parameter and output schemas, result text, search cards, and formatted-result spill, importing upstream's exported helpers, and runs the search over the workspace VFS. See [Filesystem](Filesystem) for how it differs from ripgrep.
 
 ### Replacement Edge bash tool
 
@@ -72,7 +77,8 @@ The bash tool's performance is dominated by `just-bash` command parsing and VFS 
 | Component | Category | Edge Code |
 |---|---|---|
 | ToolRuntime | Reuse | One `ctx.plugin()` call |
-| ToolFs, ToolGoal, ToolWeb, ToolSkill, ToolAskUser, PlanModeController | Reuse | Six `ctx.plugin()` calls |
+| ToolFs, ToolGoal, ToolWeb, ToolSkill, ToolAskUser, PlanModeController, ToolTodo | Reuse | Seven `ctx.plugin()` calls |
+| glob, grep | Replace | `edge-fs-search.ts` over the workspace VFS, upstream schemas and rendering |
 | SpillPolicy, TimeoutPolicy | Reuse | Two `ctx.plugin()` calls |
 | Edge bash tool | Replace | `createEdgeBashTool()` via `defineTool()` |
 
