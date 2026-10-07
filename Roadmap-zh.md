@@ -1,12 +1,13 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.19.1（上游 Harness 0.2.0-rc.2）。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.19.3（上游 Harness 0.2.0-rc.2）。
 
 ## 近期已完成
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
-| — | 上游基线 0.2.0-rc.2 — 无需迁移（会话格式仍为 V4）；到点的提醒作为用户定时消息被执行；bash 路径安全提示；rc.2 网页客户端改进 | [#254](https://github.com/pawaca/dsh-edge/pull/254) | 0.19.1 |
+| [#253](https://github.com/pawaca/dsh-edge/issues/253) | 一轮结束后生成的标题一变化就保存，重启不再让已显示的标题退回；Edge CI 在每次改动时运行发布流程中的 Windows 集成测试和浏览器快照 | [#258](https://github.com/pawaca/dsh-edge/pull/258), [#259](https://github.com/pawaca/dsh-edge/pull/259) | 0.19.3 |
+| — | 上游基线 0.2.0-rc.2 — 无需迁移（会话格式仍为 V4）；到点的提醒作为用户定时消息被执行；bash 路径安全提示；rc.2 网页客户端改进 | [#254](https://github.com/pawaca/dsh-edge/pull/254) | 0.19.1 → 0.19.3 |
 | — | 上游基线 0.2.0-rc.1 — 会话在首次启动时迁移到 V4 格式（只改写有变化的行，不能回退到 0.18），Edge 自有的设置与提醒服务，DeepSeek Messages API（`/anthropic`）并以 V4.1 Flash 为默认模型，0.2.0 网页客户端 | [#244](https://github.com/pawaca/dsh-edge/pull/244) | 0.19.0 |
 | — | 上游对等检查 — 每个上游插件和工具包都已使用或归类；wiki 覆盖每个上游子系统 | [#243](https://github.com/pawaca/dsh-edge/pull/243) | 0.19.0 |
 | — | Isolated 模式下 shell 命令运行中点停止，2 秒内结束这一轮 | [#245](https://github.com/pawaca/dsh-edge/pull/245) | 0.19.0 |
@@ -73,7 +74,6 @@ Edge 尚未挂载的上游 0.2.0-rc.2 包，来自 `apps/dsh-edge/upstream-parit
 
 | # | 标题 | 依赖 | Plan | 工作量 |
 |---|---|---|---|---|
-| [#253](https://github.com/pawaca/dsh-edge/issues/253) | 会话归档后才生成的标题只显示、不保存（重启后显示备用标题） | 无（根因在归档闸门和标题投影） | 全部 | 数小时 |
 | [#123](https://github.com/pawaca/dsh-edge/issues/123) | 技能管理斜杠命令 | 无（确认可用 `ctx.userQuestions`） | 全部 | 天 |
 | [#180](https://github.com/pawaca/dsh-edge/issues/180) | GitHub webhook 自动代码审查 | 无（使用 `web_fetch` 获取 PR diff） | 全部 | 天 |
 | [#234](https://github.com/pawaca/dsh-edge/issues/234) | 移植上游 todo、grep/glob 与 AGENTS.md 指令 | 无（`grep`/`glob` 与 `AGENTS.md` 需要 Edge 自有的 VFS 适配器） | 全部 | 天 |
