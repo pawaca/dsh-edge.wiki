@@ -50,12 +50,10 @@
 
 Edge 尚未挂载的上游 0.2.0-rc.2 包，来自 `apps/dsh-edge/upstream-parity.json`（`pnpm run upstream-parity` 列出全部条目）。除非注明，均未建 issue。
 
+四个 P1 缺口（`dsh-repeat-tool-reminder`、`dsh-llm-retry`、`dsh-fs-observation-policy`、`dsh-session-checkpoint-policy`）自 0.20.0-alpha.1 起已挂载（[#261](https://github.com/pawaca/dsh-edge/pull/261)、[#262](https://github.com/pawaca/dsh-edge/pull/262)、[#263](https://github.com/pawaca/dsh-edge/pull/263)、[#265](https://github.com/pawaca/dsh-edge/pull/265)）。
+
 | 优先级 | 包 | 带来什么 |
 |---|---|---|
-| P1 | `dsh-llm-retry` | 在持久化的步骤边界重试失败的模型请求；目前一次网络抖动或限流就会让这一轮失败 |
-| P1 | `dsh-fs-observation-policy` | 文件工具的"先读后写"和"读后被改"保护 |
-| P1 | `dsh-repeat-tool-reminder` | 模型重复相同工具调用时给出提示（上游默认开启） |
-| P1 | `dsh-session-checkpoint-policy` | 在模型请求和有副作用的工具之前做持久化检查点 — 需先对照 Edge 的 flush 模型评估 |
 | P2 | `dsh-tool-todo`、`dsh-tool-fs-search`、`dsh-agent-instructions` | 待办列表、`grep`/`glob`、`AGENTS.md` 加载 — [#234](https://github.com/pawaca/dsh-edge/issues/234) |
 | P2 | `dsh-tool-present`、`dsh-workspace-changes` | 交付物：声明的文件与每轮改动的文件（见[交付物](Deliverables-zh)） |
 | P2 | `dsh-mcp-resources` | MCP 资源发现与读取 |

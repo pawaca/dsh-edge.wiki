@@ -50,12 +50,10 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.19.3
 
 Upstream 0.2.0-rc.2 packages the Edge does not mount yet, from `apps/dsh-edge/upstream-parity.json` (`pnpm run upstream-parity` lists every entry). No issue is filed unless one is named.
 
+The four P1 gaps (`dsh-repeat-tool-reminder`, `dsh-llm-retry`, `dsh-fs-observation-policy`, `dsh-session-checkpoint-policy`) are mounted from 0.20.0-alpha.1 ([#261](https://github.com/pawaca/dsh-edge/pull/261), [#262](https://github.com/pawaca/dsh-edge/pull/262), [#263](https://github.com/pawaca/dsh-edge/pull/263), [#265](https://github.com/pawaca/dsh-edge/pull/265)).
+
 | Priority | Package | What it adds |
 |---|---|---|
-| P1 | `dsh-llm-retry` | Retries a failed model request at a durable step boundary; today a transient network error or rate limit fails the turn |
-| P1 | `dsh-fs-observation-policy` | Read-before-write and changed-since-read guards for the file tools |
-| P1 | `dsh-repeat-tool-reminder` | Advisory reminder when the model repeats an identical tool call (on by default upstream) |
-| P1 | `dsh-session-checkpoint-policy` | Durable checkpoints before model requests and side-effecting tools — evaluate first against the Edge flush model |
 | P2 | `dsh-tool-todo`, `dsh-tool-fs-search`, `dsh-agent-instructions` | Todo list, `grep`/`glob`, `AGENTS.md` loading — [#234](https://github.com/pawaca/dsh-edge/issues/234) |
 | P2 | `dsh-tool-present`, `dsh-workspace-changes` | Deliverables: declared files and per-turn changed files (see [Deliverables](Deliverables)) |
 | P2 | `dsh-mcp-resources` | MCP resource discovery and reads |
