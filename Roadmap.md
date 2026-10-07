@@ -6,6 +6,7 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.19.3
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| [#234](https://github.com/pawaca/dsh-edge/issues/234) | Upstream todo list, `AGENTS.md` instructions, and `glob`/`grep` (Edge-owned over the VFS) | [#268](https://github.com/pawaca/dsh-edge/pull/268), [#269](https://github.com/pawaca/dsh-edge/pull/269), [#270](https://github.com/pawaca/dsh-edge/pull/270), [#272](https://github.com/pawaca/dsh-edge/pull/272) | 0.21.0-alpha.2 |
 | [#253](https://github.com/pawaca/dsh-edge/issues/253) | A late generated title is stored as soon as it changes, so a restart no longer reverts a shown title; Edge CI runs the release workflow's Windows integration and browser snapshots on every change | [#258](https://github.com/pawaca/dsh-edge/pull/258), [#259](https://github.com/pawaca/dsh-edge/pull/259) | 0.19.3 |
 | — | Upstream baseline 0.2.0-rc.2 — no migration (session format stays V4); due reminders are carried out as scheduled user messages; bash path-safety guidance; rc.2 Web client refinements | [#254](https://github.com/pawaca/dsh-edge/pull/254) | 0.19.1 → 0.19.3 |
 | — | Upstream baseline 0.2.0-rc.1 — sessions migrate to format V4 on first start (only changed rows rewritten; no rollback to 0.18), Edge-owned settings and reminder services, DeepSeek Messages API (`/anthropic`) with V4.1 Flash as the default model, 0.2.0 Web client | [#244](https://github.com/pawaca/dsh-edge/pull/244) | 0.19.0 |
@@ -54,7 +55,6 @@ The four P1 gaps (`dsh-repeat-tool-reminder`, `dsh-llm-retry`, `dsh-fs-observati
 
 | Priority | Package | What it adds |
 |---|---|---|
-| P2 | `dsh-tool-todo`, `dsh-tool-fs-search`, `dsh-agent-instructions` | Todo list, `grep`/`glob`, `AGENTS.md` loading — [#234](https://github.com/pawaca/dsh-edge/issues/234) |
 | P2 | `dsh-tool-present`, `dsh-workspace-changes` | Deliverables: declared files and per-turn changed files (see [Deliverables](Deliverables)) |
 | P2 | `dsh-mcp-resources` | MCP resource discovery and reads |
 | P2 | `dsh-tool-subagent-control`, `dsh-subagent-fork-in-process` | Messaging, interrupting, and listing running children; fork subagents |
@@ -74,7 +74,6 @@ Upstream plugins with no platform blockers. Require adapter code or dependency w
 |---|---|---|---|---|
 | [#123](https://github.com/pawaca/dsh-edge/issues/123) | Skill management slash commands | None (`ctx.userQuestions` available for confirmations) | All | Days |
 | [#180](https://github.com/pawaca/dsh-edge/issues/180) | GitHub webhook review sessions | None (uses `web_fetch` for PR diffs) | All | Days |
-| [#234](https://github.com/pawaca/dsh-edge/issues/234) | Port upstream todo, grep/glob, and AGENTS.md instructions | None (`grep`/`glob` and `AGENTS.md` need Edge-owned VFS adapters) | All | Days |
 
 ## Tier 2 — Architecture Evaluation
 

@@ -6,6 +6,7 @@
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
+| [#234](https://github.com/pawaca/dsh-edge/issues/234) | 上游待办列表、`AGENTS.md` 说明，以及 `glob`/`grep`（Edge 在 VFS 上自行实现） | [#268](https://github.com/pawaca/dsh-edge/pull/268)、[#269](https://github.com/pawaca/dsh-edge/pull/269)、[#270](https://github.com/pawaca/dsh-edge/pull/270)、[#272](https://github.com/pawaca/dsh-edge/pull/272) | 0.21.0-alpha.2 |
 | [#253](https://github.com/pawaca/dsh-edge/issues/253) | 一轮结束后生成的标题一变化就保存，重启不再让已显示的标题退回；Edge CI 在每次改动时运行发布流程中的 Windows 集成测试和浏览器快照 | [#258](https://github.com/pawaca/dsh-edge/pull/258), [#259](https://github.com/pawaca/dsh-edge/pull/259) | 0.19.3 |
 | — | 上游基线 0.2.0-rc.2 — 无需迁移（会话格式仍为 V4）；到点的提醒作为用户定时消息被执行；bash 路径安全提示；rc.2 网页客户端改进 | [#254](https://github.com/pawaca/dsh-edge/pull/254) | 0.19.1 → 0.19.3 |
 | — | 上游基线 0.2.0-rc.1 — 会话在首次启动时迁移到 V4 格式（只改写有变化的行，不能回退到 0.18），Edge 自有的设置与提醒服务，DeepSeek Messages API（`/anthropic`）并以 V4.1 Flash 为默认模型，0.2.0 网页客户端 | [#244](https://github.com/pawaca/dsh-edge/pull/244) | 0.19.0 |
@@ -54,7 +55,6 @@ Edge 尚未挂载的上游 0.2.0-rc.2 包，来自 `apps/dsh-edge/upstream-parit
 
 | 优先级 | 包 | 带来什么 |
 |---|---|---|
-| P2 | `dsh-tool-todo`、`dsh-tool-fs-search`、`dsh-agent-instructions` | 待办列表、`grep`/`glob`、`AGENTS.md` 加载 — [#234](https://github.com/pawaca/dsh-edge/issues/234) |
 | P2 | `dsh-tool-present`、`dsh-workspace-changes` | 交付物：声明的文件与每轮改动的文件（见[交付物](Deliverables-zh)） |
 | P2 | `dsh-mcp-resources` | MCP 资源发现与读取 |
 | P2 | `dsh-tool-subagent-control`、`dsh-subagent-fork-in-process` | 向运行中的子代理发消息、中断和列出；fork 子代理 |
@@ -74,7 +74,6 @@ Edge 尚未挂载的上游 0.2.0-rc.2 包，来自 `apps/dsh-edge/upstream-parit
 |---|---|---|---|---|
 | [#123](https://github.com/pawaca/dsh-edge/issues/123) | 技能管理斜杠命令 | 无（确认可用 `ctx.userQuestions`） | 全部 | 天 |
 | [#180](https://github.com/pawaca/dsh-edge/issues/180) | GitHub webhook 自动代码审查 | 无（使用 `web_fetch` 获取 PR diff） | 全部 | 天 |
-| [#234](https://github.com/pawaca/dsh-edge/issues/234) | 移植上游 todo、grep/glob 与 AGENTS.md 指令 | 无（`grep`/`glob` 与 `AGENTS.md` 需要 Edge 自有的 VFS 适配器） | 全部 | 天 |
 
 ## 第二层 — 架构评估
 
