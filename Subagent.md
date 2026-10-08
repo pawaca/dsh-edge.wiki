@@ -24,7 +24,7 @@ Key capabilities: depth-limited delegation, tool filtering per child, per-child 
 
 ### One-Shot Delegation (0.13.0, #156)
 
-The upstream `SubagentRuntime`, `spawn-in-process` provider, and `dsh-tool-subagent` are mounted as-is inside the owner Durable Object. The child agent runs inside the same cordis Context and shares the parent's workspace VFS, shell backend, and LLM adapter. Delegation depth is capped at one level (`maxDepth: 1`).
+The upstream `SubagentRuntime`, `spawn-in-process` provider, and `dsh-tool-subagent` are mounted as-is inside the owner Durable Object. The child agent runs inside the same cordis Context and shares the parent's workspace VFS, shell backend, and LLM adapter. Delegation depth defaults to one level. Since 0.23.0 ([#288](https://github.com/pawaca/dsh-edge/pull/288)) the runtime mounts on its upstream `subagent` namespace, so upstream's Subagent card in Built-in plugins → Settings edits `maxDepth` (default 1) and `maxActiveSubagents` (default 8) live; the tool no longer fixes its own depth. The card's model-selection section is not served yet (planned for 0.24).
 
   - Child session events broadcast through the existing mux WebSocket downlink. The upstream `dsh-client-ui-subagent` lineage switcher renders in the browser banner.
   - `EdgeAgentPresets` implements `composedPreset()` and `composeFrom()` so the child session header records the correct preset and the child's scope chain inherits the global composition.
@@ -47,7 +47,7 @@ The resident agent lifecycle ensures that background subagents survive across tu
 
 ## Limitations
 
-  - **Depth cap** — delegation depth is limited to one level (`maxDepth: 1`). No nested subagents.
+  - **Depth cap** — delegation depth defaults to one level; the Subagent settings card changes it.
   - **Continuable mode not enabled** — only one-shot delegation is supported. No persistent child sessions, FIFO inbox, or cold recovery.
   - **DO-internal only** — child agents run inside the same Durable Object as the parent. No cross-DO or Container-isolated delegation.
   - **Concurrency cap** — background subagents share the 3-job concurrency limit from the `LocalJobRegistry`.
@@ -61,7 +61,7 @@ The resident agent lifecycle ensures that background subagents survive across tu
 | Component | Status | Notes |
 |---|---|---|
 | SubagentRuntime | Installed | `dsh-subagent` + `spawn-in-process` provider, typert registered |
-| Subagent tool | Installed | `dsh-tool-subagent`, `maxDepth: 1`, short-tool exempt |
+| Subagent tool | Installed | `dsh-tool-subagent`, depth from the `subagent` namespace, short-tool exempt |
 | EdgeAgentPresets | Complete | `resolve`, `mount`, `composedPreset`, `composeFrom` |
 | Background mode | Enabled | `enableRunInBackground`, via `LocalJobRegistry` |
 | Child shell binding | Automatic | `agent/created` listener, auto-disposed |

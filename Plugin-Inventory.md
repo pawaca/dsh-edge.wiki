@@ -24,10 +24,11 @@ Settings → Plugins now shows the host composition with real phases. It surface
 
 ### Settings tab (0.22.0)
 
-Upstream renders plugin configuration cards on the plugin manager page, which Edge does not ship: that page installs and removes plugins through a runtime Loader the Edge does not have. Since 0.22.0 ([#278](https://github.com/pawaca/dsh-edge/pull/278)) `dsh-edge-client-ui` adds a **Settings** tab next to the read-only **Plugin list** (`settings.plugins.tab`). The tab declares the `plugins.item` slot and renders each card as upstream does (title, summary, form). Two upstream cards ship unchanged:
+Upstream renders plugin configuration cards on the plugin manager page, which Edge does not ship: that page installs and removes plugins through a runtime Loader the Edge does not have. Since 0.22.0 ([#278](https://github.com/pawaca/dsh-edge/pull/278)) `dsh-edge-client-ui` adds a **Settings** tab next to the read-only **Plugin list** (`settings.plugins.tab`). The tab declares the `plugins.item` slot and renders each card as upstream does (title, summary, form). Three upstream cards ship unchanged:
 
 - **Agent loop** (`dsh-client-ui-settings-agent-loop`): parallel tool calls, namespace `agent-loop`.
 - **Web search** (`dsh-client-ui-settings-web-search`): API key (stored outside the settings document), endpoint, and searches per request, namespace `web-search-deepseek`.
+- **Subagent** (`dsh-client-ui-settings-subagent`, since 0.23.0, [#288](https://github.com/pawaca/dsh-edge/pull/288)): maximum recursion depth and the resident-subagent parallelism limit, namespace `subagent` (the runtime's). Its model-selection section stays hidden until the Edge serves `subagent-model-selection`.
 
 `src/edge-plugin-settings.ts` registers both namespaces under upstream's entry ids, mounts the plugins from them, and commits a saved value into the running plugin, as `edge-llm-settings.ts` does for the Models page. A saved endpoint must pass the `DEEPSEEK_SEARCH_BASE_URL` check and reaches the provider without a trailing slash. A stored value that no longer validates, such as one a 0.18 card saved, is discarded at start instead of stopping the runtime. The assembler maps the cards' `dsh-client-ui-plugin-manager` inject to `dsh-edge-client-ui`, the package that declares the slot on the Edge.
 

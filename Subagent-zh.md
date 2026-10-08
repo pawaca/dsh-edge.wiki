@@ -24,7 +24,7 @@
 
 ### 一次性委派（0.13.0，#156）
 
-上游 `SubagentRuntime`、`spawn-in-process` provider 和 `dsh-tool-subagent` 在 owner Durable Object 内原样挂载。子 agent 在同一 cordis Context 内运行，与父代理共享工作区 VFS、Shell 后端和 LLM 适配器。委派深度上限为一级（`maxDepth: 1`）。
+上游 `SubagentRuntime`、`spawn-in-process` provider 和 `dsh-tool-subagent` 在 owner Durable Object 内原样挂载。子 agent 在同一 cordis Context 内运行，与父代理共享工作区 VFS、Shell 后端和 LLM 适配器。委派深度默认为一级。自 0.23.0 起（[#288](https://github.com/pawaca/dsh-edge/pull/288)），运行时挂在上游的 `subagent` 命名空间上，"内置插件 → 设置"中的上游子 agent 卡片可实时修改 `maxDepth`（默认 1）和 `maxActiveSubagents`（默认 8）；工具不再自行固定深度。卡片的选模型部分尚未提供（计划在 0.24）。
 
   - 子会话事件通过现有的 mux WebSocket 下行链路广播。上游 `dsh-client-ui-subagent` 血缘关系切换器在浏览器横幅中渲染。
   - `EdgeAgentPresets` 实现了 `composedPreset()` 和 `composeFrom()`，子会话 header 记录正确的 preset，子代理的作用域链继承全局组合。
@@ -47,7 +47,7 @@
 
 ## 限制
 
-  - **深度上限** — 委派深度限于一级（`maxDepth: 1`）。不支持嵌套子代理。
+  - **深度上限** — 委派深度默认为一级，可在子 agent 设置卡片中修改。
   - **可续跑模式未启用** — 仅支持一次性委派。无持久子 session、FIFO 收件箱或冷恢复。
   - **仅 DO 内部** — 子代理在与父代理相同的 Durable Object 内运行。无跨 DO 或 Container 隔离委派。
   - **并发上限** — 后台子代理共享 `LocalJobRegistry` 的 3 任务并发限制。
@@ -61,7 +61,7 @@
 | 组件 | 状态 | 备注 |
 |---|---|---|
 | SubagentRuntime | 已安装 | `dsh-subagent` + `spawn-in-process` provider，typert 已注册 |
-| 子代理工具 | 已安装 | `dsh-tool-subagent`，`maxDepth: 1`，短工具豁免 |
+| 子代理工具 | 已安装 | `dsh-tool-subagent`，深度取自 `subagent` 命名空间，短工具豁免 |
 | EdgeAgentPresets | 完整 | `resolve`、`mount`、`composedPreset`、`composeFrom` |
 | 后台模式 | 已启用 | `enableRunInBackground`，通过 `LocalJobRegistry` |
 | 子代理 Shell 绑定 | 自动 | `agent/created` 监听器，自动释放 |

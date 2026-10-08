@@ -24,10 +24,11 @@
 
 ### “设置”标签页（0.22.0）
 
-上游在插件管理器页面上渲染插件配置卡片。Edge 不提供该页面：该页面通过运行时 Loader 安装和卸载插件，而 Edge 没有 Loader。自 0.22.0 起（[#278](https://github.com/pawaca/dsh-edge/pull/278)），`dsh-edge-client-ui` 在只读的“插件列表”旁边增加一个“设置”标签页（`settings.plugins.tab`）。该标签页声明 `plugins.item` 插槽，并按上游的方式渲染每张卡片（标题、摘要、表单）。两张上游卡片原样提供：
+上游在插件管理器页面上渲染插件配置卡片。Edge 不提供该页面：该页面通过运行时 Loader 安装和卸载插件，而 Edge 没有 Loader。自 0.22.0 起（[#278](https://github.com/pawaca/dsh-edge/pull/278)），`dsh-edge-client-ui` 在只读的“插件列表”旁边增加一个“设置”标签页（`settings.plugins.tab`）。该标签页声明 `plugins.item` 插槽，并按上游的方式渲染每张卡片（标题、摘要、表单）。三张上游卡片原样提供：
 
 - **Agent 循环**（`dsh-client-ui-settings-agent-loop`）：并行工具调用数，命名空间 `agent-loop`。
 - **网页搜索**（`dsh-client-ui-settings-web-search`）：API key（存放在设置文档之外）、接口地址和每次请求的搜索次数，命名空间 `web-search-deepseek`。
+- **子 agent**（`dsh-client-ui-settings-subagent`，自 0.23.0 起，[#288](https://github.com/pawaca/dsh-edge/pull/288)）：最大递归深度和常驻子 agent 的并行上限，命名空间 `subagent`（运行时的命名空间）。在 Edge 提供 `subagent-model-selection` 之前，卡片的选模型部分保持隐藏。
 
 `src/edge-plugin-settings.ts` 以上游的条目 id 注册这两个命名空间，按它们挂载插件，并把保存的值提交给正在运行的插件，与 `edge-llm-settings.ts` 为模型页所做的相同。保存的接口地址必须通过 `DEEPSEEK_SEARCH_BASE_URL` 的校验，并去掉结尾的 `/` 后交给提供者。已不再合法的存储值（例如 0.18 的卡片保存的值）会在启动时丢弃，而不会让运行时无法启动。打包脚本把卡片对 `dsh-client-ui-plugin-manager` 的依赖改为 `dsh-edge-client-ui`，即在 Edge 上声明该插槽的包。
 

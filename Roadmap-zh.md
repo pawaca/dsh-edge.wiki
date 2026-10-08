@@ -6,6 +6,7 @@
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
+| — | 与上游文件系统提供者一致的工作区 `SKILL.md` 技能；图片卸载；子 agent 设置卡片（深度与并行上限） | [#287](https://github.com/pawaca/dsh-edge/pull/287)、[#288](https://github.com/pawaca/dsh-edge/pull/288)、[#289](https://github.com/pawaca/dsh-edge/pull/289) | 0.23.0-alpha.1 |
 | — | “内置插件 → 设置”中的 Agent 循环和网页搜索设置卡片；上游 `/compact` 和 `/goal`；每一轮目标都在 Edge turn 内运行；会话统计；`present` 交付物 | [#278](https://github.com/pawaca/dsh-edge/pull/278)、[#279](https://github.com/pawaca/dsh-edge/pull/279)、[#280](https://github.com/pawaca/dsh-edge/pull/280)、[#281](https://github.com/pawaca/dsh-edge/pull/281)、[#282](https://github.com/pawaca/dsh-edge/pull/282) | 0.22.0 |
 | [#234](https://github.com/pawaca/dsh-edge/issues/234) | 上游待办列表、`AGENTS.md` 说明，以及 `glob`/`grep`（Edge 在 VFS 上自行实现） | [#268](https://github.com/pawaca/dsh-edge/pull/268)、[#269](https://github.com/pawaca/dsh-edge/pull/269)、[#270](https://github.com/pawaca/dsh-edge/pull/270)、[#272](https://github.com/pawaca/dsh-edge/pull/272) | 0.21.0 |
 | [#253](https://github.com/pawaca/dsh-edge/issues/253) | 一轮结束后生成的标题一变化就保存，重启不再让已显示的标题退回；Edge CI 在每次改动时运行发布流程中的 Windows 集成测试和浏览器快照 | [#258](https://github.com/pawaca/dsh-edge/pull/258), [#259](https://github.com/pawaca/dsh-edge/pull/259) | 0.19.3 |
@@ -61,8 +62,7 @@ Edge 尚未挂载的上游 0.2.0-rc.2 包，来自 `apps/dsh-edge/upstream-parit
 | P2 | `dsh-tool-subagent-control`、`dsh-subagent-fork-in-process` | 向运行中的子代理发消息、中断和列出；fork 子代理 |
 | P2 | `dsh-command-feedback` | `/feedback`（需要 Edge 存放其匿名 id） |
 | P2 | `dsh-session-turn-outline`、`dsh-session-log-export` | turn 大纲投影（需要有上限或分片的投影缓存表示）；会话日志导出 |
-| P2 | `dsh-compaction-image-offload` | 路由因图片超出预算拒绝请求时卸载图片 |
-| P3 | shell 与子代理的设置页、`dsh-tool-ralph`、`dsh-tool-session-query`、子代理模型选择 | 可选或影响较小的上游功能 |
+| P3 | shell 设置页、`dsh-tool-ralph`、`dsh-tool-session-query`（计划与 FTS5 搜索一起做）、子代理模型选择（计划在 0.24） | 可选或影响较小的上游功能 |
 
 0.19 的已知限制：升级后不支持回退到 0.18；Agent 预设页的介绍提到了上游的 Creator 模式，Edge 不提供该模式。
 

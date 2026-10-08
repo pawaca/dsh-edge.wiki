@@ -19,9 +19,26 @@
   - **EdgeSkillProvider** — 基于 DO KV 存储的自定义提供者，使用不相交的键前缀（`dsh-edge:skill-meta:*` 存目录元数据，`dsh-edge:skill-body:*` 存内容）。实现上游 `SkillProvider` 接口（`list`/`get`）。通过 `ctx.effect()` 注册以保证 cordis 生命周期。
   - **Skill CRUD 路由** — owner 认证的 `GET/PUT/DELETE /api/skills` 端点。输入校验：name 128 字符、description 512 字符、whenToUse 1024 字符、content 65 KiB、信封 256 KiB。
   - **客户端 UI** — `dsh-client-ui-skill`（Web 客户端包中的插件之一）提供 `/` 输入触发器用于技能调用，并将 `skill` 工具调用渲染为可折叠的指令卡片。
-  - **`skills.list` RPC** — 通过 `ApiProxy` handler 接入真实 `SkillRegistry`，按 `isUserInvocable` 过滤。
+  - **工作区技能**（0.23.0，[#289](https://github.com/pawaca/dsh-edge/pull/289)）— `edge-workspace-skills.ts` 注册 `filesystem` 提供者，沿用上游 `dsh-skill-filesystem` 的目录、格式、frontmatter 规则和优先级，通过 Computer 工作区读取。见[工作区技能](#工作区技能)。
+  - **`skills.list` RPC** — 接入真实 `SkillRegistry`，自 0.23.0 起按会话的工作目录查找，并按 `isUserInvocable` 过滤；`/` 触发器显示该会话的技能。
 
-文件系统技能发现（Workers 上不可能——无持久化文件系统）由 DO KV 存储替代。技能通过 REST API 创建。
+## 工作区技能
+
+与上游一致，技能是 `<name>/SKILL.md` 目录或扁平的 `<name>.md`，开头是 YAML frontmatter（`name`、`description`；可选 `whenToUse`、`metadata`、`disable-model-invocation`、`user-invocable`，布尔写法与上游相同）。同名时 rank 小者优先：
+
+| Rank | 目录 |
+|---|---|
+| 100 | `<projectRoot>/.dsh/skills` |
+| 200 | `<projectRoot>/.agents/skills` |
+| 400 | `/.dsh/skills`（跳过 `.system`） |
+| 500 | `/.agents/skills` |
+| 600 | `/api/skills`（EdgeSkillProvider，DO KV） |
+
+项目根是工作目录往上最近一个包含 `.git` 的目录（最多检查 32 层），否则为工作目录本身。Workers 没有用户主目录，所以用户目录放在工作区文件系统的根上，与 `/.dsh/AGENTS.md` 相同。
+
+上游通过 `node:fs` 读取，并靠 chokidar 监听刷新。Edge 两者都没有，且 `ctx.fs` 只在 turn 中存在，所以提供者通过 `withWorkspaceFiles` 读取，刷新方式也不同：扫描时记录每个工作目录下各目录元数据（条目名、大小、修改时间）的摘要，每个 turn 的第一步之前只重读这些元数据，有变化才让注册表失效。每个目录最多读取 100 个条目，超过 64 KiB 的技能文件会被跳过（读取时按字节流强制执行），最多为 128 个工作目录记录指纹，文件读取失败时返回不完整、不缓存的目录。上游 `dsh-client-ui-skill` 会保留已打开页面的 `/` 列表，刷新后才更新，与桌面版一致。
+
+技能可以作为工作区文件创建，也可以通过 REST API 创建。
 
 ## 存储设计
 
@@ -46,6 +63,7 @@
 |---|---|---|
 | SkillRegistry | 复用 | ✅ 已安装 |
 | ToolSkill | 复用 | ✅ 已安装 |
+| 工作区技能（`edge-workspace-skills.ts`） | `dsh-skill-filesystem` 的原生适配 | ✅ VFS 读取，每个 turn 检查元数据 |
 | EdgeSkillProvider | 原生适配 | ✅ DO KV 存储 |
 | Skill CRUD 路由 | Edge 自有 | ✅ GET/PUT/DELETE /api/skills |
 | 客户端 UI（`ui-skill`） | 复用 | ✅ `/` 触发器 + 工具调用渲染 |

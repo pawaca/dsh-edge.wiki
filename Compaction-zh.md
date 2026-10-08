@@ -20,6 +20,8 @@
 ## Edge 改了什么
 
 ### 全部压缩插件
+上游的图片卸载（`dsh-compaction-image-offload`，自 0.23.0 起，[#287](https://github.com/pawaca/dsh-edge/pull/287)）同样原样安装：DeepSeek 适配器报告 `IMAGE_OFFLOAD_REQUIRED`（请求中的图片超出路由预算，默认每个请求 600 张）时，它用一条 `image/offload` 会话事件把最早的图片标记为已卸载，并重试请求。Edge 的持久化像存其他事件一样存储它，冷恢复时会把它折叠进会话视图。
+
 `BasicCompactionEngine` 和 `ToolResultPruner` 全部原封安装，零 Edge 代码。无配置覆盖、无适配器、无补丁。压缩使用与普通 turn 相同的 LLM 提供者（DeepSeek），`LlmRuntime` 可用后即自动工作。自 0.22.0 起（[#279](https://github.com/pawaca/dsh-edge/pull/279)），上游的 `/compact` 命令（`dsh-command-compact`）通过 `compaction.compactNow` 按需压缩会话；它不接受参数，并报告压缩了多少条历史。
 
 ## Edge 没有改什么
