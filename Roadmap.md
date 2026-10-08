@@ -1,12 +1,12 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.22.0 (upstream Harness 0.2.0-rc.2).
+Open issues organized by effort, impact, and dependencies. Updated as of v0.23.0 (upstream Harness 0.2.0-rc.2).
 
 ## Recently Completed
 
 | # | Title | PR | Version |
 |---|---|---|---|
-| — | Workspace `SKILL.md` skills as upstream's filesystem provider; image offload; Subagent settings card (depth and parallelism) | [#287](https://github.com/pawaca/dsh-edge/pull/287), [#288](https://github.com/pawaca/dsh-edge/pull/288), [#289](https://github.com/pawaca/dsh-edge/pull/289), [#292](https://github.com/pawaca/dsh-edge/pull/292) | 0.23.0-alpha.1, alpha.2 |
+| — | Workspace `SKILL.md` skills as upstream's filesystem provider; image offload; Subagent settings card (depth and parallelism) | [#287](https://github.com/pawaca/dsh-edge/pull/287), [#288](https://github.com/pawaca/dsh-edge/pull/288), [#289](https://github.com/pawaca/dsh-edge/pull/289), [#292](https://github.com/pawaca/dsh-edge/pull/292) | 0.23.0 |
 | — | Agent-loop and web-search settings cards in Built-in plugins → Settings; upstream `/compact` and `/goal`; every goal round inside an Edge turn; session stats; `present` deliverables | [#278](https://github.com/pawaca/dsh-edge/pull/278), [#279](https://github.com/pawaca/dsh-edge/pull/279), [#280](https://github.com/pawaca/dsh-edge/pull/280), [#281](https://github.com/pawaca/dsh-edge/pull/281), [#282](https://github.com/pawaca/dsh-edge/pull/282) | 0.22.0 |
 | [#234](https://github.com/pawaca/dsh-edge/issues/234) | Upstream todo list, `AGENTS.md` instructions, and `glob`/`grep` (Edge-owned over the VFS) | [#268](https://github.com/pawaca/dsh-edge/pull/268), [#269](https://github.com/pawaca/dsh-edge/pull/269), [#270](https://github.com/pawaca/dsh-edge/pull/270), [#272](https://github.com/pawaca/dsh-edge/pull/272) | 0.21.0 |
 | [#253](https://github.com/pawaca/dsh-edge/issues/253) | A late generated title is stored as soon as it changes, so a restart no longer reverts a shown title; Edge CI runs the release workflow's Windows integration and browser snapshots on every change | [#258](https://github.com/pawaca/dsh-edge/pull/258), [#259](https://github.com/pawaca/dsh-edge/pull/259) | 0.19.3 |
