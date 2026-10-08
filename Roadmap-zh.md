@@ -6,7 +6,7 @@
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
-| — | “内置插件 → 设置”中的 Agent 循环和网页搜索设置卡片；上游 `/compact` 和 `/goal`；每一轮目标都在 Edge turn 内运行；会话统计；`present` 交付物 | [#278](https://github.com/pawaca/dsh-edge/pull/278)、[#279](https://github.com/pawaca/dsh-edge/pull/279)、[#280](https://github.com/pawaca/dsh-edge/pull/280)、[#281](https://github.com/pawaca/dsh-edge/pull/281)、[#282](https://github.com/pawaca/dsh-edge/pull/282) | 0.22.0-alpha.1 |
+| — | “内置插件 → 设置”中的 Agent 循环和网页搜索设置卡片；上游 `/compact` 和 `/goal`；每一轮目标都在 Edge turn 内运行；会话统计；`present` 交付物 | [#278](https://github.com/pawaca/dsh-edge/pull/278)、[#279](https://github.com/pawaca/dsh-edge/pull/279)、[#280](https://github.com/pawaca/dsh-edge/pull/280)、[#281](https://github.com/pawaca/dsh-edge/pull/281)、[#282](https://github.com/pawaca/dsh-edge/pull/282) | 0.22.0 |
 | [#234](https://github.com/pawaca/dsh-edge/issues/234) | 上游待办列表、`AGENTS.md` 说明，以及 `glob`/`grep`（Edge 在 VFS 上自行实现） | [#268](https://github.com/pawaca/dsh-edge/pull/268)、[#269](https://github.com/pawaca/dsh-edge/pull/269)、[#270](https://github.com/pawaca/dsh-edge/pull/270)、[#272](https://github.com/pawaca/dsh-edge/pull/272) | 0.21.0 |
 | [#253](https://github.com/pawaca/dsh-edge/issues/253) | 一轮结束后生成的标题一变化就保存，重启不再让已显示的标题退回；Edge CI 在每次改动时运行发布流程中的 Windows 集成测试和浏览器快照 | [#258](https://github.com/pawaca/dsh-edge/pull/258), [#259](https://github.com/pawaca/dsh-edge/pull/259) | 0.19.3 |
 | — | 上游基线 0.2.0-rc.2 — 无需迁移（会话格式仍为 V4）；到点的提醒作为用户定时消息被执行；bash 路径安全提示；rc.2 网页客户端改进 | [#254](https://github.com/pawaca/dsh-edge/pull/254) | 0.19.1 → 0.19.3 |
