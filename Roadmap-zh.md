@@ -1,6 +1,6 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.19.3（上游 Harness 0.2.0-rc.2）。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.22.0（上游 Harness 0.2.0-rc.2）。
 
 ## 近期已完成
 
@@ -82,8 +82,7 @@ Edge 尚未挂载的上游 0.2.0-rc.2 包，来自 `apps/dsh-edge/upstream-parit
 | # | 标题 | 依赖 | Plan | 工作量 |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | 会话查询 — DO SQL FTS5 | 无 | 全部 | 周 |
-| [#96](https://github.com/pawaca/dsh-edge/issues/96) | 用 ApiProxyService 替换 createEdgeApi() | #92；子代理 ✅（#105）；上游发布 ApiProxyService 包（0.2.0-rc.2 基线中没有） | 全部 | 周 |
-| [#114](https://github.com/pawaca/dsh-edge/issues/114) | Steer 模式 UI 调查 | 无 | 全部 | 天 |
+| [#96](https://github.com/pawaca/dsh-edge/issues/96) | 用 ApiProxyService 替换 createEdgeApi() | 等上游发布 ApiProxyService 包：`dsh-host-apiproxy` 最新只到 0.1.1-rc.2，0.2.0-rc.2 和 0.2.1-alpha.1 中都没有。issue 中列出的依赖已满足（目录选择器 #139、子代理 #105、用户提问 #107）；会话查询仍是扫描窗口（#92） | 全部 | 周 |
 
 ## 第三层 — 平台扩展
 

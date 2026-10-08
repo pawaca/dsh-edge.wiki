@@ -1,6 +1,6 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.19.3 (upstream Harness 0.2.0-rc.2).
+Open issues organized by effort, impact, and dependencies. Updated as of v0.22.0 (upstream Harness 0.2.0-rc.2).
 
 ## Recently Completed
 
@@ -82,8 +82,7 @@ Requires investigating Cloudflare products, upstream dependency graphs, or signi
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | Session Query — DO SQL FTS5 | None | All | Week |
-| [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | #92; subagents ✅ (#105); upstream publication of an ApiProxyService package (none in the 0.2.0-rc.2 baseline) | All | Weeks |
-| [#114](https://github.com/pawaca/dsh-edge/issues/114) | Steer mode UI investigation | None | All | Days |
+| [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | Upstream publication of an ApiProxyService package: `dsh-host-apiproxy` stops at 0.1.1-rc.2 and is absent from 0.2.0-rc.2 and 0.2.1-alpha.1. The dependencies the issue listed are met (directory picker #139, subagents #105, user questions #107); session query still scans a window (#92) | All | Weeks |
 
 ## Tier 3 — Platform Extension
 
