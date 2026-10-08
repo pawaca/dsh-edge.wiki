@@ -6,6 +6,7 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.23.0
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| — | Continuable subagents with `send_message`, `interrupt_agent`, `list_agents`, and `subagent_fork`; subagent model selection | [#295](https://github.com/pawaca/dsh-edge/pull/295), [#296](https://github.com/pawaca/dsh-edge/pull/296) | 0.24.0-alpha.1 |
 | — | Workspace `SKILL.md` skills as upstream's filesystem provider; image offload; Subagent settings card (depth and parallelism) | [#287](https://github.com/pawaca/dsh-edge/pull/287), [#288](https://github.com/pawaca/dsh-edge/pull/288), [#289](https://github.com/pawaca/dsh-edge/pull/289), [#292](https://github.com/pawaca/dsh-edge/pull/292) | 0.23.0 |
 | — | Agent-loop and web-search settings cards in Built-in plugins → Settings; upstream `/compact` and `/goal`; every goal round inside an Edge turn; session stats; `present` deliverables | [#278](https://github.com/pawaca/dsh-edge/pull/278), [#279](https://github.com/pawaca/dsh-edge/pull/279), [#280](https://github.com/pawaca/dsh-edge/pull/280), [#281](https://github.com/pawaca/dsh-edge/pull/281), [#282](https://github.com/pawaca/dsh-edge/pull/282) | 0.22.0 |
 | [#234](https://github.com/pawaca/dsh-edge/issues/234) | Upstream todo list, `AGENTS.md` instructions, and `glob`/`grep` (Edge-owned over the VFS) | [#268](https://github.com/pawaca/dsh-edge/pull/268), [#269](https://github.com/pawaca/dsh-edge/pull/269), [#270](https://github.com/pawaca/dsh-edge/pull/270), [#272](https://github.com/pawaca/dsh-edge/pull/272) | 0.21.0 |
@@ -59,10 +60,9 @@ The four P1 gaps (`dsh-repeat-tool-reminder`, `dsh-llm-retry`, `dsh-fs-observati
 |---|---|---|
 | P2 | `dsh-workspace-changes` | Per-turn changed files and diffs for the deliverables panel (see [Deliverables](Deliverables)); needs an Edge-owned change source over the VFS |
 | P2 | `dsh-mcp-resources` | MCP resource discovery and reads |
-| P2 | `dsh-tool-subagent-control`, `dsh-subagent-fork-in-process` | Messaging, interrupting, and listing running children; fork subagents |
 | P2 | `dsh-command-feedback` | `/feedback` (needs an Edge store for its anonymous id) |
 | P2 | `dsh-session-turn-outline`, `dsh-session-log-export` | Turn outline projection (needs a bounded or sharded projection-cache representation); session-log export |
-| P3 | shell settings page, `dsh-tool-ralph`, `dsh-tool-session-query` (planned with FTS5 search), subagent model selection (planned for 0.24) | Opt-in or lower-impact upstream features |
+| P3 | shell settings page, `dsh-tool-ralph`, `dsh-tool-session-query` (planned with FTS5 search) | Opt-in or lower-impact upstream features |
 
 Known limitations of 0.19: rolling back to 0.18 after the upgrade is not supported, and the Agent presets page intro mentions upstream's Creator mode, which the Edge does not offer.
 

@@ -33,7 +33,7 @@ Edge 安装 `LocalJobRegistry`（`dsh-jobs-local`），每个 owner 最多 3 个
 
 ### 子代理和工作流后台模式（0.14.0，#163）
 
-子代理工具启用 `enableRunInBackground`。模型可以使用 `run_in_background: true` 派出子代理，立即获得 job id 并继续处理其他任务。子代理完成后，父代理收到完成通知。模型使用 `job_output` 收集结果，使用 `job_kill` 取消任务。并发上限会拒绝第 4 个并发任务。
+0.14.0 到 0.23.x 中，子代理工具把后台子代理作为 job 运行：`run_in_background: true` 返回 job id，用 `job_output` 收集、用 `job_kill` 取消，受 3 任务上限约束。自 0.24.0 起，后台子代理改为可续跑子代理，不再是 job：它们返回子代理 id，用 `send_message` 继续、用 `interrupt_agent` 停止，由 `maxActiveSubagents` 限制数量（[子代理](Subagent-zh)）。
 
 在 Isolated 部署中，上游 `workflow` 工具同样接受 `run_in_background: true`（其 `enableRunInBackground` 默认开启），把这次运行登记为一个有归属的任务（[工作流](Workflow-zh)）。
 
@@ -53,7 +53,7 @@ shell 命令不是后台任务：每条命令都在自己的工具调用内运�
 |---|---|---|
 | LocalJobRegistry | 已安装 | `dsh-jobs-local`，3 任务并发上限 |
 | 任务工具 | 已安装 | `dsh-tool-jobs`：`job_output`、`job_list`、`job_kill` |
-| 子代理后台模式 | 已启用 | 子代理工具上的 `enableRunInBackground` |
+| 子代理后台模式 | 可续跑（0.24.0） | 后台子代理是可续跑子代理，不是 job（[子代理](Subagent-zh)） |
 | 工作流后台模式 | 已启用（Isolated） | 上游 `workflow` 默认开启 |
 | 常驻 Agent 生命周期 | 已实现 | 任务通过常驻 cordis scope 跨 turn 保留 |
 | 任务控制器 | 已安装（0.19.0） | `dsh-api-job-controller`：面板读取的 `job` Remote |

@@ -33,7 +33,7 @@ The `LocalJobRegistry` binds job ownership to the agent's cordis scope. Before 0
 
 ### Subagent and Workflow Background Mode (0.14.0, #163)
 
-The subagent tool has `enableRunInBackground` enabled. The model can dispatch a subagent with `run_in_background: true` to get a job id immediately and continue working on other tasks. When the child finishes, the parent receives a completion notice. The model collects results with `job_output` and cancels with `job_kill`. The concurrency cap rejects a 4th concurrent job.
+From 0.14.0 to 0.23.x the subagent tool ran background children as jobs: `run_in_background: true` returned a job id, collected with `job_output` and cancelled with `job_kill`, under the 3-job cap. Since 0.24.0 background subagents are continuable subagents instead, not jobs: they return a subagent id, are continued with `send_message`, stopped with `interrupt_agent`, and bounded by `maxActiveSubagents` ([Subagent](Subagent)).
 
 On Isolated deployments the upstream `workflow` tool also accepts `run_in_background: true` (its default `enableRunInBackground`), registering the run as an owned job ([Workflow](Workflow)).
 
@@ -53,7 +53,7 @@ Shell commands are not background jobs: each runs to completion within its tool 
 |---|---|---|
 | LocalJobRegistry | Installed | `dsh-jobs-local`, 3-job concurrency cap |
 | Job tools | Installed | `dsh-tool-jobs`: `job_output`, `job_list`, `job_kill` |
-| Subagent background mode | Enabled | `enableRunInBackground` on the subagent tool |
+| Subagent background mode | Continuable (0.24.0) | Background subagents are continuable subagents, not jobs ([Subagent](Subagent)) |
 | Workflow background mode | Enabled (Isolated) | Upstream `workflow` default |
 | Resident agent lifecycle | Implemented | Jobs persist across turns via resident cordis scope |
 | Job controller | Installed (0.19.0) | `dsh-api-job-controller`: the `job` Remote the panel reads |
