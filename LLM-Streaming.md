@@ -27,6 +27,14 @@ Since 0.19.0 ([#244](https://github.com/pawaca/dsh-edge/pull/244)) Edge mounts t
   - **Legacy endpoint mapping** (0.19.0, [#246](https://github.com/pawaca/dsh-edge/pull/246)). DeepSeek's OpenAI-compatible root, which 0.18 used, answers 404 on the Messages wire. `https://api.deepseek.com`, `/v1`, and `/beta` map to `https://api.deepseek.com/anthropic`, both in `DEEPSEEK_BASE_URL` and in a Base URL saved on the Models page (rewritten once on start, so the page shows the value in use). Any other endpoint, such as a gateway, is kept; if it answers 404, the turn's error adds a hint that the endpoint may not serve the Messages API and where to change it (the Models page or `DEEPSEEK_BASE_URL`). The hint does not repeat the endpoint, which may carry a credential.
   - **`redirect: 'error'`.** Workers `fetch()` rejects this mode, which upstream providers use to refuse redirects. One shim imported first by the Worker entry serves it as the Fetch standard defines: request without following, and fail as a network error when a redirect arrives.
 
+### Other providers (0.26.0, [#300](https://github.com/pawaca/dsh-edge/pull/300))
+
+Edge mounts upstream `@deepseek-ai/dsh-llm-pi-ai` on its Loader entry id `llm-pi-ai`, the namespace the Models page edits, and registers `@deepseek-ai/dsh-llm/typert`, so the page's `llm.listConfigurableProviders`, `llm.listProviders`, and `llm.discoverModels` reach the upstream `LlmRuntime`. A route speaks OpenAI chat completions, OpenAI responses, or Anthropic messages at an HTTP(S) Base URL; its key is stored by the credentials service (DO KV) under the route's `apiKeyEnv`. No route exists by default.
+
+  - **Loader parity.** `commitVolatile` now emits `loader/volatile-update` after a volatile-only save, filtered to the plugin's running fiber (`fiber.ctx.fiber`, not the handle `ctx.plugin()` returns), and runs the provider's `internal/config` check on save. Without the notice pi-ai never registered a saved route, and DeepSeek's saved retry policy never reached its running route. Settings values are frozen, so the provider dict is resolved from a copy.
+  - **Credential boundary.** The settings document is plain text, so a route's Base URL may not carry credentials, a query, or a fragment; headers are an allowlist (`HTTP-Referer`, `Referer`, `X-Title`, `OpenAI-Organization`, `OpenAI-Project`, `anthropic-beta`); every route names its own key, never `DEEPSEEK_*`, `MCP_TOKEN_*`, or `DSH_EDGE_*` (without one pi-ai would read `process.env`, where Workers expose the deployment's secrets); a route id another adapter serves is refused.
+  - **Not offered.** Providers that authenticate through a local login or local credential files (GitHub Copilot, OpenAI Codex, Bedrock or Vertex local credentials). Session titles stay on DeepSeek.
+
 ### Configuration via Worker environment
 Edge configures the adapter through Worker environment variables instead of upstream's CLI flags or config files:
 

@@ -27,6 +27,14 @@ LLM 子系统（`ctx.llm`）提供完整的模型交互栈：
   - **旧端点映射**（0.19.0，[#246](https://github.com/pawaca/dsh-edge/pull/246)）。0.18 使用的 DeepSeek OpenAI 兼容根地址在 Messages 协议下返回 404。`https://api.deepseek.com`、`/v1`、`/beta` 会映射到 `https://api.deepseek.com/anthropic`，`DEEPSEEK_BASE_URL` 和 Models 页面保存的 Base URL 都适用（后者在启动时改写一次，页面显示的就是实际使用的值）。其他端点（例如网关）保持不变；如果返回 404，这一轮的错误会附上提示：该端点可能不支持 Messages API，以及在哪里修改（Models 页面或 `DEEPSEEK_BASE_URL`）。提示不会复述端点地址，因为地址里可能带有凭据。
   - **`redirect: 'error'`。** Workers 的 `fetch()` 不支持这种模式，而上游提供者用它拒绝重定向。Worker 入口最先导入的一个垫片按 Fetch 标准实现它：请求时不跟随重定向，收到重定向时以网络错误失败。
 
+### 其他服务商（0.26.0，[#300](https://github.com/pawaca/dsh-edge/pull/300)）
+
+Edge 以上游 Loader 条目 id `llm-pi-ai`（即 Models 页面编辑的命名空间）挂载上游 `@deepseek-ai/dsh-llm-pi-ai`，并注册 `@deepseek-ai/dsh-llm/typert`，让页面调用的 `llm.listConfigurableProviders`、`llm.listProviders` 和 `llm.discoverModels` 由上游 `LlmRuntime` 处理。路由可以在任意 HTTP(S) Base URL 上使用 OpenAI chat completions、OpenAI responses 或 Anthropic messages 协议；key 由 credentials 服务（DO KV）按路由的 `apiKeyEnv` 保存。默认没有任何路由。
+
+  - **与 Loader 对齐。** `commitVolatile` 在只改可变值的保存之后会发出 `loader/volatile-update`，只投递给插件实际运行的 fiber（`fiber.ctx.fiber`，而不是 `ctx.plugin()` 返回的句柄），并在保存时执行服务商自己的 `internal/config` 检查。没有这个通知时，pi-ai 不会注册保存的路由，DeepSeek 保存的重试策略也到不了正在运行的路由。设置值是冻结的，所以服务商字典从副本解析。
+  - **凭据边界。** 设置文档是明文，所以路由的 Base URL 不能带账号密码、查询参数或片段；请求头采用白名单（`HTTP-Referer`、`Referer`、`X-Title`、`OpenAI-Organization`、`OpenAI-Project`、`anthropic-beta`）；每个路由必须有自己的 key 名，且不能是 `DEEPSEEK_*`、`MCP_TOKEN_*`、`DSH_EDGE_*`（没有 key 名时 pi-ai 会读 `process.env`，而 Workers 会把部署的 secret 放在那里）；已被其他适配器占用的路由 id 会被拒绝。
+  - **不提供。** 依赖本地登录或本地凭据文件认证的服务商（GitHub Copilot、OpenAI Codex，以及使用本地凭据的 Bedrock 或 Vertex）。会话标题仍由 DeepSeek 生成。
+
 ### 通过 Worker 环境变量配置
 Edge 通过 Worker 环境变量配置适配器，替代上游的 CLI 参数或配置文件：
 

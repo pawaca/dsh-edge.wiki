@@ -6,6 +6,7 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.24.0
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| — | Third-party model providers on the Models page through upstream's `dsh-llm-pi-ai`; DeepSeek settings applied without a restart | [#300](https://github.com/pawaca/dsh-edge/pull/300) | 0.26.0-alpha.1 |
 | — | Continuable subagents with `send_message`, `interrupt_agent`, `list_agents`, and `subagent_fork`; subagent model selection | [#295](https://github.com/pawaca/dsh-edge/pull/295), [#296](https://github.com/pawaca/dsh-edge/pull/296) | 0.24.0 |
 | — | Workspace `SKILL.md` skills as upstream's filesystem provider; image offload; Subagent settings card (depth and parallelism) | [#287](https://github.com/pawaca/dsh-edge/pull/287), [#288](https://github.com/pawaca/dsh-edge/pull/288), [#289](https://github.com/pawaca/dsh-edge/pull/289), [#292](https://github.com/pawaca/dsh-edge/pull/292) | 0.23.0 |
 | — | Agent-loop and web-search settings cards in Built-in plugins → Settings; upstream `/compact` and `/goal`; every goal round inside an Edge turn; session stats; `present` deliverables | [#278](https://github.com/pawaca/dsh-edge/pull/278), [#279](https://github.com/pawaca/dsh-edge/pull/279), [#280](https://github.com/pawaca/dsh-edge/pull/280), [#281](https://github.com/pawaca/dsh-edge/pull/281), [#282](https://github.com/pawaca/dsh-edge/pull/282) | 0.22.0 |
