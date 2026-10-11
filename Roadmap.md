@@ -60,11 +60,15 @@ The four P1 gaps (`dsh-repeat-tool-reminder`, `dsh-llm-retry`, `dsh-fs-observati
 
 | Priority | Package | What it adds |
 |---|---|---|
-| P2 | `dsh-workspace-changes` | Per-turn changed files and diffs for the deliverables panel (see [Deliverables](Deliverables)); needs an Edge-owned change source over the VFS |
-| P2 | `dsh-mcp-resources` | MCP resource discovery and reads |
-| P2 | `dsh-command-feedback` | `/feedback` (needs an Edge store for its anonymous id) |
-| P2 | `dsh-session-turn-outline`, `dsh-session-log-export` | Turn outline projection (needs a bounded or sharded projection-cache representation); session-log export |
-| P3 | shell settings page, `dsh-tool-ralph`, `dsh-tool-session-query` (planned with FTS5 search) | Opt-in or lower-impact upstream features |
+| P2 | `dsh-session-turn-outline`, `dsh-session-log-export`, `dsh-tool-session-query`, `dsh-command-feedback` | Planned for 0.27 with FTS5 search ([#92](https://github.com/pawaca/dsh-edge/issues/92)): turn outline (entries are capped; needs a size test against the Durable Object value limit), session-log export, five session search and trace tools over the existing `ctx.sessionQuery`, and `/feedback` (its anonymous id falls back to a random UUID) |
+| P2 | `dsh-workspace-changes` | Per-turn changed files and diffs for the deliverables panel (see [Deliverables](Deliverables)); the client only needs `workspaceChanges.{summary,diff}`, which the Edge can serve over the VFS and `@cloudflare/computer/git` |
+| P2 | `dsh-mcp-resources` | MCP resource discovery and reads; the Edge MCP manager forwards three calls once the context boundary for external content is decided |
+| P2 | `dsh-office-to-pdf` | Office preview in the document panel, which now shows the service as unavailable; Container deployments only, with LibreOffice in the Linux container |
+| P3 | `dsh-authorization` | Device-code sign-in for `dsh-llm-pi-ai` subscription providers (not yet verified against the source) |
+| P3 | `dsh-experimental-browser-use-stagehand-native` | Browser tools through a remote browser (`cdpEndpoint`), possibly Cloudflare Browser Rendering (not yet verified) |
+| P3 | shell settings page, `dsh-tool-ralph`, `dsh-shell-env` | Lower-impact upstream features; `dsh-shell-env` is the in-memory `DSH_*` variable registry upstream bash and skills read |
+
+The 2026-10-11 source review of the parity table corrected 17 hasty decisions (among them `dsh-llm-pi-ai`, now mounted, and `dsh-shell-env`, `dsh-office-to-pdf`, `dsh-authorization`, and browser tools, previously marked not applicable or declined) and rewrote about 16 reasons. The terminal stack ([#99](https://github.com/pawaca/dsh-edge/issues/99)) is blocked by the `ctx.subprocess` seam rather than by Workers; a PTY sidecar in the Container image could serve it and would also open the way to LSP ([#101](https://github.com/pawaca/dsh-edge/issues/101)).
 
 Known limitations of 0.19: rolling back to 0.18 after the upgrade is not supported, and the Agent presets page intro mentions upstream's Creator mode, which the Edge does not offer.
 

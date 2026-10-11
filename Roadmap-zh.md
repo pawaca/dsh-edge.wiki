@@ -60,11 +60,15 @@ Edge 尚未挂载的上游 0.2.0-rc.2 包，来自 `apps/dsh-edge/upstream-parit
 
 | 优先级 | 包 | 带来什么 |
 |---|---|---|
-| P2 | `dsh-workspace-changes` | 交付物面板的每轮改动文件与 diff（见[交付物](Deliverables-zh)）；需要在 VFS 上建立 Edge 自有的改动来源 |
-| P2 | `dsh-mcp-resources` | MCP 资源发现与读取 |
-| P2 | `dsh-command-feedback` | `/feedback`（需要 Edge 存放其匿名 id） |
-| P2 | `dsh-session-turn-outline`、`dsh-session-log-export` | turn 大纲投影（需要有上限或分片的投影缓存表示）；会话日志导出 |
-| P3 | shell 设置页、`dsh-tool-ralph`、`dsh-tool-session-query`（计划与 FTS5 搜索一起做） | 可选或影响较小的上游功能 |
+| P2 | `dsh-session-turn-outline`、`dsh-session-log-export`、`dsh-tool-session-query`、`dsh-command-feedback` | 计划在 0.27 与 FTS5 搜索（[#92](https://github.com/pawaca/dsh-edge/issues/92)）一起做：turn 大纲（每条有长度上限，需要针对 Durable Object 单值上限做体积测试）、会话日志导出、基于现有 `ctx.sessionQuery` 的五个会话搜索与追溯工具，以及 `/feedback`（匿名 id 会退回随机 UUID） |
+| P2 | `dsh-workspace-changes` | 交付物面板的每轮改动文件与 diff（见[交付物](Deliverables-zh)）；客户端只需要 `workspaceChanges.{summary,diff}`，Edge 可以基于 VFS 和 `@cloudflare/computer/git` 提供 |
+| P2 | `dsh-mcp-resources` | MCP 资源发现与读取；确定外部内容进入上下文的边界后，Edge 的 MCP 管理器转发三个调用即可 |
+| P2 | `dsh-office-to-pdf` | 文档面板中的 Office 预览，目前显示服务不可用；仅容器部署，在 Linux 容器里用 LibreOffice 转换 |
+| P3 | `dsh-authorization` | `dsh-llm-pi-ai` 订阅类服务商的设备码登录（尚未对照源码核实） |
+| P3 | `dsh-experimental-browser-use-stagehand-native` | 通过远程浏览器（`cdpEndpoint`）使用浏览器工具，可能接 Cloudflare Browser Rendering（尚未验证） |
+| P3 | shell 设置页、`dsh-tool-ralph`、`dsh-shell-env` | 影响较小的上游功能；`dsh-shell-env` 是上游 bash 和 skill 读取的内存中 `DSH_*` 变量登记表 |
+
+2026-10-11 按源码复审 parity 表，纠正了 17 条仓促的判断（包括现已挂载的 `dsh-llm-pi-ai`，以及此前标为不适用或主动不提供的 `dsh-shell-env`、`dsh-office-to-pdf`、`dsh-authorization` 和浏览器工具），并重写了约 16 条理由。终端整套（[#99](https://github.com/pawaca/dsh-edge/issues/99)）的阻碍是 `ctx.subprocess` 接口而不是 Workers 本身；在容器镜像里加 PTY sidecar 就能提供，同时为 LSP（[#101](https://github.com/pawaca/dsh-edge/issues/101)）铺路。
 
 0.19 的已知限制：升级后不支持回退到 0.18；Agent 预设页的介绍提到了上游的 Creator 模式，Edge 不提供该模式。
 
