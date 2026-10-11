@@ -1,12 +1,12 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.24.0（上游 Harness 0.2.0-rc.2）。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.26.0（上游 Harness 0.2.0-rc.2）。
 
 ## 近期已完成
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
-| — | 通过上游 `dsh-llm-pi-ai` 在 Models 页面添加第三方模型服务商；DeepSeek 设置无需重启即生效 | [#300](https://github.com/pawaca/dsh-edge/pull/300) | 0.26.0-alpha.1 |
+| — | 通过上游 `dsh-llm-pi-ai` 在 Models 页面添加第三方模型服务商；DeepSeek 设置无需重启即生效；Web 页面字符集；默认 agent 预设改用上游命名空间 | [#300](https://github.com/pawaca/dsh-edge/pull/300)、[#302](https://github.com/pawaca/dsh-edge/pull/302)、[#303](https://github.com/pawaca/dsh-edge/pull/303) | 0.26.0 |
 | — | 可续跑子代理，以及 `send_message`、`interrupt_agent`、`list_agents` 和 `subagent_fork`；子代理模型选择 | [#295](https://github.com/pawaca/dsh-edge/pull/295)、[#296](https://github.com/pawaca/dsh-edge/pull/296) | 0.24.0 |
 | — | 与上游文件系统提供者一致的工作区 `SKILL.md` 技能；图片卸载；子 agent 设置卡片（深度与并行上限） | [#287](https://github.com/pawaca/dsh-edge/pull/287)、[#288](https://github.com/pawaca/dsh-edge/pull/288)、[#289](https://github.com/pawaca/dsh-edge/pull/289)、[#292](https://github.com/pawaca/dsh-edge/pull/292) | 0.23.0 |
 | — | “内置插件 → 设置”中的 Agent 循环和网页搜索设置卡片；上游 `/compact` 和 `/goal`；每一轮目标都在 Edge turn 内运行；会话统计；`present` 交付物 | [#278](https://github.com/pawaca/dsh-edge/pull/278)、[#279](https://github.com/pawaca/dsh-edge/pull/279)、[#280](https://github.com/pawaca/dsh-edge/pull/280)、[#281](https://github.com/pawaca/dsh-edge/pull/281)、[#282](https://github.com/pawaca/dsh-edge/pull/282) | 0.22.0 |
