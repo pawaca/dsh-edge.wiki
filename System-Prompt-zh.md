@@ -1,5 +1,5 @@
 # 系统提示词
-上游系统提示词组装管线在 Edge 中的适配。persona 和指导段落在 0.18.0 中重写（[#236](https://github.com/pawaca/dsh-edge/pull/236)）。更早的 persona 更新议题（[#106](https://github.com/pawaca/dsh-edge/issues/106)）已关闭。
+上游系统提示词组装管线在 Edge 中的适配。persona 和指导段落在 0.18.0 中重写（[#236](https://github.com/pawaca/dsh-edge/pull/236)），并在 0.26.1 中更新（[#307](https://github.com/pawaca/dsh-edge/pull/307)）。更早的 persona 更新议题（[#106](https://github.com/pawaca/dsh-edge/issues/106)）已关闭。
 
 上游参考：[System Prompt](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/system-prompt)
 
@@ -21,13 +21,13 @@
 ### Persona 前缀（排序 `0`）
 `src/agent.ts` 中的 `edgeSystemPrompt(shell)` 由三部分组成前缀：
 
-- 身份句："You are dsh-edge, a coding agent running in a Cloudflare Worker."
+- 写明会话所用模型的身份句，与上游预设一致："You are dsh-edge, a coding agent powered by the {{model}} model, running in a Cloudflare Worker."。`{{model}}` 是上游变量（由 agent loop 注册）。
 - 按层级区分的 shell 指导：
   - 没有容器时（Free / Direct 以及 Worker Loader 部署）：shell 是 just-bash，能做文件和文本处理，但没有 git、node、npm、python、网络访问和后台进程。任务需要这些时，模型应直接说明，并告知实例所有者可以重新运行安装器添加 "Work on code projects"。
   - 有 Linux 容器时：命令先在 just-bash 中运行，需要 git、node、npm、python3、其他原生程序或网络的命令会在 Debian 容器中运行（也可设 `linux: true` 强制）。容器唤醒可能需要几秒；两个 shell 共享 `/workspace`，这是唯一持久的路径；不支持后台进程和服务。
-- 一段关于 MCP 工具（按完整的 `mcp__<server>__<tool>` 名调用已列出的工具，或先用 `mcp_search` 发现再用 `mcp_call` 调用）和后台工作（subagent、job 工具、schedule 工具）的说明。
+- 一段关于 MCP 工具（按完整的 `mcp__<server>__<tool>` 名调用已列出的工具，或先用 `mcp_search` 发现再用 `mcp_call` 调用）的说明，以及用 schedule 工具设置持久提醒。subagent 由上游的 `tool:subagent` 和 `tool:subagent_fork` 段落指导；0.26.1 之前前缀还让模型用 job 工具跟踪 subagent，自 0.24 起可续接的 subagent 不再是 job，这句话已经不对。
 
-前缀刻意不含 `{{model}}` 变量，切换模型不会改变提示词。
+0.26.1 起切换模型后，从下一步起提示词随之变化；切换模型本来就会开始新的提示词缓存，而接入其他服务商（0.26）后模型需要知道自己是哪个模型。
 
 ### Persona 后缀（排序 `10200`）
 `EDGE_PERSONA_SUFFIX` 通过 `{{workdir}}` 变量说明工作目录，并说明只有 `/workspace` 下的文件跨会话持久。Edge 注册的 `workdir` 解析为会话绑定的 shell 目录，其次是会话头中的 `cwd`，最后是 `/workspace`。
@@ -41,13 +41,20 @@
 | `tool:bash` | `TOOL_BASH`（1000） | `edgeBashGuidance()`：检查每个 bash 结果中的 `[exit code: N]` 标记；`timeoutMs` 不超过部署的命令超时上限 |
 | `edge:container-web` | `TOOL_WEB_FETCH` + 1（2101） | 仅容器部署（`EDGE_CONTAINER_WEB_GUIDANCE`）：读网页用 `web_fetch` 而不是 `curl`；curl 用于 API 和文件下载，其输出同样视为不可信 |
 
-### 当前日期（运行时上下文）
-0.18.0 起模型知道今天的日期。Edge 注册了一个运行时上下文 `edge:current-date`，文本来自 `edgeCurrentDate()`（例如 "Current date: Monday, 2026-09-28 (Asia/Shanghai)."）。
+### 运行时上下文
+0.18.0 起模型知道今天的日期。Edge 注册了一个运行时上下文 `edge:current-date`，文本来自 `edgeCurrentDate()`（例如 "Current date: Monday, 2026-09-28 (Asia/Shanghai)."）。0.26.1 起不再过滤上游的运行时上下文，一次请求的快照可能包含：
 
-- **只对根 agent 生效。** subagent 得到空字符串；它们的任务来自已经知道日期的父 agent。
+| 上下文 | 排序 | 谁会收到 |
+|---|---|---|
+| `edge:current-date` | 100 | 所有 agent，包括 subagent（新启动的子 agent 看不到父 agent 的历史） |
+| `approval:policy` | `APPROVAL_POLICY`（115） | 所有 agent：上游对会话审批策略的说明（会话为 `ask`，subagent 为 `never`） |
+| `subagent:delegation` | `SUBAGENT_DELEGATION`（120） | 仅 subagent，注册在子 agent 自己的作用域：它是被委派的，需要审批的操作会被自动拒绝，遇到限制应说明而不是重试 |
+
+上游的 `sandbox:policy` 未挂载。
+
 - **所有者时区。** 浏览器随每条 prompt 发送时区。Edge 按实例保存一次，仅在变化时写入（DO KV 键 `dsh-edge:owner-time-zone`）；没有保存时使用 UTC。
 - **只在日期变化时生成快照。** 文本变化时，loop 才把上下文作为一条简短的 user 角色消息追加，因此每个会话每天最多多一条消息，也不会使缓存的提示词前缀失效。
-- **只保留这一个上下文。** Edge 在 `system-prompt/assemble` 上的监听器会丢弃其他所有运行时上下文：审批策略上下文没有必要，因为审批由其 pre-execute 监听器强制执行；而 subagent 委派上下文会在子 agent 启动和结束时不断改写快照。
+- **保留上游上下文（0.26.1）。** 0.26.1 之前，Edge 在 `system-prompt/assemble` 上的监听器会丢弃其他所有运行时上下文，日期也只给根 agent，理由是委派上下文会在子 agent 启动和结束时不断改写快照。这个理由不成立：上游把委派说明以固定文本注册在子 agent 自己的作用域里，每个子 agent 只记录一次。因此此前子 agent 从未被告知它的审批被固定为 `never`。
 - **搜索忽略它。** 会话搜索跳过这些快照，因为它们是 loop 生成的消息，不是任何人说的话。
 - **已知限制：** 升级后，在所有者发出第一条新 prompt 之前触发的提醒使用 UTC 日期。
 
@@ -72,7 +79,7 @@ Edge 不修改这些段落。它们在插件安装时自动注册，插件卸载
 
 ## Edge 没有改什么
 
-- 段落注册表、排序和组装瀑布（Edge 只通过上游的 `system-prompt/assemble` 钩子过滤运行时上下文）
+- 段落注册表、排序和组装瀑布（0.26.1 起 Edge 不再过滤运行时上下文）
 - 工具 schema 集成和 `knownNames` 可见性过滤
 - 变更通知和重新组装触发
 - 压缩集成（快照仅在内容变化时记录）
@@ -81,7 +88,7 @@ Edge 不修改这些段落。它们在插件安装时自动注册，插件卸载
 ## 性能特征
 
 ### 提示词稳定性
-Edge persona 只有几段短文字，每个工具段落增加几句话。提示词在各轮之间保持稳定，让提供方的提示词缓存持续命中：前缀不含模型名，日期以运行时上下文而非提示词文本的形式送达。
+Edge persona 只有几段短文字，每个工具段落增加几句话。提示词在各轮之间保持稳定，让提供方的提示词缓存持续命中：前缀只在会话模型变化时改变，日期以运行时上下文而非提示词文本的形式送达。
 
 ### 组装开销
 组装在每轮开始时运行一次，排序已注册段落并解析动态文本。段落最多几十个，开销可忽略。结果缓存直到提供者变更。
@@ -93,7 +100,8 @@ Edge persona 只有几段短文字，每个工具段落增加几句话。提示�
 | SystemPrompt 插件 | 复用 | 一行 `ctx.plugin()` 调用，带 `includeHarnessIdentity: false`、`personaPrefix`、`personaSuffix` |
 | Persona 前缀 / 后缀 | Edge | `agent.ts` 中的 `edgeSystemPrompt()` 和 `EDGE_PERSONA_SUFFIX`，加上 `workdir` 变量 |
 | Bash、容器网页和计划模式指导 | Edge | `agent.ts` 中的 `edgeBashGuidance()`、`EDGE_CONTAINER_WEB_GUIDANCE`、`EDGE_PLAN_MODE_SECTION` |
-| 当前日期 | Edge | `session-store.ts` 中的 `edge:current-date` 运行时上下文和组装过滤器 |
+| 当前日期 | Edge | `session-store.ts` 中的 `edge:current-date` 运行时上下文 |
+| 审批与委派上下文 | 复用 | 上游 `dsh-user-approval` 和 `dsh-subagent` |
 | 工具指导段落 | 复用 | 上游插件自动注册 |
 
 > **关键观察**：Edge 只定制内容：描述 Cloudflare 运行时和实例层级的 persona 前缀与后缀、几个指导段落，以及一个日期运行时上下文。段落排序、组装管线、变量、运行时上下文快照和工具指导都是上游机制。

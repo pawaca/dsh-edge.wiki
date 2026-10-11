@@ -38,6 +38,7 @@ Cloudflare Workers 不能 spawn 子进程。Edge 的轻量 shell 是 **just-bash
   - **回退**：轻量 shell 无法运行的命令（`command not found`、沙箱化的功能、缺失的原生编解码器、`/workspace` 之外的路径），若未改动任何文件，会在容器中重跑，结果带 `retriedFromLight`。若已改动文件则不重跑；结果带 `lightShellMiss`，并提示模型检查 workspace 后用 `linux: true` 重试。重跑与原命令共享同一个超时。
   - **`linux` 参数**：在 Container 部署上，bash 工具多一个可选的 `linux: true` 参数，强制在容器中运行。
   - **结果字段**：`runtime`（`light` 或 `container`）、`queuedMs`（等待容器 2 个命令槽位之一的时间）、`retriedFromLight`、`lightShellMiss`。
+  - **结果文本**：说明命令在哪里运行的注释（容器、回退、排队时间、已取消但仍在结束的命令）放在 `[exit code: N]` 标记之前，退出码总在最后一行，与上游一致。Web 客户端只从最后一行读取状态；0.26.1（[#306](https://github.com/pawaca/dsh-edge/pull/306)）之前，容器中失败的命令会显示为成功。
   - **已知限制**：指向 `/workspace` 之外的符号链接不在路由考虑范围内。
 
 ### 路由策略设置

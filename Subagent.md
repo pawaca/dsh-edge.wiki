@@ -59,6 +59,7 @@ The resident agent lifecycle ensures that background subagents survive across tu
   - The workspace handle opens once on first turn and persists alongside the agent, so background subagents no longer hit a closed handle.
   - The spill store filesystem binding persists alongside the workspace, so large tool results from background subagents no longer fail with "no workspace filesystem bound".
   - The `LocalJobRegistry` scope stays alive between turns, so jobs are not deleted at turn end.
+  - **Delegation context** (0.26.1, [#307](https://github.com/pawaca/dsh-edge/pull/307)) — children receive upstream's `subagent:delegation` runtime context (approval-requiring operations are rejected automatically; report the limitation instead of retrying), the `never` approval-policy statement, and the current date. Earlier releases filtered these out. See [System Prompt](System-Prompt).
 
 ## Limitations
 

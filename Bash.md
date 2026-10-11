@@ -38,6 +38,7 @@ Added in 0.18.0 ([#221](https://github.com/pawaca/dsh-edge/pull/221), [#223](htt
   - **Fallback**: a command the lightweight shell could not run (`command not found`, a sandboxed feature, a missing native codec, a path outside `/workspace`) reruns in the container when it changed no files, and the result carries `retriedFromLight`. If it had already changed files it is not rerun; the result carries `lightShellMiss` and tells the model to check the workspace and retry with `linux: true`. The rerun shares the original command's timeout.
   - **`linux` parameter**: on Container deployments the bash tool gains an optional `linux: true` argument that forces the container.
   - **Result fields**: `runtime` (`light` or `container`), `queuedMs` (time spent waiting for one of the container's 2 command slots), `retriedFromLight`, `lightShellMiss`.
+  - **Result text**: notes on where the command ran (container, fallback, queue time, a cancelled command still finishing) come before the `[exit code: N]` marker, which is always the last line, as in upstream. The Web client reads the status only from the last line; before 0.26.1 ([#306](https://github.com/pawaca/dsh-edge/pull/306)) container failures showed as succeeded.
   - **Known limit**: symlinks that point outside `/workspace` are out of scope for routing.
 
 ### Routing policy setting

@@ -1,11 +1,12 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.26.0 (upstream Harness 0.2.0-rc.2). There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which will take the next free number.
+Open issues organized by effort, impact, and dependencies. Updated as of v0.26.1 (upstream Harness 0.2.0-rc.2). There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which will take the next free number.
 
 ## Recently Completed
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| — | Bash exit status kept on the last line so container failures no longer show as succeeded; system prompt names the model, drops the stale job-tools line, and keeps upstream's approval and subagent delegation contexts | [#306](https://github.com/pawaca/dsh-edge/pull/306), [#307](https://github.com/pawaca/dsh-edge/pull/307) | 0.26.1 |
 | — | Third-party model providers on the Models page through upstream's `dsh-llm-pi-ai`; DeepSeek settings applied without a restart; Web shell charset; default agent preset on upstream's namespace | [#300](https://github.com/pawaca/dsh-edge/pull/300), [#302](https://github.com/pawaca/dsh-edge/pull/302), [#303](https://github.com/pawaca/dsh-edge/pull/303) | 0.26.0 |
 | — | Continuable subagents with `send_message`, `interrupt_agent`, `list_agents`, and `subagent_fork`; subagent model selection | [#295](https://github.com/pawaca/dsh-edge/pull/295), [#296](https://github.com/pawaca/dsh-edge/pull/296) | 0.24.0 |
 | — | Workspace `SKILL.md` skills as upstream's filesystem provider; image offload; Subagent settings card (depth and parallelism) | [#287](https://github.com/pawaca/dsh-edge/pull/287), [#288](https://github.com/pawaca/dsh-edge/pull/288), [#289](https://github.com/pawaca/dsh-edge/pull/289), [#292](https://github.com/pawaca/dsh-edge/pull/292) | 0.23.0 |

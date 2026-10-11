@@ -1,5 +1,5 @@
 # System Prompt
-Edge adaptation of the upstream system prompt assembly pipeline. Persona and guidance rewritten in 0.18.0 ([#236](https://github.com/pawaca/dsh-edge/pull/236)). The earlier persona-update issue ([#106](https://github.com/pawaca/dsh-edge/issues/106)) is closed.
+Edge adaptation of the upstream system prompt assembly pipeline. Persona and guidance rewritten in 0.18.0 ([#236](https://github.com/pawaca/dsh-edge/pull/236)) and brought up to date in 0.26.1 ([#307](https://github.com/pawaca/dsh-edge/pull/307)). The earlier persona-update issue ([#106](https://github.com/pawaca/dsh-edge/issues/106)) is closed.
 
 Upstream reference: [System Prompt](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/system-prompt)
 
@@ -21,13 +21,13 @@ The system prompt subsystem (`ctx.systemPrompt`) manages a cooperative assembly 
 ### Persona prefix (order `0`)
 `edgeSystemPrompt(shell)` in `src/agent.ts` builds the prefix from three parts:
 
-- An identity line: "You are dsh-edge, a coding agent running in a Cloudflare Worker."
+- An identity line that names the session's model, as upstream's presets do: "You are dsh-edge, a coding agent powered by the {{model}} model, running in a Cloudflare Worker." `{{model}}` is upstream's variable (registered by the agent loop).
 - Tier-specific shell guidance:
   - Without a container (Free / Direct and Worker Loader deployments): the shell is just-bash, which covers file and text work but has no git, node, npm, python, network access or background processes. The model is told to say so plainly when a task needs those, and that the owner can add "Work on code projects" by rerunning the installer.
   - With the Linux container: commands start in just-bash and a command that needs git, node, npm, python3, other native programs or the network runs in the Debian container (or set `linux: true` to force it). The container may take several seconds to wake, both shells share `/workspace` as the only persistent path, and background processes and servers are not supported.
-- A short paragraph on MCP tools (call listed tools by their full `mcp__<server>__<tool>` name, or discover with `mcp_search` before `mcp_call`) and on background work (subagents, job tools, schedule tools).
+- A short paragraph on MCP tools (call listed tools by their full `mcp__<server>__<tool>` name, or discover with `mcp_search` before `mcp_call`) and a reminder to use schedule tools for durable reminders. Subagents are guided by upstream's `tool:subagent` and `tool:subagent_fork` sections; until 0.26.1 the prefix also told the model to track them with job tools, which has been wrong since continuable subagents (0.24) stopped being jobs.
 
-The prefix deliberately has no `{{model}}` variable, so switching models does not change the prompt.
+Since 0.26.1 a model switch changes the prompt from the next step on; switching models already starts a new prompt cache, and with other providers (0.26) the model must know which model it is.
 
 ### Persona suffix (order `10200`)
 `EDGE_PERSONA_SUFFIX` states the working directory through the `{{workdir}}` variable and that only files under `/workspace` persist across sessions. Edge registers `workdir` to resolve to the session's bound shell directory, falling back to the session header's `cwd`, then `/workspace`.
@@ -41,13 +41,20 @@ The prefix deliberately has no `{{model}}` variable, so switching models does no
 | `tool:bash` | `TOOL_BASH` (1000) | `edgeBashGuidance()`: check the `[exit code: N]` marker on every bash result, and `timeoutMs` is at most the deployment's command timeout ceiling |
 | `edge:container-web` | `TOOL_WEB_FETCH` + 1 (2101) | Container deployments only (`EDGE_CONTAINER_WEB_GUIDANCE`): read web pages with `web_fetch` rather than `curl`, use curl for APIs and downloads, and treat its output as untrusted |
 
-### Current date (runtime context)
-Since 0.18.0 the model knows today's date. Edge registers one runtime context, `edge:current-date`, whose text comes from `edgeCurrentDate()` (for example "Current date: Monday, 2026-09-28 (Asia/Shanghai).").
+### Runtime context
+Since 0.18.0 the model knows today's date. Edge registers one runtime context, `edge:current-date`, whose text comes from `edgeCurrentDate()` (for example "Current date: Monday, 2026-09-28 (Asia/Shanghai)."). Since 0.26.1 upstream's runtime contexts are no longer filtered, so a request's snapshot can hold:
 
-- **Root agents only.** Subagents get an empty string; they receive their task from a parent that already knows the date.
+| Context | Order | Who gets it |
+|---|---|---|
+| `edge:current-date` | 100 | Every agent, subagents included (a spawned child does not see its parent's history) |
+| `approval:policy` | `APPROVAL_POLICY` (115) | Every agent: upstream's statement of the session's approval policy (`ask` for sessions, `never` for subagents) |
+| `subagent:delegation` | `SUBAGENT_DELEGATION` (120) | Subagents only, registered in the child's own scope: it was delegated, operations that need approval are rejected automatically, and it should report a limitation instead of retrying |
+
+Upstream's `sandbox:policy` is not mounted.
+
 - **Owner time zone.** The browser sends its time zone with each prompt. Edge stores it once per instance, only when it changes (DO KV key `dsh-edge:owner-time-zone`), and falls back to UTC when none is stored.
 - **Snapshot only when the date changes.** The loop appends the context as a short user-role message when its text changes, so it adds at most one message a day per session and never invalidates the cached prompt prefix.
-- **Only this context is kept.** An Edge listener on `system-prompt/assemble` drops every other runtime context: an approval-policy context is unnecessary because approval is enforced by its pre-execute listener, and subagent delegation context would rewrite snapshots as children start and end.
+- **Upstream contexts kept (0.26.1).** Until 0.26.1 an Edge listener on `system-prompt/assemble` dropped every other runtime context and the date was root-only, on the reasoning that delegation context would rewrite snapshots as children start and end. That did not hold: upstream registers the delegation statement in the child's own scope with fixed text, so each child records it once. Children had therefore never been told that approval is pinned to `never` for them.
 - **Search ignores it.** Session search skips these snapshots, because they are loop-owned messages rather than what anyone said.
 - **Known limitation:** after an upgrade, a reminder that fires before the owner's first new prompt uses a UTC date.
 
@@ -72,7 +79,7 @@ Since 0.21.0 ([#269](https://github.com/pawaca/dsh-edge/pull/269)) Edge mounts u
 
 ## What Edge Did NOT Change
 
-- Section registry, ordering, and assembly waterfall (Edge only filters runtime contexts through the upstream `system-prompt/assemble` hook)
+- Section registry, ordering, and assembly waterfall (since 0.26.1 Edge no longer filters runtime contexts)
 - Tool schema integration and `knownNames` visibility filtering
 - Change notification and re-assembly triggers
 - Compression integration (snapshots only record when content differs)
@@ -81,7 +88,7 @@ Since 0.21.0 ([#269](https://github.com/pawaca/dsh-edge/pull/269)) Edge mounts u
 ## Performance Characteristics
 
 ### Prompt stability
-The Edge persona is a few short paragraphs, and each tool section adds a few sentences. The prompt is kept stable across turns so the provider's prompt cache stays warm: the prefix has no model name, and the date arrives as runtime context instead of prompt text.
+The Edge persona is a few short paragraphs, and each tool section adds a few sentences. The prompt is kept stable across turns so the provider's prompt cache stays warm: the prefix changes only when the session's model changes, and the date arrives as runtime context instead of prompt text.
 
 ### Assembly cost
 Assembly runs once per turn start, sorting registered sections and resolving dynamic text. With a few dozen sections at most, this is negligible. The result is cached until a provider changes.
@@ -93,7 +100,8 @@ Assembly runs once per turn start, sorting registered sections and resolving dyn
 | SystemPrompt plugin | Reuse | One `ctx.plugin()` call with `includeHarnessIdentity: false`, `personaPrefix`, `personaSuffix` |
 | Persona prefix / suffix | Edge | `edgeSystemPrompt()` and `EDGE_PERSONA_SUFFIX` in `agent.ts`, plus the `workdir` variable |
 | Bash, container web and plan mode guidance | Edge | `edgeBashGuidance()`, `EDGE_CONTAINER_WEB_GUIDANCE`, `EDGE_PLAN_MODE_SECTION` in `agent.ts` |
-| Current date | Edge | `edge:current-date` runtime context and an assemble filter in `session-store.ts` |
+| Current date | Edge | `edge:current-date` runtime context in `session-store.ts` |
+| Approval and delegation contexts | Reuse | Upstream `dsh-user-approval` and `dsh-subagent` |
 | Tool guidance sections | Reuse | Auto-registered by upstream plugins |
 
 > **Key observation**: Edge customizes only content: a persona prefix and suffix that describe the Cloudflare runtime and the instance's tier, a few guidance sections, and one runtime context for the date. Section ordering, the assembly pipeline, variables, runtime-context snapshots and tool guidance are all upstream mechanisms.

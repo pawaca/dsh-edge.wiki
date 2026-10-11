@@ -1,11 +1,12 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.26.0（上游 Harness 0.2.0-rc.2）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级将使用当时的下一个编号。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.26.1（上游 Harness 0.2.0-rc.2）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级将使用当时的下一个编号。
 
 ## 近期已完成
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
+| — | bash 退出码保持在最后一行，容器中失败的命令不再显示为成功；系统提示词写明模型、删除过时的 job 工具说明，并保留上游的审批与子 agent 委派上下文 | [#306](https://github.com/pawaca/dsh-edge/pull/306)、[#307](https://github.com/pawaca/dsh-edge/pull/307) | 0.26.1 |
 | — | 通过上游 `dsh-llm-pi-ai` 在 Models 页面添加第三方模型服务商；DeepSeek 设置无需重启即生效；Web 页面字符集；默认 agent 预设改用上游命名空间 | [#300](https://github.com/pawaca/dsh-edge/pull/300)、[#302](https://github.com/pawaca/dsh-edge/pull/302)、[#303](https://github.com/pawaca/dsh-edge/pull/303) | 0.26.0 |
 | — | 可续跑子代理，以及 `send_message`、`interrupt_agent`、`list_agents` 和 `subagent_fork`；子代理模型选择 | [#295](https://github.com/pawaca/dsh-edge/pull/295)、[#296](https://github.com/pawaca/dsh-edge/pull/296) | 0.24.0 |
 | — | 与上游文件系统提供者一致的工作区 `SKILL.md` 技能；图片卸载；子 agent 设置卡片（深度与并行上限） | [#287](https://github.com/pawaca/dsh-edge/pull/287)、[#288](https://github.com/pawaca/dsh-edge/pull/288)、[#289](https://github.com/pawaca/dsh-edge/pull/289)、[#292](https://github.com/pawaca/dsh-edge/pull/292) | 0.23.0 |

@@ -59,6 +59,7 @@
   - 工作区句柄在首次 turn 时打开一次并随 Agent 常驻，后台子代理不再访问到已关闭的句柄。
   - Spill 存储的文件系统绑定随工作区一起常驻，后台子代理的大型工具结果不再报错"no workspace filesystem bound"。
   - `LocalJobRegistry` 的 scope 在 turn 之间保持存活，job 不再在 turn 结束时删除。
+  - **委派上下文**（0.26.1，[#307](https://github.com/pawaca/dsh-edge/pull/307)）— 子 agent 会收到上游的 `subagent:delegation` 运行时上下文（需要审批的操作会被自动拒绝，遇到限制应说明而不是重试）、`never` 审批策略说明和当前日期。之前的版本会把这些过滤掉。见[系统提示词](System-Prompt-zh)。
 
 ## 限制
 
