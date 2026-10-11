@@ -1,6 +1,6 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.26.0 (upstream Harness 0.2.0-rc.2).
+Open issues organized by effort, impact, and dependencies. Updated as of v0.26.0 (upstream Harness 0.2.0-rc.2). There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which will take the next free number.
 
 ## Recently Completed
 
