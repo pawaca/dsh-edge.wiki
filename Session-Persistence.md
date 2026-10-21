@@ -56,6 +56,16 @@ Consecutive `assistant/chunk` events are compressed into single storage rows via
 ### **Addition** Torn-tail repair
 `repairTornTail()` detects and truncates incomplete event data at the end of a session log. Write handles invoke this on the first full read (`read(0)`) to ensure resumed sessions start from a clean prefix. Only committed events (before the last `turn/end`) are preserved; torn uncommitted tails are deleted.
 
+### **Replacement** Session log export (0.27.0)
+The session header's "Download session log" item and `/export` call `GET`/`HEAD /api/session.export`. 0.27.0 mounts upstream's `dsh-session-log-export` for its command and route ([#318](https://github.com/pawaca/dsh-edge/pull/318)), but serves the download with an Edge-owned exporter (`edge-session-log-export.ts`, [#328](https://github.com/pawaca/dsh-edge/pull/328)). Upstream reads a whole log into memory and joins it into one string, several times the stored size, which a 128 MB Durable Object cannot afford for a long session. The package's browser half, which holds the header item and the `/export` download, stayed excluded from the Web assembly in 0.27.0 and joined it in 0.27.2 ([#332](https://github.com/pawaca/dsh-edge/pull/332)); in 0.27.0 the export was reachable only through the API. The Edge exporter:
+
+  - reads the log in pages (`exportEventPages`: at most 256 rows or 256 KiB of event text per page) and writes each page into the ZIP with fflate before reading the next, with backpressure on the response, so memory follows the page size rather than the log. Measured in Node on a 21.6 MiB log: about 2.3 MiB of live heap against upstream's 31 MiB;
+  - keeps upstream's archive layout (`SESSION_LOG_FILENAME`, header, attachments, and subagent sessions in lineage order); a test exports the same session with both exporters and compares them entry by entry;
+  - pins the export to the rows committed when it starts. A torn tail after the last `turn/end` is left out, and a row rewritten during the export (a concurrent resume repairing that tail) fails the download instead of mixing turns;
+  - answers 404 or 500 before sending any byte, and `HEAD` checks only that the session exists.
+
+Cost, measured in workerd: about 1.06 rows read per event and no writes. The 4 MiB limit and the `dsh_session_event_bytes` table of the unreleased #318 are gone (the table is dropped on start where it exists).
+
 ## What Edge Did NOT Change
 
 - SessionHandle interface contract (read/append/flush/close semantics)
@@ -92,5 +102,6 @@ Consecutive `assistant/chunk` events are compressed into single storage rows via
 | Format migration | **Reuse** | Upstream format catalog, used as-is; Edge supplies child evidence and row-level writes |
 | Materialized summaries | **Replace** | In-memory scan (not needed upstream) |
 | Torn-tail repair | **Replace** | JSONL truncation repair |
+| Session log export | **Replace** (0.27.0) | Upstream `streamSessionLogZip`, which reads the whole log into memory |
 
 > **Key observation**: Session persistence is the largest Edge-owned replacement — ~1,500 lines of DO SQL code plus ~260 lines of chunk packing. It implements the upstream `SessionHandle` contract faithfully, including single-writer ownership, format migration through the upstream catalog, and the live-event routing pattern. All optimizations (chunk packing, materialized summaries) are invisible to upstream plugins — they see the same handle-based read/append/flush/close contract.

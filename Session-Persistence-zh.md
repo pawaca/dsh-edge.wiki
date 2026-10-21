@@ -56,6 +56,16 @@ flush()                                        // 后端级持久性屏障
 ### **新增** 残尾修复
 `repairTornTail()` 检测并截断 session 日志末尾不完整的事件数据。写句柄在首次完整读取（`read(0)`）时调用此方法，确保恢复的 session 从干净的前缀开始。仅保留已提交事件（最后一个 `turn/end` 之前）；未提交的残尾被删除。
 
+### **替换** 会话日志导出（0.27.0）
+会话标题栏的“Download session log”菜单项和 `/export` 会调用 `GET`/`HEAD /api/session.export`。0.27.0 挂载上游的 `dsh-session-log-export` 以获得其命令和路由（[#318](https://github.com/pawaca/dsh-edge/pull/318)），但下载由 Edge 自有的导出器提供（`edge-session-log-export.ts`，[#328](https://github.com/pawaca/dsh-edge/pull/328)）。上游把整个日志读进内存并拼成一个字符串，占用数倍于存储大小的内存，128 MB 的 Durable Object 承受不了长会话。该包的浏览器部分（负责标题栏菜单项和 `/export` 下载）在 0.27.0 中仍被排除在 Web 装配之外，0.27.2 才加入（[#332](https://github.com/pawaca/dsh-edge/pull/332)）；0.27.0 中只能通过 API 导出。Edge 导出器：
+
+  - 分页读取日志（`exportEventPages`：每页最多 256 行或 256 KiB 事件文本），在读取下一页之前用 fflate 把这一页写入 ZIP，并对响应施加背压，所以内存占用取决于页大小而不是日志长度。在 Node 中对 21.6 MiB 的日志测得：存活堆约 2.3 MiB，上游为 31 MiB；
+  - 保持上游的归档结构（`SESSION_LOG_FILENAME`、会话头、附件，以及按谱系顺序排列的子代理会话）；有测试用两个导出器导出同一个会话并逐项比较；
+  - 把导出固定在开始时已提交的行上。最后一个 `turn/end` 之后的残尾会被排除，导出期间被改写的行（并发恢复会话时修复了该残尾）会让下载失败，而不是混入不同轮次；
+  - 在发送任何字节之前返回 404 或 500，`HEAD` 只检查会话是否存在。
+
+成本（在 workerd 中测得）：每个事件约读取 1.06 行，不写入。未发布的 #318 中的 4 MiB 上限和 `dsh_session_event_bytes` 表已移除（启动时若存在该表会被删除）。
+
 ## Edge 没有改什么
 
 - SessionHandle 接口契约（read/append/flush/close 语义）
@@ -92,5 +102,6 @@ flush()                                        // 后端级持久性屏障
 | 格式迁移 | **复用** | 上游格式目录，直接使用；Edge 提供子会话证据和按行写入 |
 | 物化摘要 | **替换** | 内存扫描（上游不需要） |
 | 残尾修复 | **替换** | JSONL 截断修复 |
+| 会话日志导出 | **替换**（0.27.0） | 上游 `streamSessionLogZip`，会把整个日志读进内存 |
 
 > **关键观察**：会话持久化是 Edge 最大的替换件 — 约 1,500 行 DO SQL 代码加 ~260 行 chunk packing。它忠实实现了上游的 `SessionHandle` 契约，包括单写者所有权、通过上游目录的格式迁移、以及活跃事件路由模式。所有优化（chunk packing、物化摘要）对上游插件不可见 — 它们看到的是相同的基于句柄的 read/append/flush/close 契约。

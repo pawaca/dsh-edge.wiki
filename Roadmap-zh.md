@@ -1,11 +1,18 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.26.1（上游 Harness 0.2.0-rc.2）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级将使用当时的下一个编号。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.27.2（上游 Harness 0.2.1-rc.2）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级最终以 0.27.0 发布。
 
 ## 近期已完成
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
+| — | Web 应用的会话日志下载（标题栏菜单和 `/export`），0.27.0 漏掉了它的浏览器部分 | [#332](https://github.com/pawaca/dsh-edge/pull/332) | 0.27.2 |
+| [#320](https://github.com/pawaca/dsh-edge/issues/320) | 上游基线 0.2.1-rc.2 — 无需迁移（会话格式仍为 V4；记录过工作目录变更的会话不能回退到 0.26）：`working_directory` 工具、时间上下文、所有子代理均可续跑；用于基线升级的 Durable Object 行数成本探针 | [#324](https://github.com/pawaca/dsh-edge/pull/324)、[#325](https://github.com/pawaca/dsh-edge/pull/325) | 0.27.0 |
+| [#323](https://github.com/pawaca/dsh-edge/issues/323) | 自动化任务页 — 上游 `schedule` Remote 基于 Edge 存储，附送达记录（每个任务 200 条 / 30 天） | [#329](https://github.com/pawaca/dsh-edge/pull/329) | 0.27.0 |
+| [#317](https://github.com/pawaca/dsh-edge/issues/317) | 会话日志导出改为分页读取，长会话不再比短会话占用更多内存 | [#318](https://github.com/pawaca/dsh-edge/pull/318)、[#328](https://github.com/pawaca/dsh-edge/pull/328) | 0.27.0 |
+| [#321](https://github.com/pawaca/dsh-edge/issues/321) | DeepSeek 搜索与抓取 API 作为网页搜索和抓取服务商（需手动开启） | [#327](https://github.com/pawaca/dsh-edge/pull/327) | 0.27.0 |
+| [#322](https://github.com/pawaca/dsh-edge/issues/322) | 确认 Web 应用中已发送消息的密钥遮盖和 `1017` 模型标签 | [#326](https://github.com/pawaca/dsh-edge/pull/326) | 0.27.0 |
+| — | `/feedback`、轮次大纲、bash 中的 `DSH_*` 变量、冷会话的缓存信息、随对话增长的行不再存入投影缓存；按源码复审修正 parity 判断 | [#309](https://github.com/pawaca/dsh-edge/pull/309)、[#310](https://github.com/pawaca/dsh-edge/pull/310)、[#311](https://github.com/pawaca/dsh-edge/pull/311)、[#312](https://github.com/pawaca/dsh-edge/pull/312)、[#315](https://github.com/pawaca/dsh-edge/pull/315)、[#316](https://github.com/pawaca/dsh-edge/pull/316) | 0.27.0 |
 | — | bash 退出码保持在最后一行，容器中失败的命令不再显示为成功；系统提示词写明模型、删除过时的 job 工具说明，并保留上游的审批与子 agent 委派上下文 | [#306](https://github.com/pawaca/dsh-edge/pull/306)、[#307](https://github.com/pawaca/dsh-edge/pull/307) | 0.26.1 |
 | — | 通过上游 `dsh-llm-pi-ai` 在 Models 页面添加第三方模型服务商；DeepSeek 设置无需重启即生效；Web 页面字符集；默认 agent 预设改用上游命名空间 | [#300](https://github.com/pawaca/dsh-edge/pull/300)、[#302](https://github.com/pawaca/dsh-edge/pull/302)、[#303](https://github.com/pawaca/dsh-edge/pull/303) | 0.26.0 |
 | — | 可续跑子代理，以及 `send_message`、`interrupt_agent`、`list_agents` 和 `subagent_fork`；子代理模型选择 | [#295](https://github.com/pawaca/dsh-edge/pull/295)、[#296](https://github.com/pawaca/dsh-edge/pull/296) | 0.24.0 |
@@ -54,23 +61,23 @@
 
 ## 上游对等缺口
 
-Edge 尚未挂载的上游 0.2.0-rc.2 包，来自 `apps/dsh-edge/upstream-parity.json`（`pnpm run upstream-parity` 列出全部条目）。除非注明，均未建 issue。
+Edge 尚未挂载的上游 0.2.1-rc.2 包，来自 `apps/dsh-edge/upstream-parity.json`（`pnpm run upstream-parity` 会列出每个条目）。除非注明，否则没有对应的 issue。
 
 四个 P1 缺口（`dsh-repeat-tool-reminder`、`dsh-llm-retry`、`dsh-fs-observation-policy`、`dsh-session-checkpoint-policy`）自 0.20.0 起已挂载（[#261](https://github.com/pawaca/dsh-edge/pull/261)、[#262](https://github.com/pawaca/dsh-edge/pull/262)、[#263](https://github.com/pawaca/dsh-edge/pull/263)、[#265](https://github.com/pawaca/dsh-edge/pull/265)）。
 
 | 优先级 | 包 | 带来什么 |
 |---|---|---|
-| P2 | `dsh-session-turn-outline`、`dsh-session-log-export`、`dsh-tool-session-query`、`dsh-command-feedback` | 计划在 0.27 与 FTS5 搜索（[#92](https://github.com/pawaca/dsh-edge/issues/92)）一起做：turn 大纲（每条有长度上限，需要针对 Durable Object 单值上限做体积测试）、会话日志导出、基于现有 `ctx.sessionQuery` 的五个会话搜索与追溯工具，以及 `/feedback`（匿名 id 会退回随机 UUID） |
+| P2 | `dsh-tool-session-query` | 基于现有 `ctx.sessionQuery` 的五个只读会话搜索与追踪工具；可原样挂载，最好与 FTS5 搜索（[#92](https://github.com/pawaca/dsh-edge/issues/92)）一起做。此前同在这一行的轮次大纲、会话日志导出和 `/feedback` 已在 0.27.0 发布 |
 | P2 | `dsh-workspace-changes` | 交付物面板的每轮改动文件与 diff（见[交付物](Deliverables-zh)）；客户端只需要 `workspaceChanges.{summary,diff}`，Edge 可以基于 VFS 和 `@cloudflare/computer/git` 提供 |
 | P2 | `dsh-mcp-resources` | MCP 资源发现与读取；确定外部内容进入上下文的边界后，Edge 的 MCP 管理器转发三个调用即可 |
 | P2 | `dsh-office-to-pdf` | 文档面板中的 Office 预览，目前显示服务不可用；仅容器部署，在 Linux 容器里用 LibreOffice 转换 |
 | P3 | `dsh-authorization` | `dsh-llm-pi-ai` 订阅类服务商的设备码登录（尚未对照源码核实） |
 | P3 | `dsh-experimental-browser-use-stagehand-native` | 通过远程浏览器（`cdpEndpoint`）使用浏览器工具，可能接 Cloudflare Browser Rendering（尚未验证） |
-| P3 | shell 设置页、`dsh-tool-ralph`、`dsh-shell-env` | 影响较小的上游功能；`dsh-shell-env` 是上游 bash 和 skill 读取的内存中 `DSH_*` 变量登记表 |
+| P3 | shell 设置页、`dsh-tool-ralph` | 影响较小的上游功能。此前同在这一行的 `dsh-shell-env` 自 0.27.0 起已挂载 |
 
 2026-10-11 按源码复审 parity 表，纠正了 17 条仓促的判断（包括现已挂载的 `dsh-llm-pi-ai`，以及此前标为不适用或主动不提供的 `dsh-shell-env`、`dsh-office-to-pdf`、`dsh-authorization` 和浏览器工具），并重写了约 16 条理由。终端整套（[#99](https://github.com/pawaca/dsh-edge/issues/99)）的阻碍是 `ctx.subprocess` 接口而不是 Workers 本身；在容器镜像里加 PTY sidecar 就能提供，同时为 LSP（[#101](https://github.com/pawaca/dsh-edge/issues/101)）铺路。
 
-0.19 的已知限制：升级后不支持回退到 0.18；Agent 预设页的介绍提到了上游的 Creator 模式，Edge 不提供该模式。
+已知限制：升级到 0.27 后，一旦某个会话记录过工作目录变更，就不支持回退到 0.26；从 0.18 升级后也不支持回退到 0.18；Agent 预设页的介绍提到了上游的 Creator 模式，Edge 不提供该模式。
 
 ## 第一层 — 中等集成
 
@@ -88,7 +95,7 @@ Edge 尚未挂载的上游 0.2.0-rc.2 包，来自 `apps/dsh-edge/upstream-parit
 | # | 标题 | 依赖 | Plan | 工作量 |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | 会话查询 — DO SQL FTS5 | 无 | 全部 | 周 |
-| [#96](https://github.com/pawaca/dsh-edge/issues/96) | 用 ApiProxyService 替换 createEdgeApi() | 等上游发布 ApiProxyService 包：`dsh-host-apiproxy` 最新只到 0.1.1-rc.2，0.2.0-rc.2 和 0.2.1-alpha.1 中都没有。issue 中列出的依赖已满足（目录选择器 #139、子代理 #105、用户提问 #107）；会话查询仍是扫描窗口（#92） | 全部 | 周 |
+| [#96](https://github.com/pawaca/dsh-edge/issues/96) | 用 ApiProxyService 替换 createEdgeApi() | 等上游发布 ApiProxyService 包：`dsh-host-apiproxy` 最新只到 0.1.1-rc.2，到 0.2.1-rc.2 为止都没有。issue 中列出的依赖已满足（目录选择器 #139、子代理 #105、用户提问 #107）；会话查询仍是扫描窗口（#92） | 全部 | 周 |
 
 ## 第三层 — 平台扩展
 

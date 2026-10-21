@@ -1,7 +1,7 @@
 # 会话遥测
 上游可选能力——Edge 中未实现。
 
-上游参考：[会话遥测文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session-telemetry)，以及其传输层 [OTel 上报](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/docs/subsystems/otel.md)（`@deepseek-ai/dsh-otel`）。两者 Edge 均未挂载（在 [#94](https://github.com/pawaca/dsh-edge/issues/94) 中跟踪）。
+上游参考：[会话遥测文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session-telemetry)，以及其传输层 [OTel 上报](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/otel.md)（`@deepseek-ai/dsh-otel`）。两者 Edge 均未挂载（在 [#94](https://github.com/pawaca/dsh-edge/issues/94) 中跟踪）。
 
 ## 上游提供了什么
 会话遥测是一项可选能力接缝，用于将会话事件数据导出到外部分析。包含两个组件：

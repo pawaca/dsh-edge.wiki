@@ -56,6 +56,10 @@ Cloudflare Workers 不能 spawn 子进程。Edge 的轻量 shell 是 **just-bash
 
 0.18.0 修复（[#233](https://github.com/pawaca/dsh-edge/pull/233)）：输出像终端一样解码。非 UTF-8 字节（GBK 页面、二进制文件、`head -c` 截断多字节字符）变为 U+FFFD，而不是让整条命令失败。
 
+### Harness shell 变量
+
+自 0.27.0 起（[#311](https://github.com/pawaca/dsh-edge/pull/311)），Edge 以 `dshHome: '/.dsh'` 挂载上游 `dsh-shell-env`，并像上游 `dsh-tool-bash` 一样，在每条 bash 路由（轻量 shell、强制轻量、容器以及轻量未命中后的重跑）上把它的 `collect(exec)` 结果作为 `env` 传入。命令能看到 `DSH_SHELL=1`、`DSH_SESSION_ID` 和 `DSH_HOME=/.dsh`。`collect()` 只返回其固定的键和贡献者声明的键（每个都必须以 `DSH_` 开头）；它从不读取 Worker 的环境，因此 `DEEPSEEK_API_KEY`、`DSH_EDGE_ACCESS_KEY` 等绑定不会进入命令。自上游 0.2.1 起，每条命令还会在会话的当前[工作目录](Working-Directory-zh)中启动。
+
 ### 系统提示词声明
 
 自 0.18.0 起（[#236](https://github.com/pawaca/dsh-edge/pull/236)），persona 前缀按部署的 shell 能力描述（`agent.ts` 中的 `edgeSystemPrompt`）：

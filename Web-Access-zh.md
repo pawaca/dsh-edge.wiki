@@ -57,6 +57,16 @@ Web 访问子系统为模型提供两个从互联网获取信息的工具：
 
 每次 `web_fetch` 调用通过 Workers `fetch()` 发 HTTP 请求，将 HTML 转换为文本并截断。延迟取决于目标站点的响应时间。复杂页面（SPA、JS 渲染内容）仅返回服务端渲染的 HTML，不包含客户端渲染内容。
 
+### DeepSeek 搜索与抓取 API（0.27.0，需手动开启）
+
+自 [#327](https://github.com/pawaca/dsh-edge/pull/327) 起，Edge 还挂载了上游的 `dsh-web-deepseek-api`，把搜索和抓取交给 DeepSeek 自己的 Search 和 Fetch API（默认地址 `https://api.deepseek.com/v1/tools`）。所有者在网页搜索卡片（设置 → Built-in plugins → Settings，上游的 `client-ui-settings-web-search`）上打开“Use the new Web Search API”即可切换，设置保存在 Edge 注册的两个命名空间 `web` 和 `web-deepseek-api` 中。
+
+  - **默认关闭。** 这些 API 可能与模型 token 分开计费，并需要相应权限，所以默认仍用 Messages 搜索、由 Worker 抓取；两者都保持挂载并可选择。
+  - **抓取不再经过 Worker。** 打开后由 DeepSeek 抓取网页，Worker 只发送目标 URL，缩小了 SSRF 面和出站流量，也不再发起辅助模型请求。
+  - **凭据。** 每次操作都通过凭据接缝解析 Models 页面存储的 DeepSeek 密钥（`DEEPSEEK_API_KEY`），不存储任何新内容。设置中不接受明文 `apiKey`，因为设置以明文存储；`apiKeyEnv` 不能指向其他 `DEEPSEEK_*`、`MCP_TOKEN_*` 或 `DSH_EDGE_*` 键。
+  - **目标地址。** 地址必须是不含凭据、查询参数或片段的 HTTP(S) URL，插件在访问目标之前会拒绝重定向。
+  - **校验。** `web` 只接受 Edge 挂载的四个服务商；存储的设置一旦不再通过校验，会在启动时被丢弃，而不会让实例失败。已用记录型替身服务测试，尚未对 `api.deepseek.com` 实测。
+
 ## 架构总结
 
 | 组件 | 分类 | 状态 |
@@ -66,6 +76,7 @@ Web 访问子系统为模型提供两个从互联网获取信息的工具：
 | ToolWeb | 复用 | ✅ `{ search: true, fetch: true }` |
 | `web_search` | 复用 | ✅ 运行中 |
 | `web_fetch` | 复用 | ✅ 运行中（Workers 兼容 patch） |
+| `dsh-web-deepseek-api` | 复用 | ✅ 已安装（0.27.0），所有者切换后才启用 |
 
 ## TODO
 

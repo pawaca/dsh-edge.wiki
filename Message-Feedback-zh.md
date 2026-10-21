@@ -1,7 +1,7 @@
 # 消息反馈
 逐消息评分与笔记服务——作为纯上游插件安装，零 Edge 专属存储。
 
-上游参考：[`@deepseek-ai/dsh-message-feedback`](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/docs/subsystems/feedback.md)
+上游参考：[`@deepseek-ai/dsh-message-feedback`](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/feedback.md)
 
 ## 上游提供了什么
 
@@ -40,7 +40,7 @@ this.context.typert.register(MESSAGE_FEEDBACK_TYPERT as never)
 
 无 Edge 专属代码。上游服务处理一切——事件派生、通过 Session 日志持久化、冷态读写所有权、版本控制和笔记验证。
 
-0.19.0（上游 0.2.0-rc.1，[#244](https://github.com/pawaca/dsh-edge/pull/244)）保持不变：仍是这两个调用，没有补丁。在网页客户端（`@deepseek-ai/dsh-client-ui-message-feedback`）中，点击尚未记录的评价会打开会话反馈对话框，带分类选项和详情输入框，提交后通过 `messageFeedback.put` 记录。会话级反馈不提供：上游的 `/feedback` 命令和 `sessionFeedback.record` 属于 `@deepseek-ai/dsh-command-feedback`，Edge 没有挂载（P2 对等缺口）。
+0.19.0（上游 0.2.0-rc.1，[#244](https://github.com/pawaca/dsh-edge/pull/244)）保持不变：仍是这两个调用，没有补丁。在网页客户端（`@deepseek-ai/dsh-client-ui-message-feedback`）中，点击尚未记录的评价会打开会话反馈对话框，带分类选项和详情输入框，提交后通过 `messageFeedback.put` 记录。自 0.27.0 起提供会话级反馈（[#310](https://github.com/pawaca/dsh-edge/pull/310)）：Edge 挂载了上游的 `@deepseek-ai/dsh-command-feedback` 并注册其 Typert 反射，所以 `/feedback <文本>` 和对话框的 `sessionFeedback.record` 都可用。该包把匿名用户 id 存在 Harness 主目录的一个文件中；Workers 无法保留这个文件，上游会回退为随机 UUID。`sessionFeedback/record` 可能指向一个尚未加载的会话，因此 Edge 通过主槽路由它（恢复该会话，另一个轮次占用时返回 BUSY），并在之后刷新会话，因为上游追加事件后不会刷新。
 
 ### 本次升级移除了什么
 

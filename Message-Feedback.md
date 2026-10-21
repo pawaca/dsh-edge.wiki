@@ -1,7 +1,7 @@
 # Message Feedback
 Per-message rating and note service — installed as a pure upstream plugin with zero Edge-owned storage.
 
-Upstream reference: [`@deepseek-ai/dsh-message-feedback`](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/docs/subsystems/feedback.md)
+Upstream reference: [`@deepseek-ai/dsh-message-feedback`](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/feedback.md)
 
 ## What Upstream Provides
 
@@ -40,7 +40,7 @@ this.context.typert.register(MESSAGE_FEEDBACK_TYPERT as never)
 
 No Edge-specific code. The upstream service handles everything — event derivation, persistence through Session log, cold read/write ownership, versioning, and note validation.
 
-0.19.0 (upstream 0.2.0-rc.1, [#244](https://github.com/pawaca/dsh-edge/pull/244)) keeps this unchanged: the same two calls, no patch. In the Web client (`@deepseek-ai/dsh-client-ui-message-feedback`), an unrecorded rating opens the session feedback dialog with category chips and a detail box, then records through `messageFeedback.put`. Session-level feedback is not offered: upstream's `/feedback` command and `sessionFeedback.record` belong to `@deepseek-ai/dsh-command-feedback`, which the Edge does not mount (a P2 parity gap).
+0.19.0 (upstream 0.2.0-rc.1, [#244](https://github.com/pawaca/dsh-edge/pull/244)) keeps this unchanged: the same two calls, no patch. In the Web client (`@deepseek-ai/dsh-client-ui-message-feedback`), an unrecorded rating opens the session feedback dialog with category chips and a detail box, then records through `messageFeedback.put`. Session-level feedback is offered since 0.27.0 ([#310](https://github.com/pawaca/dsh-edge/pull/310)): the Edge mounts upstream's `@deepseek-ai/dsh-command-feedback` and registers its Typert reflection, so `/feedback <text>` and the dialog's `sessionFeedback.record` both work. The package keeps an anonymous user id in a Harness home file; Workers cannot keep that file, and upstream falls back to a random UUID. `sessionFeedback/record` may name a session nobody has loaded, so the Edge routes it through the main slot (resuming the session, BUSY while another turn holds it) and flushes the session afterwards, because upstream appends the event without flushing.
 
 ### What was removed in this upgrade
 

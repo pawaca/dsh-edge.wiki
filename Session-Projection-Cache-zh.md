@@ -1,7 +1,7 @@
 # 会话投影缓存
 上游持久化投影检查点系统的 Edge 适配。
 
-上游参考：[Session Projection Cache 文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/packages/session/session-projection-cache/README.md)
+上游参考：[Session Projection Cache 文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/packages/session/session-projection-cache/README.md)
 
 ## 上游提供什么
 
@@ -32,6 +32,8 @@ await this.context.plugin(SessionProjectionCache, {
 ### **直接复用** 存储后端
 缓存记录通过同一个 `DurableObjectStorageBackend` 持久化，该后端同时服务于工作区域和其他存储消费者。`session_projcache` 域在 DO `ctx.storage` 中打开 KV 单元——无需单独的后端或文件 I/O。
 
+自 0.27.0（[#316](https://github.com/pawaca/dsh-edge/pull/316)）起，后端会把随对话增长的行排除在每条存储记录之外（`edge-projection-cache.ts`，通过存储后端的 `recordBounds`）：`contextBreakdown`（上下文中每条消息一个节点，占 600 轮会话记录的 98%）、`turnOutline` 和 `titleInput`（第一条提问的完整副本）。加载会话时从事件日志重新折叠它们，与上游 `restore` 处理缺失行的方式相同；客户端的上下文量表读取 `contextPressure`，该值仍然存储。在 workerd 中测得：600 轮会话的记录从 90 KB 降到 2 KB，1,000 轮内写入的缓存字节从 72 MB 降到 4 MB，每次 Durable Object 启动加载的缓存字节从 306 KB 降到 12 KB，600 轮以内首轮延迟没有可测量的变化。
+
 ### **桥接** 冷会话列表
 `session-store.ts` 中的 `projectionCachedSnapshot()` 包装了缓存的 `cachedSnapshot()` 调用。列出会话或读取冷会话历史时，API 代理先尝试实时投影快照，再回退到缓存快照：
 
@@ -41,6 +43,8 @@ projectionCachedSnapshot(id)  → 持久化缓存行（零 I/O）
 ```
 
 这种两层查找出现在 `edge-api.ts` 的 `session.history` 和 `session.list` 响应中。
+
+0.27.0 之前，每次冷查找都会落空：包装器传入的会话头没有 `formatVersion`，而上游按会话头的生命周期标识匹配记录。自 [#315](https://github.com/pawaca/dsh-edge/pull/315) 起它传入存储的会话头，因此重启后尚未加载的会话也会列出缓存的统计、目标、待办和模型选择。
 
 ## Edge 没改什么
 
@@ -68,6 +72,7 @@ DO 从休眠唤醒时，内存中的投影状态已丢失。缓存提供最后�
 |------|------|-----------|
 | SessionProjectionCache 插件 | **复用** | 一行 `ctx.plugin()` 加配置 |
 | 存储后端 | **复用** | DurableObjectStorageBackend（共享） |
-| 列表回退 | **桥接** | `projectionCachedSnapshot()` 包装器 |
+| 列表回退 | **桥接** | `projectionCachedSnapshot()` 包装器，传入存储的会话头（0.27.0） |
+| 记录边界 | **Edge 自有**（0.27.0） | 随对话增长的行不进入存储记录，加载时重新折叠 |
 
-> **关键观察**：投影缓存完全是上游代码，由共享的 DO 存储后端支撑。Edge 唯一的贡献是插件配置（为 DO 休眠调优的节流参数）和 API 层两层快照查找的薄包装器。
+> **关键观察**：投影缓存完全是上游代码，由共享的 DO 存储后端支撑。Edge 的贡献是插件配置（为 DO 休眠调优的节流参数）、API 层两层快照查找的薄包装器，以及 0.27.0 起把随对话增长的行排除在存储记录之外的边界。

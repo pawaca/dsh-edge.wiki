@@ -61,7 +61,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 **原因：** 混合版本会在原本一起设计和测试的包之间产生隐性不兼容。
 
-> ✅ **合规**：`standalone/package.json` 中 101 个 `@deepseek-ai/dsh-*` 包全部锁定 `0.2.0-rc.2`（`dshEdge.upstreamVersion`，0.19.1）。6 个补丁全部版本绑定。
+> ✅ **合规**：`standalone/package.json` 中 126 个 `@deepseek-ai/dsh-*` 包全部锁定 `0.2.1-rc.2`（`dshEdge.upstreamVersion`，0.27.0）。7 个上游补丁全部版本绑定。
 
 > ❌ **违规**：单独升级 `dsh-tools` 到 `0.1.2`，而其他包保持 `0.1.1-rc.2`。
 
@@ -146,7 +146,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 **原因：** 没有版本绑定文件名，补丁会静默超出其用途。没有无补丁则失败的测试，补丁变成空操作。
 
-> ✅ **合规**：`apps/dsh-edge/standalone/patches/` 下的 6 个补丁文件名都包含上游版本，`audit.json` 记录了每个补丁的理由和移除条件。在 0.2.0-rc.2 基线（0.19.1；6 个补丁原样从 rc.1 适用到 rc.2）上：`dsh-api-gateway`（模块级 `AbortController` 延迟创建）、`dsh-api-session-controller`（去掉 `node:fs` mkdir；冷历史激活由 Edge 负责）、`dsh-llm`（不用 `node:module` 取得署名版本）、`dsh-tool-web`（没有全局 `document` 也能解析 HTML）、`dsh-web-fetch-http`（在 Workers `fetch` 上逐跳检查公网目标）和 `dsh-workspace`（用词法路径规范化代替 `realpath`）。0.18 的 web-search 重定向补丁在 [#244](https://github.com/pawaca/dsh-edge/pull/244) 中移除，改由一个 Worker 垫片处理 `fetch(..., { redirect: 'error' })`。
+> ✅ **合规**：`apps/dsh-edge/standalone/patches/` 下的 7 个上游补丁文件名都包含上游版本，`audit.json` 记录了每个补丁的理由和移除条件。在 0.2.1-rc.2 基线（0.27.0）上：`dsh-api-gateway`（模块级 `AbortController` 延迟创建，现在有三处使用）、`dsh-api-session-controller`（不调用 `node:fs` mkdir；冷历史激活由 Edge 负责）、`dsh-llm` 和 `dsh-repeat-tool-reminder`（不经 `node:module` 解析署名版本；0.2.1 起发布的 `dsh-repeat-tool-reminder` 包内联了该模块）、`dsh-tool-web`（不依赖全局 `document` 解析 HTML）、`dsh-web-fetch-http`（通过 Workers `fetch` 对每一跳检查公网目标）和 `dsh-workspace`（用词法路径规范化代替 `realpath`）。另有一个 `@cloudflare/computer` 补丁遵循同样的规则。0.18 的网页搜索重定向补丁已在 [#244](https://github.com/pawaca/dsh-edge/pull/244) 中删除：改由一个 Worker shim 提供 `fetch(..., { redirect: 'error' })`。
 
 > ❌ **违规**：名为 `fix-llm-streaming.patch` 的补丁，没有版本绑定、没有测试、没有移除条件。
 
@@ -221,14 +221,17 @@ dsh-edge PR 的八项阻塞检查：
 
 ## 上游基线升级
 
-自 [#243](https://github.com/pawaca/dsh-edge/pull/243) 起，`AGENTS.md` 还规定了上游基线 PR 的流程（0.19.0 升到 0.2.0-rc.1、0.19.1 升到 0.2.0-rc.2 都是这样做的）：
+自 [#243](https://github.com/pawaca/dsh-edge/pull/243) 起，`AGENTS.md` 还规定了上游基线 PR 的流程（0.19.0 升到 0.2.0-rc.1、0.19.1 升到 0.2.0-rc.2、0.27.0 升到 0.2.1-rc.2 都是这样做的）：
 
 1. 改代码之前运行 `pnpm run upstream-parity -- docs-diff <new-version>`，并为它列出的每项行为变化记录处置方式。
 2. 升级版本后运行 `pnpm run upstream-parity -- refresh`，把每个新条目都归类，直到 `pnpm run upstream-parity` 通过（它是 `pnpm run check` 的一部分）。
 3. 列出需要新增、更新或退役的 wiki 页面。正式版要求 `pnpm run upstream-parity -- wiki <wiki-clone>` 通过，或得到明确豁免。
 4. 新基线上的首个版本发布前，从最新已发布版本运行 `tests/upgrade-from-release.probe.mjs`。
+5. 在同一次构建中，针对该版本运行 `tests/row-cost.probe.mjs`（[#325](https://github.com/pawaca/dsh-edge/pull/325)）。它在两个构建上重放同一段脚本化对话，按 Workers 运行时的计数比较每一轮写入和读取的 SQL 行数，以及 KV 和闹钟写操作；普通轮次不得比该版本多出 10% 以上。
 
 `AGENTS.md` 还规定了 Durable Object 数据库预算：计费的写入行数和读取行数在每条路径（包括迁移）上都是正确性要求。
+
+上游的运行时断言注册表（`dsh-invariants`）已在 0.2.1 中移除，Edge 也从未安装它。Edge 自己的保证就是上面的 R1–R9 契约，由评审和 CI 执行；原来的“运行时不变量”页面已退役。
 
 ## 开发者工作流
 

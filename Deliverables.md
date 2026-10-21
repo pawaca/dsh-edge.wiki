@@ -1,7 +1,7 @@
 # Deliverables
 What a turn hands to the user: files the model declares with `present`, and the files the turn changed. Edge ships the Web panel and, since 0.22.0, the `present` tool; it does not track workspace changes.
 
-Upstream reference: [Deliverables documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/docs/subsystems/deliverables.md)
+Upstream reference: [Deliverables documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/deliverables.md)
 
 ## What Upstream Provides
 

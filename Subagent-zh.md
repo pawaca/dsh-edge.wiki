@@ -41,6 +41,8 @@
 
 与上游标准组合一致，`dsh-tool-subagent` 以 `backgroundMode: 'continuable'` 运行，并挂载两个实例：基于 spawn provider 的 `subagent`（全新子代理），以及基于 `dsh-subagent-fork-in-process` 的 `subagent_fork`（以父代理已完成的 turn 为种子，从持久日志读取，所以从冷恢复的父代理分叉也能看到完整历史）。`run_in_background` 默认为 true 并返回子代理 id；子代理的结束消息会唤醒父代理再跑一个 turn。
 
+自 0.27.0 起（上游 0.2.1，[#324](https://github.com/pawaca/dsh-edge/pull/324)），所有子代理都可续跑：`run_in_background` 和 `backgroundMode` 选项已移除，`subagent` 新增可选的 `cwd`，指定子代理的起始目录（见[工作目录](Working-Directory-zh)）。工作流的子代理通过 `startActivation` 以 `delivery: 'caller'` 启动，所以结果返回给工作流运行，而不会唤醒父代理。
+
   - `dsh-tool-subagent-control` 提供 `send_message`（父代理与直接子代理之间；空闲或冷的子代理会从存储恢复，重启后也一样）和 `interrupt_agent`（停止子代理当前的 turn，保留子代理及其队列）；其 `/list-agents` 插件提供 `list_agents`。
   - 模型发出的消息在父代理的工具调用内执行，子代理继承该 turn 的工作区作用域；借助常驻工作区（见下文），父代理的 turn 结束后子代理仍可继续工作，父代理被唤醒的 turn 也一样。
   - Web 客户端子代理面板（`subagents/prompt`）的消息来自任何 turn 之外。Edge 会先恢复冷的父代理（上游只在父代理在线时投递），父代理没有 shell 时为其绑定，使恢复的子代理可以运行 `bash`，并在常驻工作区的作用域内、以子代理的工作目录执行该调用。

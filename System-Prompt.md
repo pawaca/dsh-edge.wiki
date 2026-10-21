@@ -30,7 +30,7 @@ The system prompt subsystem (`ctx.systemPrompt`) manages a cooperative assembly 
 Since 0.26.1 a model switch changes the prompt from the next step on; switching models already starts a new prompt cache, and with other providers (0.26) the model must know which model it is.
 
 ### Persona suffix (order `10200`)
-`EDGE_PERSONA_SUFFIX` states the working directory through the `{{workdir}}` variable and that only files under `/workspace` persist across sessions. Edge registers `workdir` to resolve to the session's bound shell directory, falling back to the session header's `cwd`, then `/workspace`.
+`EDGE_PERSONA_SUFFIX` says only that files under `/workspace` persist across sessions. Until 0.26 it also stated the working directory through an Edge `{{workdir}}` variable; since 0.27.0 ([#324](https://github.com/pawaca/dsh-edge/pull/324)) upstream's `dsh-working-directory` sends the current directory as a required user-context snapshot that follows `working_directory`, so the system prompt names no directory and cannot contradict it (see [Working Directory](Working-Directory)).
 
 ### Edge sections
 
@@ -51,6 +51,8 @@ Since 0.18.0 the model knows today's date. Edge registers one runtime context, `
 | `subagent:delegation` | `SUBAGENT_DELEGATION` (120) | Subagents only, registered in the child's own scope: it was delegated, operations that need approval are rejected automatically, and it should report a limitation instead of retrying |
 
 Upstream's `sandbox:policy` is not mounted.
+
+Since 0.27.0 upstream's `dsh-time-context` is mounted beside the reminder tools, as in upstream's standard presets. It adds a time-context message with the current time in the browser's time zone, at most once every 10 minutes. When no browser is involved (a delivered reminder, the HTTP turn API) it says the time zone is unavailable and asks the model to clarify; the Edge's own `edge:current-date` context still gives the date in the stored owner time zone.
 
 - **Owner time zone.** The browser sends its time zone with each prompt. Edge stores it once per instance, only when it changes (DO KV key `dsh-edge:owner-time-zone`), and falls back to UTC when none is stored.
 - **Snapshot only when the date changes.** The loop appends the context as a short user-role message when its text changes, so it adds at most one message a day per session and never invalidates the cached prompt prefix.
@@ -75,7 +77,7 @@ Upstream tool plugins inject their own sections via the standard `ctx.systemProm
 Edge does not modify these sections. They register themselves when their plugins are installed and unregister when plugins are disposed. Edge's `glob`/`grep` register upstream's section text verbatim.
 
 ### Workspace instructions (`AGENTS.md`)
-Since 0.21.0 ([#269](https://github.com/pawaca/dsh-edge/pull/269)) Edge mounts upstream `dsh-agent-instructions` unmodified. It is not a prompt section: before the first request it adds one baseline `<system-reminder>` user message with the `AGENTS.md` / `CLAUDE.md` chain (and their `.local.md` overlays) from the project root (the nearest directory with `.git`, else the working directory) down to the session's working directory, capped at 64 KiB. When a `read`, `write`, or `edit` reaches a deeper directory, that directory's instructions join the next request. The loader reads through `ctx.fs`, so it sees the workspace VFS with no Edge adapter; the user-global file is `/.dsh/AGENTS.md`, because Workers have no home directory.
+Since 0.21.0 ([#269](https://github.com/pawaca/dsh-edge/pull/269)) Edge mounts upstream `dsh-agent-instructions` unmodified. It is not a prompt section: before the first request it adds one baseline `<system-reminder>` user message with the `AGENTS.md` / `CLAUDE.md` chain (and their `.local.md` overlays) from the project root (the nearest directory with `.git`, else the working directory) down to the session's working directory, capped at 64 KiB. When a `read`, `write`, or `edit` reaches a deeper directory, that directory's instructions join the next request. The loader reads through `ctx.fs`, so it sees the workspace VFS with no Edge adapter; the user-global file is `/.dsh/AGENTS.md`, because Workers have no home directory. Since upstream 0.2.1 the loader no longer takes its homes as plugin config and reads them from `$DSH_HOME` and `$DSH_AGENTS_HOME`, so the Edge pins those to `/.dsh` and `/.agents` at start (0.27.0, [#324](https://github.com/pawaca/dsh-edge/pull/324)); without them `/.dsh/AGENTS.md` would silently stop loading. The chain also starts from the session's current [working directory](Working-Directory), which `working_directory` can move.
 
 ## What Edge Did NOT Change
 
@@ -98,7 +100,7 @@ Assembly runs once per turn start, sorting registered sections and resolving dyn
 | Component | Category | Edge Code |
 |---|---|---|
 | SystemPrompt plugin | Reuse | One `ctx.plugin()` call with `includeHarnessIdentity: false`, `personaPrefix`, `personaSuffix` |
-| Persona prefix / suffix | Edge | `edgeSystemPrompt()` and `EDGE_PERSONA_SUFFIX` in `agent.ts`, plus the `workdir` variable |
+| Persona prefix / suffix | Edge | `edgeSystemPrompt()` and `EDGE_PERSONA_SUFFIX` in `agent.ts`, (the `workdir` variable was removed in 0.27.0) |
 | Bash, container web and plan mode guidance | Edge | `edgeBashGuidance()`, `EDGE_CONTAINER_WEB_GUIDANCE`, `EDGE_PLAN_MODE_SECTION` in `agent.ts` |
 | Current date | Edge | `edge:current-date` runtime context in `session-store.ts` |
 | Approval and delegation contexts | Reuse | Upstream `dsh-user-approval` and `dsh-subagent` |

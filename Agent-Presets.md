@@ -118,17 +118,16 @@ These upstream client packages are explicitly excluded because they depend on fe
 - `dsh-client-hmr` — HMR (no dev server)
 - `dsh-cordis-client-runner` — dynamic loader client half
 - `dsh-client-ui-cordis` — composition inspector
-- `dsh-session-log-export` — session export (not wired)
 
 Since 0.19.0 ([#244](https://github.com/pawaca/dsh-edge/pull/244)), the Web client halves of host services Edge does not provide are excluded too:
 
 - `dsh-client-product-analytics` — desktop product telemetry
 - `dsh-api-terminal-controller`, `dsh-client-ui-sidebar-terminal` — PTY terminal ([#99](https://github.com/pawaca/dsh-edge/issues/99))
 - `dsh-client-ui-settings-account` — DeepSeek account sign-in (Edge uses an API key)
-- `dsh-client-ui-plugin-manager` and the settings pages that mount inside it: `dsh-client-ui-settings-shell`, `-agent-loop`, `-subagent`, `-web-search`
+- `dsh-client-ui-plugin-manager` (Built-in plugins in `dsh-edge-client-ui` hosts the settings cards instead) and `dsh-client-ui-settings-shell`, which edits upstream's bash tool that the Edge replaces
 - `dsh-client-ui-settings-session-log`, `dsh-client-ui-permission-presets` — declined host features
 
-Former exclusions that joined the assembly once their host side landed: `dsh-client-ui-message-feedback` (0.8.0), `dsh-client-ui-settings-plugins` and `dsh-client-ui-settings-plugin-inventory` (0.11.0, #137), `dsh-client-ui-reference` (0.11.0, #138), `dsh-client-ui-plan` (0.11.0, #140). One package upstream composes dynamically is pinned explicitly (`edgeIncludedPackages`): `dsh-client-ui-directory-picker-browse` (0.11.0, #141).
+Former exclusions that joined the assembly once their host side landed: `dsh-client-ui-message-feedback` (0.8.0), `dsh-client-ui-settings-plugins` and `dsh-client-ui-settings-plugin-inventory` (0.11.0, #137), `dsh-client-ui-reference` (0.11.0, #138), `dsh-client-ui-plan` (0.11.0, #140), the agent-loop and web-search settings cards (0.22.0) and the subagent card (0.23.0), `dsh-client-ui-schedule` (0.27.0, [#329](https://github.com/pawaca/dsh-edge/pull/329)), and `dsh-session-log-export` (0.27.2, [#332](https://github.com/pawaca/dsh-edge/pull/332); its server side landed in 0.27.0, but the browser half that holds the download entry points stayed excluded until then). One package upstream composes dynamically is pinned explicitly (`edgeIncludedPackages`): `dsh-client-ui-directory-picker-browse` (0.11.0, #141).
 
 ## Verification
 

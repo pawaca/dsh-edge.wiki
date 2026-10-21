@@ -30,7 +30,7 @@
 0.26.1 起切换模型后，从下一步起提示词随之变化；切换模型本来就会开始新的提示词缓存，而接入其他服务商（0.26）后模型需要知道自己是哪个模型。
 
 ### Persona 后缀（排序 `10200`）
-`EDGE_PERSONA_SUFFIX` 通过 `{{workdir}}` 变量说明工作目录，并说明只有 `/workspace` 下的文件跨会话持久。Edge 注册的 `workdir` 解析为会话绑定的 shell 目录，其次是会话头中的 `cwd`，最后是 `/workspace`。
+`EDGE_PERSONA_SUFFIX` 只说明 `/workspace` 下的文件跨会话持久。0.26 之前它还通过 Edge 的 `{{workdir}}` 变量说明工作目录；自 0.27.0 起（[#324](https://github.com/pawaca/dsh-edge/pull/324)），上游的 `dsh-working-directory` 以必需的用户上下文快照发送当前目录，并跟随 `working_directory` 变化，因此系统提示词不再写目录，也就不会与之矛盾（见[工作目录](Working-Directory-zh)）。
 
 ### Edge 段落
 
@@ -51,6 +51,8 @@
 | `subagent:delegation` | `SUBAGENT_DELEGATION`（120） | 仅 subagent，注册在子 agent 自己的作用域：它是被委派的，需要审批的操作会被自动拒绝，遇到限制应说明而不是重试 |
 
 上游的 `sandbox:policy` 未挂载。
+
+自 0.27.0 起，上游的 `dsh-time-context` 与提醒工具一起挂载，与上游标准预设一致。它按浏览器的时区添加一条当前时间的上下文消息，最多每 10 分钟一次。没有浏览器参与时（送达的提醒、HTTP 轮次 API），它会说明时区不可用并让模型确认；Edge 自己的 `edge:current-date` 上下文仍按存储的所有者时区提供日期。
 
 - **所有者时区。** 浏览器随每条 prompt 发送时区。Edge 按实例保存一次，仅在变化时写入（DO KV 键 `dsh-edge:owner-time-zone`）；没有保存时使用 UTC。
 - **只在日期变化时生成快照。** 文本变化时，loop 才把上下文作为一条简短的 user 角色消息追加，因此每个会话每天最多多一条消息，也不会使缓存的提示词前缀失效。
@@ -75,7 +77,7 @@
 Edge 不修改这些段落。它们在插件安装时自动注册，插件卸载时自动取消。Edge 的 `glob`/`grep` 原样注册上游的段落文本。
 
 ### 工作区说明（`AGENTS.md`）
-自 0.21.0 起（[#269](https://github.com/pawaca/dsh-edge/pull/269)），Edge 原样挂载上游 `dsh-agent-instructions`。它不是提示词段落：在第一次请求之前，它加入一条基线 `<system-reminder>` 用户消息，内容是从项目根目录（最近一个含 `.git` 的目录，否则为工作目录）到会话工作目录逐级的 `AGENTS.md` / `CLAUDE.md`（以及它们的 `.local.md` 覆盖文件），上限 64 KiB。当 `read`、`write` 或 `edit` 进入更深的目录时，该目录的说明会加入下一次请求。加载器通过 `ctx.fs` 读取，所以无需 Edge 适配就能看到工作区 VFS；用户全局文件是 `/.dsh/AGENTS.md`，因为 Workers 没有用户主目录。
+自 0.21.0 起（[#269](https://github.com/pawaca/dsh-edge/pull/269)），Edge 原样挂载上游 `dsh-agent-instructions`。它不是提示词段落：在第一次请求之前，它加入一条基线 `<system-reminder>` 用户消息，内容是从项目根目录（最近一个含 `.git` 的目录，否则为工作目录）到会话工作目录逐级的 `AGENTS.md` / `CLAUDE.md`（以及它们的 `.local.md` 覆盖文件），上限 64 KiB。当 `read`、`write` 或 `edit` 进入更深的目录时，该目录的说明会加入下一次请求。加载器通过 `ctx.fs` 读取，所以无需 Edge 适配就能看到工作区 VFS；用户全局文件是 `/.dsh/AGENTS.md`，因为 Workers 没有用户主目录。自上游 0.2.1 起，加载器不再通过插件配置接收主目录，而是从 `$DSH_HOME` 和 `$DSH_AGENTS_HOME` 读取，所以 Edge 在启动时把它们固定为 `/.dsh` 和 `/.agents`（0.27.0，[#324](https://github.com/pawaca/dsh-edge/pull/324)）；否则 `/.dsh/AGENTS.md` 会悄无声息地不再加载。这条链也从会话的当前[工作目录](Working-Directory-zh)开始，而 `working_directory` 可以移动它。
 
 ## Edge 没有改什么
 
@@ -98,7 +100,7 @@ Edge persona 只有几段短文字，每个工具段落增加几句话。提示�
 | 组件 | 分类 | Edge 代码 |
 |---|---|---|
 | SystemPrompt 插件 | 复用 | 一行 `ctx.plugin()` 调用，带 `includeHarnessIdentity: false`、`personaPrefix`、`personaSuffix` |
-| Persona 前缀 / 后缀 | Edge | `agent.ts` 中的 `edgeSystemPrompt()` 和 `EDGE_PERSONA_SUFFIX`，加上 `workdir` 变量 |
+| Persona 前缀 / 后缀 | Edge | `agent.ts` 中的 `edgeSystemPrompt()` 和 `EDGE_PERSONA_SUFFIX`，（`workdir` 变量已在 0.27.0 中移除） |
 | Bash、容器网页和计划模式指导 | Edge | `agent.ts` 中的 `edgeBashGuidance()`、`EDGE_CONTAINER_WEB_GUIDANCE`、`EDGE_PLAN_MODE_SECTION` |
 | 当前日期 | Edge | `session-store.ts` 中的 `edge:current-date` 运行时上下文 |
 | 审批与委派上下文 | 复用 | 上游 `dsh-user-approval` 和 `dsh-subagent` |

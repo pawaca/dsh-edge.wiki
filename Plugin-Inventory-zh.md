@@ -1,7 +1,7 @@
 # 插件清单
 基于 Edge loader 投影服务的上游插件状态投影——0.11.0 起设置页如何列出插件。
 
-上游参考：[配置档管理文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/docs/subsystems/boot.md)（启动器配置档与插件管理器）。包：`@deepseek-ai/dsh-host-plugin-inventory`（上游另有 `@deepseek-ai/dsh-cordis-host-runner`）。Edge 没有启动器配置档，也不提供插件管理器：Workers 无法在运行时安装或导入包，因此组合在构建时固定，由本页所述的 loader 投影列出。
+上游参考：[配置档管理文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/boot.md)（启动器配置档与插件管理器）。包：`@deepseek-ai/dsh-host-plugin-inventory`（上游另有 `@deepseek-ai/dsh-cordis-host-runner`）。Edge 没有启动器配置档，也不提供插件管理器：Workers 无法在运行时安装或导入包，因此组合在构建时固定，由本页所述的 loader 投影列出。
 
 ## 上游提供了什么
 

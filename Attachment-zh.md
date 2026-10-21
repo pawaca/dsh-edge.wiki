@@ -1,7 +1,7 @@
 # 图片附件
 上游持久化图片附件存储在 Edge 上的适配。
 
-上游参考：[附件文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/docs/subsystems/attachment.md)
+上游参考：[附件文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/attachment.md)
 
 ## 上游提供了什么
 附件子系统验证、归一化并持久存储用户提示中附带的图片。它遵循能力接缝模式：

@@ -10,7 +10,6 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 
 - [Core](Core) / [核心](Core-zh)
 - [Scope](Scope) / [作用域](Scope-zh)
-- [Runtime Invariants](Runtime-Invariants) / [运行时不变量](Runtime-Invariants-zh)
 - [Agent Presets](Agent-Presets) / [Agent Preset](Agent-Presets-zh) — ⚠️ Standard + PTC mode only
 
 ## Session & Persistence
@@ -42,6 +41,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [PTY Session](PTY-Session) / [PTY 会话](PTY-Session-zh) — 🚫 Not implemented
 - [Background Jobs](Background-Jobs) / [后台任务](Background-Jobs-zh)
 - [Filesystem](Filesystem) / [文件系统](Filesystem-zh)
+- [Working Directory](Working-Directory) / [工作目录](Working-Directory-zh)
 - [Workspace Files API](Workspace-Files-API) / [工作区文件 API](Workspace-Files-API-zh)
 - [Tool Call Timeout](Tool-Call-Timeout) / [工具调用超时](Tool-Call-Timeout-zh)
 - [LSP Navigation](LSP-Navigation) / [LSP 导航](LSP-Navigation-zh) — 🚫 Not implemented

@@ -1,7 +1,7 @@
 # Todo
 Upstream's model-maintained task list, mounted on Edge as-is since 0.21.0.
 
-Upstream reference: [Todo documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.2/docs/subsystems/todo.md)
+Upstream reference: [Todo documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/todo.md)
 
 ## What Upstream Provides
 

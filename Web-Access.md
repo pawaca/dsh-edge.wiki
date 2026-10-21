@@ -57,6 +57,16 @@ Each `web_search` call makes an HTTP request to the DeepSeek search API. Latency
 
 Each `web_fetch` call makes an HTTP request via Workers `fetch()`, converts HTML to text, and truncates. Latency depends on the target site's response time. Complex pages (SPAs, JS-rendered content) return only the server-rendered HTML, not client-side rendered content.
 
+### DeepSeek Search and Fetch APIs (0.27.0, opt-in)
+
+Since [#327](https://github.com/pawaca/dsh-edge/pull/327) the Edge also mounts upstream's `dsh-web-deepseek-api`, which sends search and fetch to DeepSeek's own Search and Fetch APIs (default base `https://api.deepseek.com/v1/tools`). The owner switches to it with "Use the new Web Search API" on the web search card (Settings → Built-in plugins → Settings, upstream's `client-ui-settings-web-search`), through two Edge-registered settings namespaces, `web` and `web-deepseek-api`.
+
+  - **Off by default.** These APIs may bill separately from model tokens and need an entitlement, so the shipped selection stays Messages search with fetch from the Worker; both stay mounted and selectable.
+  - **Fetch leaves the Worker.** With the switch on, DeepSeek fetches the page and the Worker sends only the target URL, which narrows the SSRF surface and the egress, and no auxiliary model request is made.
+  - **Credential.** Each operation resolves the DeepSeek key the Models page stores (`DEEPSEEK_API_KEY`) through the credential seam; nothing new is stored. A literal `apiKey` in the settings is refused, because settings are plain text, and `apiKeyEnv` may not name another `DEEPSEEK_*`, `MCP_TOKEN_*`, or `DSH_EDGE_*` key.
+  - **Destination.** The base must be an HTTP(S) URL without credentials, a query, or a fragment, and the plugin refuses a redirect before contacting its target.
+  - **Validation.** `web` accepts only the four providers the Edge mounts; a stored section that stops passing is discarded on start instead of failing the instance. Tested against a recording stand-in, not yet against `api.deepseek.com`.
+
 ## Architecture Summary
 
 | Component | Category | Status |
@@ -66,6 +76,7 @@ Each `web_fetch` call makes an HTTP request via Workers `fetch()`, converts HTML
 | ToolWeb | Reuse | ✅ `{ search: true, fetch: true }` |
 | `web_search` | Reuse | ✅ Operational |
 | `web_fetch` | Reuse | ✅ Operational (patched for Workers) |
+| `dsh-web-deepseek-api` | Reuse | ✅ Installed (0.27.0), off until the owner switches to it |
 
 ## TODO
 

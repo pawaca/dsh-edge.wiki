@@ -56,6 +56,10 @@ Routing is read per command, so a change applies to the next command without a r
 
 Fixed in 0.18.0 ([#233](https://github.com/pawaca/dsh-edge/pull/233)): output is decoded like a terminal. Bytes that are not UTF-8 (a GBK page, a binary file, `head -c` cutting a multibyte character) become U+FFFD instead of failing the whole command.
 
+### Harness shell variables
+
+Since 0.27.0 ([#311](https://github.com/pawaca/dsh-edge/pull/311)) the Edge mounts upstream `dsh-shell-env` with `dshHome: '/.dsh'` and passes its `collect(exec)` result as `env` on every bash route (lightweight shell, forced light, container, and the light-miss rerun), as upstream `dsh-tool-bash` does. Commands see `DSH_SHELL=1`, `DSH_SESSION_ID`, and `DSH_HOME=/.dsh`. `collect()` returns only its fixed keys and keys a contributor declares (each must start with `DSH_`); it never reads the Worker's environment, so `DEEPSEEK_API_KEY`, `DSH_EDGE_ACCESS_KEY`, and other bindings cannot reach a command. Since upstream 0.2.1 each command also starts in the session's current [working directory](Working-Directory).
+
 ### System prompt disclosure
 
 Since 0.18.0 ([#236](https://github.com/pawaca/dsh-edge/pull/236)) the persona prefix describes what the deployment's shell can do (`edgeSystemPrompt` in `agent.ts`):

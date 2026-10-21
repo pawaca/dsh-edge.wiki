@@ -17,11 +17,11 @@ Edge 用构建时流水线替换运行时模块扫描：
   - Bundle 作为 Cloudflare Assets（静态文件）随 Worker 一起部署。
 
 ### **直接复用** 所有客户端插件
-43 个上游客户端插件在浏览器中原样运行（0.11.0）。Edge 加了一个自定义插件（`ui-edge`），提供设置区块和对话文件链接的下载回退——共 44 个。`assemble-standalone-web.mjs` 排除四个上游客户端包（`dsh-client-hmr`、`dsh-cordis-client-runner`、`dsh-client-ui-cordis`、`dsh-session-log-export`），并固定一个上游动态组合的包（`dsh-client-ui-directory-picker-browse`，经 `edgeIncludedPackages`）。
+上游客户端插件在浏览器中原样运行（0.11.0 起）。Edge 加了一个自定义插件（`dsh-edge-client-ui`），提供设置区块和对话文件链接的下载回退。0.27.2 中经审查的启动图共 61 个插件：60 个上游插件和 Edge 自己的一个。0.27.0（[#324](https://github.com/pawaca/dsh-edge/pull/324)、[#329](https://github.com/pawaca/dsh-edge/pull/329)）加入了上游 0.2.1 的 `client-ui-secret-mask`、`client-ui-deepseek-model-label-1017`、`api-remote-access` 客户端部分以及自动化任务页（`dsh-client-ui-schedule`）；0.27.2（[#332](https://github.com/pawaca/dsh-edge/pull/332)）加入了 `dsh-session-log-export`，其浏览器部分负责会话标题栏的日志下载和 `/export`。`assemble-standalone-web.mjs` 排除 Edge 缺少或明确不做其宿主侧的上游客户端包，并固定一个上游动态组合的包（`dsh-client-ui-directory-picker-browse`，经 `edgeIncludedPackages`）；清单见 [Agent Preset](Agent-Presets-zh)。
 
 ## Edge 没有改什么
 
-  - 客户端插件代码——43 个上游 bundle 按发布版运行
+  - 客户端插件代码——每个装配进来的上游 bundle 都按发布版运行
   - Boot graph 线上格式（`window.__DSH_BOOT__`）
   - 浏览器中的插件依赖解析
   - 客户端 cordis Context 组合
@@ -40,7 +40,7 @@ Edge 用构建时流水线替换运行时模块扫描：
 | 构建时组装 | **替换** | 运行时 `ClientModuleRegistry` |
 | 静态资源投递 | **替换** | Bundle 路由 + HMR |
 | Boot graph 验证 | **替换** | 运行时 graph 组合 |
-| 43 个上游客户端插件 | **复用** | — |
+| 60 个上游客户端插件（0.27.2） | **复用** | — |
 | `ui-edge` | **替换** | 无对应（Edge 专属 UI） |
 
 > **关键观察**：Edge 用部署简单性（静态 bundle、构建时验证）换取了运行时灵活性（HMR、动态扫描）。客户端插件系统完全相同——只有投递机制变了。

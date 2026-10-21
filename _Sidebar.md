@@ -6,7 +6,6 @@
 - **Core & Scope**
   - [Core](Core)
   - [Scope](Scope)
-  - [Runtime Invariants](Runtime-Invariants)
   - [Agent Presets](Agent-Presets) ⚠️
 - **Session & Persistence**
   - [Session](Session)
@@ -32,6 +31,7 @@
   - [PTY Session](PTY-Session) 🚫
   - [Background Jobs](Background-Jobs)
   - [Filesystem](Filesystem)
+  - [Working Directory](Working-Directory)
   - [Workspace Files API](Workspace-Files-API)
   - [Tool Call Timeout](Tool-Call-Timeout)
   - [LSP Navigation](LSP-Navigation) 🚫
@@ -80,7 +80,6 @@
 - **核心与作用域**
   - [核心](Core-zh)
   - [作用域](Scope-zh)
-  - [运行时不变量](Runtime-Invariants-zh)
   - [Agent Preset](Agent-Presets-zh) ⚠️
 - **会话与持久化**
   - [会话](Session-zh)
@@ -106,6 +105,7 @@
   - [PTY 会话](PTY-Session-zh) 🚫
   - [后台任务](Background-Jobs-zh)
   - [文件系统](Filesystem-zh)
+  - [工作目录](Working-Directory-zh)
   - [工作区文件 API](Workspace-Files-API-zh)
   - [工具调用超时](Tool-Call-Timeout-zh)
   - [LSP 导航](LSP-Navigation-zh) 🚫

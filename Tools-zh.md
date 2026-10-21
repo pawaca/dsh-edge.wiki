@@ -22,7 +22,7 @@
 
 ### 直接复用 上游工具插件
 
-七个上游工具插件直接安装：
+八个上游工具插件直接安装：
 
   - `ToolFs` — 文件 read/write/edit/read_image（底层 `EdgeFileSystem`）
   - `ToolGoal` — create_goal/get_goal/update_goal
@@ -31,6 +31,7 @@
   - `ToolAskUser` — 经 `ctx.userQuestions` 的 `ask_user_question`（0.11.0，见[用户交互](User-Interaction-zh)）
   - `dsh-plan-mode` — `exit_plan_mode`（0.11.0，见[计划模式](Plan-Mode-zh)）
   - `ToolTodo` — `todo_write`（0.21.0，见[待办列表](Todo-zh)）
+  - `ToolWorkingDirectory` — `working_directory`（0.27.0，见[工作目录](Working-Directory-zh)）
 
 ### 替换件 Edge 的 glob 和 grep
 
@@ -77,7 +78,7 @@ bash 工具的性能由 `just-bash` 命令解析和 VFS I/O 决定，而非工�
 | 组件 | 分类 | Edge 代码 |
 |---|---|---|
 | ToolRuntime | 复用 | 一行 `ctx.plugin()` 调用 |
-| ToolFs, ToolGoal, ToolWeb, ToolSkill, ToolAskUser, PlanModeController, ToolTodo | 复用 | 七行 `ctx.plugin()` 调用 |
+| ToolFs, ToolGoal, ToolWeb, ToolSkill, ToolAskUser, PlanModeController, ToolTodo, ToolWorkingDirectory | 复用 | 八行 `ctx.plugin()` 调用 |
 | glob, grep | 替换 | `edge-fs-search.ts` 在工作区 VFS 上执行，沿用上游结构和渲染 |
 | SpillPolicy, TimeoutPolicy | 复用 | 两行 `ctx.plugin()` 调用 |
 | Edge bash 工具 | 替换 | `createEdgeBashTool()` 通过 `defineTool()` |

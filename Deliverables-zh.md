@@ -1,7 +1,7 @@
 # 交付物
 一轮对话交给用户的东西：模型用 `present` 声明的文件，以及这一轮改动过的文件。Edge 带上了网页面板，自 0.22.0 起也提供 `present` 工具；不跟踪工作区改动。
 
-上游参考：[交付物文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/docs/subsystems/deliverables.md)
+上游参考：[交付物文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/deliverables.md)
 
 ## 上游提供了什么
 

@@ -1,7 +1,7 @@
 # Session Projection Cache
 Edge adaptation of the upstream durable projection checkpoint system.
 
-Upstream reference: [Session Projection Cache documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.1/packages/session/session-projection-cache/README.md)
+Upstream reference: [Session Projection Cache documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/packages/session/session-projection-cache/README.md)
 
 ## What Upstream Provides
 
@@ -32,6 +32,8 @@ The lower `writeEveryEvents` (64 vs upstream's configurable value) reflects DO S
 ### **Direct Reuse** Storage backend
 Cache records persist through the same `DurableObjectStorageBackend` that serves the workspace domain and other storage consumers. The `session_projcache` domain opens a KV unit in DO `ctx.storage` — no separate backend or file I/O needed.
 
+Since 0.27.0 ([#316](https://github.com/pawaca/dsh-edge/pull/316)) the backend leaves the rows that grow with a conversation out of each stored record (`edge-projection-cache.ts`, through the storage backend's `recordBounds`): `contextBreakdown` (one node per message in context, 98 % of a 600-turn session's record), `turnOutline`, and `titleInput` (a full copy of the first prompt). A loaded session folds them from its event log, as upstream's `restore` does for a missing row; the client's context meter reads `contextPressure`, which stays stored. Measured in workerd: a 600-turn session's record drops from 90 KB to 2 KB, cache bytes written over 1,000 turns from 72 MB to 4 MB, and cache bytes loaded per Durable Object start from 306 KB to 12 KB, with no measurable change in first-turn latency up to 600 turns.
+
 ### **Bridge** Cold-session listing
 `projectionCachedSnapshot()` in `session-store.ts` wraps the cache's `cachedSnapshot()` call for Edge's API layer. When listing sessions or reading history for a cold session, the API proxy tries the live projection snapshot first, then falls back to the cached snapshot:
 
@@ -41,6 +43,8 @@ projectionCachedSnapshot(id)  → durable cache row (zero I/O)
 ```
 
 This two-tier lookup appears in `edge-api.ts` for both `session.history` and `session.list` responses.
+
+Until 0.27.0 every cold lookup missed: the wrapper passed a header without `formatVersion`, and upstream matches a record by the header's lifecycle identity. Since [#315](https://github.com/pawaca/dsh-edge/pull/315) it passes the stored header, so a session not loaded since a restart lists its cached stats, goal, todos, and model selection.
 
 ## What Edge Did NOT Change
 
@@ -68,6 +72,7 @@ When a DO wakes from hibernation, the in-memory projection state is gone. The ca
 |---|---|---|
 | SessionProjectionCache plugin | **Reuse** | One `ctx.plugin()` call with config |
 | Storage backend | **Reuse** | DurableObjectStorageBackend (shared) |
-| Listing fallback | **Bridge** | `projectionCachedSnapshot()` wrapper |
+| Listing fallback | **Bridge** | `projectionCachedSnapshot()` wrapper, with the stored header (0.27.0) |
+| Record bounds | **Edge-owned** (0.27.0) | Growing rows left out of the stored record and refolded on load |
 
-> **Key observation**: The projection cache is fully upstream code backed by the shared DO storage backend. Edge's only contribution is the plugin configuration (throttle values tuned for DO hibernation) and a thin wrapper for the API layer's two-tier snapshot lookup.
+> **Key observation**: The projection cache is fully upstream code backed by the shared DO storage backend. Edge contributes the plugin configuration (throttle values tuned for DO hibernation), a thin wrapper for the API layer's two-tier snapshot lookup, and, since 0.27.0, bounds that keep rows growing with the conversation out of the stored record.

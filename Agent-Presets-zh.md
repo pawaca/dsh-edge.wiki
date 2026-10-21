@@ -118,17 +118,16 @@ session-store.ts（约 60 个 ctx.plugin() 调用）
 - `dsh-client-hmr` — HMR（无 dev server）
 - `dsh-cordis-client-runner` — 动态加载器客户端半
 - `dsh-client-ui-cordis` — 组合检查器
-- `dsh-session-log-export` — 会话导出（未接线）
 
 0.19.0 起（[#244](https://github.com/pawaca/dsh-edge/pull/244)），Edge 不提供的宿主服务对应的 Web 客户端部分也被排除：
 
 - `dsh-client-product-analytics` — 桌面端产品统计
 - `dsh-api-terminal-controller`、`dsh-client-ui-sidebar-terminal` — PTY 终端（[#99](https://github.com/pawaca/dsh-edge/issues/99)）
 - `dsh-client-ui-settings-account` — DeepSeek 账号登录（Edge 使用 API key）
-- `dsh-client-ui-plugin-manager` 及挂载在其中的设置页：`dsh-client-ui-settings-shell`、`-agent-loop`、`-subagent`、`-web-search`
+- `dsh-client-ui-plugin-manager`（改由 `dsh-edge-client-ui` 中的 Built-in plugins 承载设置卡片）和 `dsh-client-ui-settings-shell`，后者编辑的是被 Edge 替换掉的上游 bash 工具
 - `dsh-client-ui-settings-session-log`、`dsh-client-ui-permission-presets` — 明确不做的宿主功能
 
-宿主侧落地后加入装配的原排除项：`dsh-client-ui-message-feedback`（0.8.0）、`dsh-client-ui-settings-plugins` 与 `dsh-client-ui-settings-plugin-inventory`（0.11.0，#137）、`dsh-client-ui-reference`（0.11.0，#138）、`dsh-client-ui-plan`（0.11.0，#140）。上游动态组合的一个包被显式固定（`edgeIncludedPackages`）：`dsh-client-ui-directory-picker-browse`（0.11.0，#141）。
+宿主侧落地后加入装配的原排除项：`dsh-client-ui-message-feedback`（0.8.0）、`dsh-client-ui-settings-plugins` 与 `dsh-client-ui-settings-plugin-inventory`（0.11.0，#137）、`dsh-client-ui-reference`（0.11.0，#138）、`dsh-client-ui-plan`（0.11.0，#140）、agent-loop 和 web-search 设置卡片（0.22.0）与 subagent 卡片（0.23.0）、`dsh-client-ui-schedule`（0.27.0，[#329](https://github.com/pawaca/dsh-edge/pull/329)），以及 `dsh-session-log-export`（0.27.2，[#332](https://github.com/pawaca/dsh-edge/pull/332)；其服务端在 0.27.0 落地，但承载下载入口的浏览器部分直到这时才不再排除）。上游动态组合的一个包被显式固定（`edgeIncludedPackages`）：`dsh-client-ui-directory-picker-browse`（0.11.0，#141）。
 
 ## 验证
 

@@ -17,11 +17,11 @@ Edge replaces runtime module scanning with a build-time pipeline:
   - Bundles are served as Cloudflare Assets (static files) with the Worker.
 
 ### **Direct Reuse** All client plugins
-The 43 upstream client plugins run unmodified in the browser (0.11.0). Edge adds one custom plugin (`ui-edge`) for the settings section and the conversation file-link download fallback — 44 total. `assemble-standalone-web.mjs` excludes four upstream client packages (`dsh-client-hmr`, `dsh-cordis-client-runner`, `dsh-client-ui-cordis`, `dsh-session-log-export`) and pins one that upstream composes dynamically (`dsh-client-ui-directory-picker-browse`, via `edgeIncludedPackages`).
+Upstream client plugins run unmodified in the browser (since 0.11.0). Edge adds one custom plugin (`dsh-edge-client-ui`) for the settings section and the conversation file-link download fallback. In 0.27.2 the reviewed boot graph holds 61 plugins: 60 upstream and the Edge's own. 0.27.0 ([#324](https://github.com/pawaca/dsh-edge/pull/324), [#329](https://github.com/pawaca/dsh-edge/pull/329)) added upstream 0.2.1's `client-ui-secret-mask`, `client-ui-deepseek-model-label-1017`, the `api-remote-access` client face, and the Automation tasks page (`dsh-client-ui-schedule`); 0.27.2 ([#332](https://github.com/pawaca/dsh-edge/pull/332)) added `dsh-session-log-export`, whose browser half owns the session header's log download and `/export`. `assemble-standalone-web.mjs` excludes the upstream client packages whose host side the Edge lacks or declines, and pins one that upstream composes dynamically (`dsh-client-ui-directory-picker-browse`, via `edgeIncludedPackages`); [Agent Presets](Agent-Presets#excluded-client-packages) lists them.
 
 ## What Edge Did NOT Change
 
-  - Client plugin code — all 43 upstream bundles run as published
+  - Client plugin code — every assembled upstream bundle runs as published
   - Boot graph wire format (`window.__DSH_BOOT__`)
   - Plugin dependency resolution in the browser
   - cordis Context composition on the client side
@@ -40,7 +40,7 @@ Static assets served from Cloudflare's edge CDN — no server-side rendering or 
 | Build-time assembly | **Replace** | Runtime `ClientModuleRegistry` |
 | Static asset serving | **Replace** | Bundle route + HMR |
 | Boot graph verification | **Replace** | Runtime graph composition |
-| 43 upstream client plugins | **Reuse** | — |
+| 60 upstream client plugins (0.27.2) | **Reuse** | — |
 | `ui-edge` | **Replace** | No equivalent (Edge-specific UI) |
 
 > **Key observation**: Edge trades runtime flexibility (HMR, dynamic scanning) for deployment simplicity (static bundles, build-time verification). The client-side plugin system is identical — only the delivery mechanism changes.

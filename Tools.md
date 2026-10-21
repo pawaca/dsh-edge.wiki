@@ -22,7 +22,7 @@ Individual tools are separate plugins (`ToolFs`, `ToolGoal`, `ToolWeb`) that cal
 
 ### Direct Reuse Upstream tool plugins
 
-Seven upstream tool plugins are installed directly:
+Eight upstream tool plugins are installed directly:
 
   - `ToolFs` — file read/write/edit/read_image (backed by `EdgeFileSystem`)
   - `ToolGoal` — create_goal/get_goal/update_goal
@@ -31,6 +31,7 @@ Seven upstream tool plugins are installed directly:
   - `ToolAskUser` — `ask_user_question` over `ctx.userQuestions` (0.11.0, see [User Interaction](User-Interaction))
   - `dsh-plan-mode` — `exit_plan_mode` (0.11.0, see [Plan Mode](Plan-Mode))
   - `ToolTodo` — `todo_write` (0.21.0, see [Todo](Todo))
+  - `ToolWorkingDirectory` — `working_directory` (0.27.0, see [Working Directory](Working-Directory))
 
 ### Replacement Edge glob and grep
 
@@ -77,7 +78,7 @@ The bash tool's performance is dominated by `just-bash` command parsing and VFS 
 | Component | Category | Edge Code |
 |---|---|---|
 | ToolRuntime | Reuse | One `ctx.plugin()` call |
-| ToolFs, ToolGoal, ToolWeb, ToolSkill, ToolAskUser, PlanModeController, ToolTodo | Reuse | Seven `ctx.plugin()` calls |
+| ToolFs, ToolGoal, ToolWeb, ToolSkill, ToolAskUser, PlanModeController, ToolTodo, ToolWorkingDirectory | Reuse | Eight `ctx.plugin()` calls |
 | glob, grep | Replace | `edge-fs-search.ts` over the workspace VFS, upstream schemas and rendering |
 | SpillPolicy, TimeoutPolicy | Reuse | Two `ctx.plugin()` calls |
 | Edge bash tool | Replace | `createEdgeBashTool()` via `defineTool()` |
