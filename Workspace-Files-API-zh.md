@@ -71,9 +71,13 @@ instance.ts:
   }
 ```
 
-### 桩 文件上传
+### 扩展 文件上传（0.28.0）
 
-`edge-file-uploads-stub.ts` 拒绝文件上传尝试——上游的拖放上传流程在 Edge 的 VFS 上不受支持。
+0.28.0 之前，`edge-file-uploads-stub.ts` 拒绝所有上传。自 0.28.0 起（[#356](https://github.com/pawaca/dsh-edge/pull/356)），上游 `dsh-client-file-upload` 以 `EdgeFileUploads`（`edge-file-uploads.ts`）挂载，上传文件存储在 VFS 的 `/.dsh/attachments/v1` 之下，上述读取方法可以读到它们。见[附件](Attachment-zh)。
+
+### 桥接 `/api/file`（0.28.0）
+
+上游的 `/api/file` 路由（`SessionMediaReferences`）按路径提供消息中提到的工作区文件，例如模型刚画好的图表。自 0.28.0 起（[#355](https://github.com/pawaca/dsh-edge/pull/355)），Durable Object 把它作为 connection 路由分发（见 [HTTP 服务器](HTTP-Server-zh)）。路径检查、访问策略、大小上限和响应头由上游自己的 `HEAD` 处理；之后 Edge 从 VFS 流式返回正文（`EdgeFileSystem.readStream`，以 `HEAD` 报告的大小为上限），而不是像上游那样把整个文件读进内存。文件不存在时返回 404。
 
 ## Edge 没改什么
 
@@ -104,7 +108,8 @@ Edge 目前缺少仪器化的文件系统观察（`fs/observed` 事件）。`cha
 | Typert 描述符 | **复用** | 从上游 `/typert` 导出注册 |
 | VFS 文件系统绑定 | **适配** | `withWorkspaceFiles()` 桥接 Computer VFS 到 `ctx.fs` |
 | `changes` WebSocket 流 | **适配** | 实例网关中的特殊端点处理 |
-| 文件上传 | **桩** | `edge-file-uploads-stub.ts` 拒绝上传 |
+| 文件上传 | **扩展** | 基于上游 `FileUploads` 的 `EdgeFileUploads`（0.28.0） |
+| `/api/file` | **桥接** | 上游路由；正文从 VFS 流式返回（0.28.0） |
 | 客户端资源提供者 | **复用** | 上游浏览器 bundle，无 Edge 专有代码 |
 
 > **关键观察**：工作区文件 API 几乎完全是上游代码。Edge 提供文件系统后端（EdgeFileSystem）和变更流的 WebSocket 管道——服务、读取逻辑、分页、错误处理和客户端资源提供者全是上游的。

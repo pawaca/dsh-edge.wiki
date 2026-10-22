@@ -25,8 +25,10 @@
   - **`dsh-api-remotes`**（宿主入口）— 拥有转发事件的选择集（`api-session/*`、`user-questions/request`、`commands/change`、`settings/document-updated` 等），经网关的待处理事件记账送达浏览器 `$events` 流。它取代了 Edge 手写的只发不收 `$events` 事件源（净减 47 行）。断线重连后待处理问题由网关自行重新投递。
   - **`dsh-scope`** — 两者的 peer 依赖，显式钉死。
 
+自 0.28.0 起（[#341](https://github.com/pawaca/dsh-edge/pull/341)，关闭 [#339](https://github.com/pawaca/dsh-edge/issues/339)），`userQuestions` 的 Typert 反射也已注册，Web 卡片的 `attachWait` 和 `userQuestions/answer` 因此能到达宿主：限时问题在倒计时让 agent 继续之后再作答，不再失败。`userQuestions/answer` 会先恢复冷会话，与其他 agent 作用域的调用一样。同一改动还注册了上游的 `remoteAccess` 反射，Web shell 跟随其 `remoteAccess/follow` 流。
+
 ### Edge 自有接缝
-上游宿主运行 Node web server，其 `ctx.connection.rpc.intercept('/api', claims, dispatch)` 把网关声明的每个 Remote RPC（包括 `$events/result`）交给一条分发路径。Workers 没有这样的服务器，所以 `EdgeTypertConnection`（`edge-typert-connection.ts`，约 50 行）提供一个最小的 `ctx.connection`，只捕获网关注册的拦截器。`instance.ts` 把 `POST /api/$events/<method>` 经该拦截器分发，而不是 Remote 的 `invoke()` 路径（后者此前对 `$events/result` 返回 404，浏览器永远无法结算 waterfall）。Edge 代码中不含任何协议逻辑。
+上游宿主运行 Node web server，其 `ctx.connection.rpc.intercept('/api', claims, dispatch)` 把网关声明的每个 Remote RPC（包括 `$events/result`）交给一条分发路径。Workers 没有这样的服务器，所以 `EdgeTypertConnection`（`edge-typert-connection.ts`，约 130 行）提供一个最小的 `ctx.connection`，捕获网关注册的拦截器以及上游插件注册的 HTTP 路由，后者自 0.28.0 起由 Durable Object 分发（见 [HTTP 服务器](HTTP-Server-zh)）。`instance.ts` 把 `POST /api/$events/<method>` 经该拦截器分发，而不是 Remote 的 `invoke()` 路径（后者此前对 `$events/result` 返回 404，浏览器永远无法结算 waterfall）。Edge 代码中不含任何协议逻辑。
 
 ### 线路契约（全部上游）
   - `$events` 流打开 → `{ type: 'ready', clientId, host: { home } }`

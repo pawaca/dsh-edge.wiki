@@ -15,15 +15,25 @@ Route matching is fixed: exact table first, then longest prefix, then fallback. 
 
 | # | Handler | Protocol | URL example | Status |
 |---|---|---|---|---|
-| 1 | `handleTypertRpc()` | A: Typert | `/api/goals/edit`, `/api/commands/list` | ✅ Auto-routed |
-| 2 | `$events` interceptor | A: Typert | `/api/$events/result` | ✅ Gateway-owned endpoint (0.11.0) |
-| 3 | `openDownlink()` / `openRemoteMux()` | WebSocket | `/api/events.mux`, `/api/events.host`, `/api/remote.mux` | ✅ |
-| 4 | Edge REST resources | C: Edge REST | `/api/skills`, `/api/approval-mode`, `/api/runtime`, `/api/mcp-servers` | ✅ Edge-owned |
-| 5 | `apiFetch()` | B: Edge API | `/api/session.prompt` | ⚠️ Reimplemented |
-| 6 | `parseSessionRoute()` | C: Edge REST | `/api/sessions/:id/prompt` | ✅ Edge-owned |
-| 7 | Assets fallback (Worker entry) | Static | `/index.html` | ✅ |
+| 1 | `connectionRoute()` | Upstream HTTP route | `/api/file`, `/api/session/uploadFileBinary` | ✅ Upstream-registered (0.28.0) |
+| 2 | `handleTypertRpc()` | A: Typert | `/api/goals/edit`, `/api/commands/list` | ✅ Auto-routed |
+| 3 | `$events` interceptor | A: Typert | `/api/$events/result` | ✅ Gateway-owned endpoint (0.11.0) |
+| 4 | `openDownlink()` / `openRemoteMux()` | WebSocket | `/api/events.mux`, `/api/events.host`, `/api/remote.mux` | ✅ |
+| 5 | Edge REST resources | C: Edge REST | `/api/skills`, `/api/approval-mode`, `/api/runtime`, `/api/mcp-servers` | ✅ Edge-owned |
+| 6 | `apiFetch()` | B: Edge API | `/api/session.prompt` | ⚠️ Reimplemented |
+| 7 | `parseSessionRoute()` | C: Edge REST | `/api/sessions/:id/prompt` | ✅ Edge-owned |
+| 8 | Assets fallback (Worker entry) | Static | `/index.html` | ✅ |
+
+Since 0.28.0 ([#355](https://github.com/pawaca/dsh-edge/pull/355)) the routes upstream plugins register with `connection.fetch.register` are dispatched first, before Typert RPC parsing would claim a two-segment path. Two get Edge handling around the upstream handler; `/api/session.export` keeps its Edge exporter (see [Session Persistence](Session-Persistence)):
+
+  - **`GET /api/file`** (`SessionMediaReferences`): upstream's `HEAD` makes every check, then the body streams from the VFS (see [Workspace Files API](Workspace-Files-API)).
+  - **`POST /api/session/uploadFileBinary`** (`dsh-client-file-upload`): the Worker requires a declared `content-length` (411 without one, 413 above 64 MiB) before it forwards any byte; the Durable Object resumes a cold session first and reads any unread body before it answers (see [Attachment](Attachment)).
 
 Inside `handleTypertRpc()`, `session/{list,create,prompt,cancel,updateQueue,selectModel,rename,fork}` stay on the Edge implementation, because the Edge owns the turn lifecycle (agents open per turn and are disposed when it ends). Every other slash call goes to the upstream gateway; only a result saying no registered controller serves the endpoint (for example `gateway/invocation-unavailable`, the 0.2.0 code) falls back to the Edge API. Validation and business failures surface as the gateway reported them.
+
+Since 0.28.0 ([#357](https://github.com/pawaca/dsh-edge/pull/357), closes [#344](https://github.com/pawaca/dsh-edge/issues/344)) the methods the Edge serves itself (these session calls, and the workspace, settings, agent-preset, and credential fallbacks) also answer with upstream's error codes and details: `session/*` (for example `session/not-found`, `session/model-unavailable`, `session/attachment-invalid`), `workspace/*`, `settings/*`, `agent-preset/*`, `gateway/*`, and `credential/rejected` with its `ref`. The Web app therefore shows its own localized message for each failure. A full queue answers `session/agent-busy`.
+
+**Late Stop.** A guarded cancel (`x-dsh-edge-turn-seq`) that arrives after its turn has ended is accepted, as upstream's cancel is, for an existing session, and answers `session/not-found` otherwise. On the Typert route it reaches the cancel handler with no await in between, so a newly started turn cannot be stopped instead; the legacy `/api/session.cancel` route answers by itself and cancels nothing.
 
 ### Why three protocols
 
@@ -60,6 +70,7 @@ Edge uses Durable Object's hibernation API (`WebSocketPair`, `ctx.acceptWebSocke
 | DO hibernation WebSocket | **Replace** | Node.js HTTP upgrade |
 | Typert routing | **Bridge** | `Connection.rpc.intercept` |
 | `EdgeTypertConnection` (`$events/result`) | **Bridge** | `ctx.connection` from the Node web server |
+| Connection routes (`connection.fetch.register`) | **Bridge** | Routes upstream plugins mount on the Node web server (0.28.0) |
 | `createEdgeApi()` | ⚠️ Reimpl | `ApiProxyService` (removed upstream; unary operations are Remotes since 0.2.0) |
 | Result framing, stream peer | **Bridge** | upstream `Connection` wire (0.19.0) |
 

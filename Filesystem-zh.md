@@ -18,7 +18,7 @@
 
 ### 替换件 EdgeFileSystem → Cloudflare Computer VFS
 
-`EdgeFileSystem`（386 行）继承上游抽象 `FileSystem` 类。每个方法委托给 Cloudflare Computer VFS API。关键适配：
+`EdgeFileSystem`（526 行）继承上游抽象 `FileSystem` 类。每个方法委托给 Cloudflare Computer VFS API。关键适配：
 
   - **AsyncLocalStorage** 提供 turn 作用域的 VFS 绑定——每个活跃 turn 通过 `runInScope()` 获得自己的 `{vfs, cwd}`，同一 DO 上的并发 session 不会交叉污染。
   - **readText 在读取后调用 stat** 获取真实的 `mtime:size` 版本令牌，匹配上游的新鲜度保护契约。
@@ -27,9 +27,12 @@
   - **writeText 创建父目录**——写入前通过 `vfs.mkdir(parentDir, { recursive: true })`，因为 VFS 路径可能不存在。
   - **stat/lstat 对 ENOENT 返回 undefined**；其他错误传播为 `FS_IO_ERROR`。
 
-### 占位件 EdgeFileUploadsStub
+### 上传文件（0.28.0）
 
-`EdgeFileUploadsStub`（29 行）注册为 `ctx.fileUploads`，拒绝所有上传操作。上游 workspace-files 控制器需要该服务存在；占位件在明确传达"Edge 不支持文件上传"的同时防止运行时错误。
+自 0.28.0 起（[#356](https://github.com/pawaca/dsh-edge/pull/356)），上传文件存储在 VFS 的 `/.dsh/attachments/v1/files/<prefix>/<digest>/<name>`，上游 `dsh-client-file-upload` 以 `EdgeFileUploads` 挂载，取代原来的 `EdgeFileUploadsStub`（见[附件](Attachment-zh)）。`EdgeFileSystem` 为它们提供两个钩子：
+
+  - **`processPathFromHostPath`** 原样返回已存储文件的路径，因此上游告诉模型的路径就是 `read` 和 `grep` 打开的路径。其他宿主路径没有进程可见的形式。
+  - **只读保护。** `writeText` 和 `editText` 以 `FS_PERMISSION_DENIED` 拒绝 `/.dsh/attachments` 下的任何路径，模型需要先把文件复制到别处再修改。轻量 shell 绕过该提供者，仍可以改动这些文件；之后存储在读取时的长度和摘要校验（`ATTACHMENT_CORRUPT`）会发现被改动的副本，例如在会话日志下载中。
 
 ### 直接复用 ToolFs
 
@@ -70,6 +73,10 @@ Computer 的 VFS 用一条递归 SQL 查询解析路径，并在内存中保留�
 
 所有文件操作通过 Cloudflare Computer 的 VFS，这是一个基于 SQLite 的虚拟文件系统，限定在 workspace 内。读写很快（没有传统意义上的磁盘 I/O），但受 DO 存储限制约束。大文件可能在触及上游 `FS_TOO_LARGE` 字节上限之前就碰到 VFS 存储限制。
 
+### 删除的字节不会回收
+
+`@cloudflare/computer` 0.3.1 从不删除内容 blob（`vfs_blobs` / `vfs_blob_bytes`）：被删除或被覆盖的文件失去块链接，但字节仍留在存储中。对一个 1 MiB 文件测得：删除后其块链接从 2 降到 0，blob 字节仍为 1,048,576。Spill 清理和上传暂存同样受影响：中途中断的上传会保留已写入的块。见 [#358](https://github.com/pawaca/dsh-edge/issues/358)。
+
 ### 流式 vs 缓冲读取
 
 `streamText` 现在逐块 yield 从 VFS `ReadableStream` 到达的文本，而非先缓冲整个文件。这降低了大文本文件的峰值内存使用，并匹配上游契约的流式语义。UTF-8 解码器以流式模式（`{ stream: true }`）运行以处理跨块边界的多字节字符。行尾归一化通过单字符挂起状态处理块边界处的 `\r`。
@@ -94,8 +101,8 @@ workspace-files 控制器使用 `readByteRange` 在浏览器侧边栏中提供�
 
 | 组件 | 分类 | Edge 代码 |
 |---|---|---|
-| EdgeFileSystem | 替换 | 386 行——VFS 委托 + 流式传输 + AsyncLocalStorage |
-| EdgeFileUploadsStub | 占位件 | 29 行——拒绝上传 |
+| EdgeFileSystem | 替换 | 526 行——VFS 委托 + 流式传输 + AsyncLocalStorage |
+| 上传文件钩子 | 扩展 | `processPathFromHostPath` 与 `/.dsh/attachments` 写入保护（0.28.0） |
 | ToolFs (read/write/edit/read_image) | 复用 | 一行 `ctx.plugin()` 调用 |
 | dsh-sandbox | 复用 | 自 #125 起不再打补丁；EdgeFileSystem 不调用它 |
 | dsh-fs-observation-policy | 复用 | 一次 `ctx.plugin()` 调用；EdgeFileSystem 中按目标加写锁（0.20.0） |

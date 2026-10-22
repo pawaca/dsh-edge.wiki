@@ -1,11 +1,18 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.27.2 (upstream Harness 0.2.1-rc.2). There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which shipped as 0.27.0.
+Open issues organized by effort, impact, and dependencies. Updated as of v0.28.0 (upstream Harness 0.2.1-rc.2). There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which shipped as 0.27.0.
 
 ## Recently Completed
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| [#337](https://github.com/pawaca/dsh-edge/issues/337) | Non-image file uploads, streamed into the workspace VFS at `/.dsh/attachments/v1/files/…` (64 MiB per file); read-only to the write and edit tools; receipts kept in a Durable Object row so they survive eviction | [#356](https://github.com/pawaca/dsh-edge/pull/356) | 0.28.0 |
+| [#347](https://github.com/pawaca/dsh-edge/issues/347) | Upstream-registered connection routes dispatched by the Durable Object; `/api/file` streamed from the VFS, so workspace images show in chat | [#355](https://github.com/pawaca/dsh-edge/pull/355) | 0.28.0 |
+| [#344](https://github.com/pawaca/dsh-edge/issues/344) | Upstream error codes and details from the Remote methods the Edge serves itself; a late Stop is accepted | [#357](https://github.com/pawaca/dsh-edge/pull/357) | 0.28.0 |
+| [#338](https://github.com/pawaca/dsh-edge/issues/338) | Spills older than 30 days deleted by a bounded daily sweep; same-named spills kept apart | [#343](https://github.com/pawaca/dsh-edge/pull/343) | 0.28.0 |
+| [#339](https://github.com/pawaca/dsh-edge/issues/339) | `userQuestions` and `remoteAccess` Remotes registered (timed question answers, remote-access status) | [#341](https://github.com/pawaca/dsh-edge/pull/341) | 0.28.0 |
+| [#336](https://github.com/pawaca/dsh-edge/issues/336) | Parity reasons for 27 upstream packages corrected from a source audit | [#342](https://github.com/pawaca/dsh-edge/pull/342) | 0.28.0 |
+| [#340](https://github.com/pawaca/dsh-edge/issues/340) | `docs-diff` also reviews README and `.d.ts` changes of the packages the Edge partly serves, substitutes, or patches | [#354](https://github.com/pawaca/dsh-edge/pull/354) | 0.28.0 |
 | — | The Web app's session log download (header menu and `/export`), whose browser half 0.27.0 left out | [#332](https://github.com/pawaca/dsh-edge/pull/332) | 0.27.2 |
 | [#320](https://github.com/pawaca/dsh-edge/issues/320) | Upstream baseline 0.2.1-rc.2 — no migration (session format stays V4; a session that records a working-directory change cannot roll back to 0.26): `working_directory` tool, time context, every subagent continuable; Durable Object row-cost probe for baseline upgrades | [#324](https://github.com/pawaca/dsh-edge/pull/324), [#325](https://github.com/pawaca/dsh-edge/pull/325) | 0.27.0 |
 | [#323](https://github.com/pawaca/dsh-edge/issues/323) | Automation tasks page — upstream's `schedule` Remote over the Edge store, with delivery history (200 records / 30 days per task) | [#329](https://github.com/pawaca/dsh-edge/pull/329) | 0.27.0 |
@@ -59,6 +66,21 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.27.2
 | [#45](https://github.com/pawaca/dsh-edge/issues/45) | Spill Storage (VFS-backed EdgeSpillStore) | [#54](https://github.com/pawaca/dsh-edge/pull/54) | 0.5.2 |
 | [#44](https://github.com/pawaca/dsh-edge/issues/44) | Compaction + Token Meter + Session Title auto-generation | [#50](https://github.com/pawaca/dsh-edge/pull/50) | 0.5.1 |
 
+## Planned
+
+Open issues from the 0.28 drift audit of the packages the Edge partly serves or replaces ([#340](https://github.com/pawaca/dsh-edge/issues/340)).
+
+| # | Title | Target |
+|---|---|---|
+| [#345](https://github.com/pawaca/dsh-edge/issues/345) | Edge bash keeps a command running past the output cap and renders its result as upstream does | 0.29 |
+| [#346](https://github.com/pawaca/dsh-edge/issues/346) | `glob` and `grep` honor `.gitignore` and `.ignore` | 0.29 |
+| [#351](https://github.com/pawaca/dsh-edge/issues/351) | Emit `credentials/reference-updated` after a credential changes | 0.30 |
+| [#352](https://github.com/pawaca/dsh-edge/issues/352) | Describe the Edge execution environment of `run_code` to the model | 0.30 |
+| [#349](https://github.com/pawaca/dsh-edge/issues/349) | Follow upstream rename and fork semantics in the Edge session methods | 0.30 |
+| [#350](https://github.com/pawaca/dsh-edge/issues/350) | Enforce upstream storage-contract checks in Durable Object session persistence | 0.30 |
+| [#353](https://github.com/pawaca/dsh-edge/issues/353) | Skills list ownership, and recursive `@file` completion | 0.30 |
+| [#348](https://github.com/pawaca/dsh-edge/issues/348) | Normalize larger images and WebP/GIF instead of rejecting them | 0.30 |
+
 ## Upstream Parity Gaps
 
 Upstream 0.2.1-rc.2 packages the Edge does not mount yet, from `apps/dsh-edge/upstream-parity.json` (`pnpm run upstream-parity` lists every entry). No issue is filed unless one is named.
@@ -75,9 +97,9 @@ The four P1 gaps (`dsh-repeat-tool-reminder`, `dsh-llm-retry`, `dsh-fs-observati
 | P3 | `dsh-experimental-browser-use-stagehand-native` | Browser tools through a remote browser (`cdpEndpoint`), possibly Cloudflare Browser Rendering (not yet verified) |
 | P3 | shell settings page, `dsh-tool-ralph` | Lower-impact upstream features. `dsh-shell-env`, once in this row, is mounted since 0.27.0 |
 
-The 2026-10-11 source review of the parity table corrected 17 hasty decisions (among them `dsh-llm-pi-ai`, now mounted, and `dsh-shell-env`, `dsh-office-to-pdf`, `dsh-authorization`, and browser tools, previously marked not applicable or declined) and rewrote about 16 reasons. The terminal stack ([#99](https://github.com/pawaca/dsh-edge/issues/99)) is blocked by the `ctx.subprocess` seam rather than by Workers; a PTY sidecar in the Container image could serve it and would also open the way to LSP ([#101](https://github.com/pawaca/dsh-edge/issues/101)).
+The 2026-10-11 source review of the parity table corrected 17 hasty decisions (among them `dsh-llm-pi-ai`, now mounted, and `dsh-shell-env`, `dsh-office-to-pdf`, `dsh-authorization`, and browser tools, previously marked not applicable or declined) and rewrote about 16 reasons; a source audit for 0.28.0 corrected the reasons of 27 more ([#342](https://github.com/pawaca/dsh-edge/pull/342)). The terminal stack ([#99](https://github.com/pawaca/dsh-edge/issues/99)) is blocked by the `ctx.subprocess` seam rather than by Workers; a PTY sidecar in the Container image could serve it and would also open the way to LSP ([#101](https://github.com/pawaca/dsh-edge/issues/101)).
 
-Known limitations: rolling back to 0.26 after upgrading to 0.27 is not supported once a session has recorded a working-directory change, nor to 0.18 after upgrading from it; the Agent presets page intro mentions upstream's Creator mode, which the Edge does not offer.
+Known limitations: rolling back to 0.26 after upgrading to 0.27 is not supported once a session has recorded a working-directory change, nor to 0.18 after upgrading from it; the Agent presets page intro mentions upstream's Creator mode, which the Edge does not offer; the workspace VFS never frees the bytes of a deleted or overwritten file ([#358](https://github.com/pawaca/dsh-edge/issues/358)); commands that run in the Linux container do not see uploaded files under `/.dsh`.
 
 ## Tier 1 — Moderate Integration
 
@@ -95,6 +117,7 @@ Requires investigating Cloudflare products, upstream dependency graphs, or signi
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | Session Query — DO SQL FTS5 | None | All | Week |
+| [#358](https://github.com/pawaca/dsh-edge/issues/358) | Reclaim the bytes of deleted and overwritten workspace files | `@cloudflare/computer` 0.3.1 never deletes content blobs (`vfs_blobs`, `vfs_blob_bytes`): deleting a 1 MiB file dropped its chunk links from 2 to 0 while its 1,048,576 blob bytes stayed. Affects spill cleanup, overwritten files, and interrupted uploads | All | — |
 | [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | Upstream publication of an ApiProxyService package: `dsh-host-apiproxy` stops at 0.1.1-rc.2 and is absent through 0.2.1-rc.2. The dependencies the issue listed are met (directory picker #139, subagents #105, user questions #107); session query still scans a window (#92) | All | Weeks |
 
 ## Tier 3 — Platform Extension

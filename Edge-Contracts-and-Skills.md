@@ -223,7 +223,7 @@ A state machine that drives PRs through iterative review rounds:
 
 Since [#243](https://github.com/pawaca/dsh-edge/pull/243), `AGENTS.md` also defines how an upstream-baseline PR proceeds (0.19.0 moved to 0.2.0-rc.1, 0.19.1 to 0.2.0-rc.2, and 0.27.0 to 0.2.1-rc.2 this way):
 
-1. Before changing code, run `pnpm run upstream-parity -- docs-diff <new-version>` and record a disposition for every behavior change it lists.
+1. Before changing code, run `pnpm run upstream-parity -- docs-diff <new-version>` and record a disposition for every behavior change it lists. Since 0.28.0 ([#354](https://github.com/pawaca/dsh-edge/pull/354)) it also lists README and type-declaration (`.d.ts`) changes of every package the Edge partly serves itself (`edgeOwned` in `upstream-parity.json`), substitutes, or patches, because an upgrade alone does not bring those changes to the Edge; each needs a review of the Edge implementation.
 2. After the bump, run `pnpm run upstream-parity -- refresh` and classify every new entry until `pnpm run upstream-parity` passes (it is part of `pnpm run check`).
 3. List the wiki pages to add, update, or retire. A stable release needs `pnpm run upstream-parity -- wiki <wiki-clone>` passing or an explicit waiver.
 4. Before the first release on the new baseline, run `tests/upgrade-from-release.probe.mjs` from the latest published release.

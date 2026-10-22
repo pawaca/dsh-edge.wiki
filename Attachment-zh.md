@@ -1,5 +1,5 @@
-# 图片附件
-上游持久化图片附件存储在 Edge 上的适配。
+# 附件
+上游持久化附件存储在 Edge 上的适配：图片存于 R2 或 Durable Object SQL；自 0.28.0 起，任意类型的上传文件存于工作区 VFS。
 
 上游参考：[附件文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/attachment.md)
 
@@ -12,6 +12,8 @@
 图片在消息发布前进行部署限制验证（格式、字节大小、像素数、尺寸）、归一化为 8 位 sRGB/sRGBA 光栅、内容寻址持久化，并在每次读取时验证。支持的格式为 PNG 和 JPEG（Edge 子集；上游通过原生 Sharp 还支持 WebP 和 GIF）。读取时检查 SHA-256 完整性和元数据与日志引用的一致性。
 
 上游 `ImageAttachmentRef` 是持久化词汇：`attachmentId`、`mediaType`、`width`、`height`、`bytes` 和可选 `name`。它作为 `ImageBlock` 存在于 `ContentBlock` 中——provider 适配器将其投射为确定性的、按路由尺寸调整的请求版本。
+
+其他文件按原样存储：`AttachmentStore` 还提供 `saveFile()`、`saveFileStream()` 和 `readFileStream()`，对应 `FileAttachmentRef`（`attachmentId`、`name`、`bytes`）。`dsh-attachment-local` 把每个文件存到 `DSH_HOME/attachments/v1/files/<prefix>/<digest>/<name>`，并把该路径告诉模型，让它用文件工具读取。`@deepseek-ai/dsh-client-file-upload`（`FileUploads`，`ctx.fileUploads`）负责暂存上传——经 base64 的 `fileUploads/upload` Remote 或流式的 `POST /api/session/uploadFileBinary` 路由——并返回一个回执，由下一条提示引用。上游把回执与会话的 Agent 一起保存在内存中，绑定到提示的请求 id，在其用户消息记录后注销。
 
 ## Edge 改变了什么
 
@@ -45,6 +47,19 @@ DO 后端强制 64 MB 总存储上限（`EDGE_DO_ATTACHMENT_MAX_STORED_BYTES`）
 ### **扩展** Cloudflare Images 变换
 当可选的 `ImagesBinding` 可用时，`readImageRequest()` 使用 Cloudflare Images 将原始图片缩放到适合路由的尺寸后再发送给 provider。如果变换超出字节预算或失败，则回退到发送原始图片。
 
+### **扩展** 文件上传 → 工作区 VFS（0.28.0）
+自 0.28.0 起（[#356](https://github.com/pawaca/dsh-edge/pull/356)，关闭 [#337](https://github.com/pawaca/dsh-edge/issues/337)），聊天框接受任意文件。上游 `dsh-client-file-upload` 以 `EdgeFileUploads`（`edge-file-uploads.ts`）挂载，取代原来的 `EdgeFileUploadsStub`；两个存储后端都经 `edge-file-attachments.ts` 保存文件，而不是写入 R2 或 DO SQL。图片不变。
+
+ - **布局。** 与上游相同，位于 `/.dsh/attachments/v1` 之下：`/.dsh/attachments/v1/files/<prefix>/<digest>/<name>`，文件名按上游的叶名规则清理。模型会被告知这个路径（`EdgeFileSystem.processPathFromHostPath`），`read` 和 `grep` 可以读到它；`write` 和 `edit` 拒绝写入（见[文件系统](Filesystem-zh)）。
+ - **流式写入。** 字节从请求流入 `/.dsh/attachments/v1/staging` 下的一个随机名称，每次一个 512 KiB 的 VFS 块，同时增量计算 SHA-256。随后暂存文件被重命名到它的内容地址；VFS 在一个事务内替换已有对象，因此重新上传能修复损坏的副本。写入失败或中止时删除暂存文件。
+ - **大小。** 每个文件最多 64 MiB（上游不设上限）。Worker 要求声明 `content-length`：未声明时返回 411，超过 64 MiB 时返回 413，都在转发任何字节之前。Durable Object 在应答前会读完请求中未读的部分。base64 Remote 在内存中解码文件，受 10 MiB 请求上限约束。
+ - **冷会话。** 上传前会先恢复冷会话，与其他 agent 作用域的调用一样。如果另一个会话的轮次占着主槽位，对冷会话的上传会返回 `session/agent-busy`。
+ - **提示。** Edge 的 `session.prompt` 自行解析提示中的文件部分并绑定其回执。
+ - **Linux 容器。** 容器只挂载 `/workspace`，因此路由到容器的命令看不到 `/.dsh`；文件工具和轻量 shell 可以看到。
+
+### **扩展** 持久化上传回执（0.28.0）
+Durable Object 一空闲就会被回收，页面往往还开着，所以只存在内存里的回执可能在消息发出前就丢了。`EdgeFileUploads` 另外为每个回执在 `dsh_edge_upload_receipts` 中保存一行，按 `(session_id, request_id)` 和 `created_at` 建索引。当提示引用的回执已不在当前 Agent 中时，这一行会被恢复到上游的注册表里，于是上游的绑定、回滚和注销逻辑照常生效。该行绑定到提示的请求 id，在其用户消息记录后或其排队项被移除时删除（尽力而为）。未发送的回执 7 天后过期；每次上传最多删除 20 条过期行。
+
 ### **缩减** 格式支持
 Edge 仅支持 PNG 和 JPEG（不支持 WebP 和 GIF）。上游使用 Sharp 进行格式检测和归一化；Edge 使用纯 JS 解码器（`fast-png`、`jpeg-js`），可在 Workers V8 运行时中运行，无需原生模块。
 
@@ -56,6 +71,7 @@ Edge 仅支持 PNG 和 JPEG（不支持 WebP 和 GIF）。上游使用 Sharp 进
  - 读取时完整性验证（哈希 + 元数据检查）
  - `AttachmentError` 错误码和路由
  - 图片限制契约（最大字节数、像素、尺寸、每条消息最大图片数）
+ - `FileAttachmentRef` 词汇、`attachments/v1` 下的文件布局，以及上传 Remote 和路由（`FileUploads`）
 
 ## 性能特征
 
@@ -69,6 +85,17 @@ Edge 仅支持 PNG 和 JPEG（不支持 WebP 和 GIF）。上游使用 Sharp 进
 | 最大图片像素 | 4000 万 |
 | 最大单边尺寸 | 2,000 px |
 
+### 文件上传
+
+| 限制或成本 | 值 |
+|---|---|
+| 最大文件字节 | 64 MiB（必须声明 `content-length`） |
+| base64 `fileUploads/upload` | 10 MiB 请求上限，在内存中解码 |
+| 回执保留 | 7 天 |
+| 写入行数 | 每个 512 KiB 块约 5.3 行，每次上传另加约 35 行；64 MiB 文件约 720 行；被拒绝的上传不写入（在 workerd 中测得） |
+
+Worker 和 Durable Object 都不会把整个上传文件放进内存。文件不计入 DO 后端 64 MB 的图片上限。VFS 从不释放被删除或被覆盖文件的字节，中途中断的上传会保留已写入的块（[#358](https://github.com/pawaca/dsh-edge/issues/358)）。
+
 ### R2 写入路径
 `saveImage()` 完全解码图片进行验证，计算 SHA-256，然后通过 `bucket.put()` 写入，摘要同时作为键路径和 R2 校验和。相同内容（相同 SHA-256）覆盖时写入相同字节——幂等。
 
@@ -78,6 +105,8 @@ Edge 仅支持 PNG 和 JPEG（不支持 WebP 和 GIF）。上游使用 Sharp 进
 ### 读取路径
 两个后端都对读取的字节计算 SHA-256 并与存储的引用比较。不匹配时抛出 `ATTACHMENT_CORRUPT`。DO 后端按索引顺序重组分块。
 
+上传文件经 `readFileStream()` 按 VFS 块流式读回（会话日志下载使用它），它校验长度和 SHA-256，不匹配时抛出 `ATTACHMENT_CORRUPT`，例如文件被 shell 命令改过之后。
+
 ## 架构总结
 
 | 组件 | 分类 | Edge 代码 |
@@ -86,5 +115,7 @@ Edge 仅支持 PNG 和 JPEG（不支持 WebP 和 GIF）。上游使用 Sharp 进
 | EdgeDoAttachmentStore | **替换** | ~200 行（分块 DO SQL 带存储上限） |
 | 后端锁定 | **扩展** | ~40 行（resolveEdgeAttachmentStorage） |
 | 图片检查 | **共享** | ~180 行（纯 JS PNG/JPEG 解码 + 限制验证） |
+| 文件存储（`edge-file-attachments.ts`） | **替换** | ~240 行（流式 VFS 写入与校验读取，0.28.0） |
+| EdgeFileUploads（`edge-file-uploads.ts`） | **扩展** | ~210 行（上游 `FileUploads` + 持久化回执行，0.28.0） |
 
-> **关键观察**：附件存储是较大的 Edge 替换（约 450 行），因为上游的本地文件系统后端无法在 Workers 上运行。但替换严格遵循 `AttachmentStore` 契约——上游的提示处理、provider 投射和历史回放看到的是相同的 `ImageAttachmentRef`，与后端无关。R2 后端是推荐的生产路径；DO 后端为零配置试用部署而存在。
+> **关键观察**：附件存储是较大的 Edge 替换（约 450 行），因为上游的本地文件系统后端无法在 Workers 上运行。但替换严格遵循 `AttachmentStore` 契约——上游的提示处理、provider 投射和历史回放看到的是相同的 `ImageAttachmentRef`，与后端无关。R2 后端是推荐的生产路径；DO 后端为零配置试用部署而存在。上传文件在工作区 VFS 中沿用上游的布局，因此模型用与上游相同的文件工具读取它们。

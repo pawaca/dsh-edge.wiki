@@ -18,7 +18,7 @@ Write guards (`createIfAbsent`, `replaceIfVersion`) prevent stale overwrites. Ed
 
 ### Replacement EdgeFileSystem → Cloudflare Computer VFS
 
-`EdgeFileSystem` (386 lines) extends the upstream abstract `FileSystem` class. Every method delegates to the Cloudflare Computer VFS API (`vfs.readFile`, `vfs.writeFile`, `vfs.stat`, `vfs.mkdir`, `vfs.readdir`). Key adaptations:
+`EdgeFileSystem` (526 lines) extends the upstream abstract `FileSystem` class. Every method delegates to the Cloudflare Computer VFS API (`vfs.readFile`, `vfs.writeFile`, `vfs.stat`, `vfs.mkdir`, `vfs.readdir`). Key adaptations:
 
   - **AsyncLocalStorage** for turn-scoped VFS bindings — each active turn gets its own `{vfs, cwd}` pair via `runInScope()`, so concurrent sessions on the same DO never cross-contaminate.
   - **readText calls stat after read** to get the real `mtime:size` version token, matching upstream's freshness guard contract.
@@ -27,9 +27,12 @@ Write guards (`createIfAbsent`, `replaceIfVersion`) prevent stale overwrites. Ed
   - **writeText creates parent directories** via `vfs.mkdir(parentDir, { recursive: true })` before writing, since VFS paths may not exist yet.
   - **stat/lstat return undefined for ENOENT**; other errors propagate as `FS_IO_ERROR`.
 
-### Stub EdgeFileUploadsStub
+### Uploaded files (0.28.0)
 
-`EdgeFileUploadsStub` (29 lines) registers as `ctx.fileUploads` and rejects all upload operations. The upstream workspace-files controller expects this service to exist; the stub prevents runtime errors while clearly communicating that file uploads are not supported on Edge.
+Since 0.28.0 ([#356](https://github.com/pawaca/dsh-edge/pull/356)) uploaded files are stored in the VFS at `/.dsh/attachments/v1/files/<prefix>/<digest>/<name>`, and upstream `dsh-client-file-upload` is mounted as `EdgeFileUploads` in place of the former `EdgeFileUploadsStub` (see [Attachment](Attachment)). `EdgeFileSystem` serves two hooks for them:
+
+  - **`processPathFromHostPath`** returns a stored file's path unchanged, so the path upstream tells the model is the path `read` and `grep` open. Other host paths have no process-visible form.
+  - **Read-only guard.** `writeText` and `editText` refuse any path under `/.dsh/attachments` with `FS_PERMISSION_DENIED`, so the model copies a file elsewhere before changing it. The lightweight shell bypasses the provider and can still change these files; the store's length and digest check on read (`ATTACHMENT_CORRUPT`) then catches the changed copy, for example in the session log download.
 
 ### Direct Reuse ToolFs
 
@@ -70,6 +73,10 @@ Computer's VFS resolves a path with a recursive SQL query, and keeps up to 8,192
 
 All file operations go through Cloudflare Computer's VFS, which is a SQLite-backed virtual filesystem scoped to the workspace. Reads and writes are fast (no disk I/O in the traditional sense) but bounded by the DO's storage limits. Large files may hit VFS memory limits before the upstream `FS_TOO_LARGE` byte cap.
 
+### Deleted bytes are not reclaimed
+
+`@cloudflare/computer` 0.3.1 never deletes content blobs (`vfs_blobs` / `vfs_blob_bytes`): a deleted or overwritten file loses its chunk links, but its bytes stay stored. Measured on a 1 MiB file: deleting it dropped its chunk links from 2 to 0, and the blob bytes stayed at 1,048,576. Spill cleanup and upload staging are affected the same way: an upload interrupted midway keeps the chunks it already wrote. Tracked in [#358](https://github.com/pawaca/dsh-edge/issues/358).
+
 ### Streaming vs buffered reads
 
 `streamText` now yields text in chunks as they arrive from the VFS `ReadableStream`, instead of buffering the entire file first. This reduces peak memory usage for large text files and matches the upstream contract's streaming semantics. The UTF-8 decoder operates in streaming mode (`{ stream: true }`) to handle multi-byte characters that span chunk boundaries. Line-ending normalization handles `\r` at chunk boundaries via a one-character pending state.
@@ -94,8 +101,8 @@ Each turn's VFS binding is scoped via `AsyncLocalStorage`, so two sessions shari
 
 | Component | Category | Edge Code |
 |---|---|---|
-| EdgeFileSystem | Replace | 386 lines — VFS delegation + streaming + AsyncLocalStorage |
-| EdgeFileUploadsStub | Stub | 29 lines — rejects uploads |
+| EdgeFileSystem | Replace | 526 lines — VFS delegation + streaming + AsyncLocalStorage |
+| Uploaded-file hooks | Extension | `processPathFromHostPath` and the `/.dsh/attachments` write guard (0.28.0) |
 | ToolFs (read/write/edit/read_image) | Reuse | One `ctx.plugin()` call |
 | dsh-sandbox | Reuse | Unpatched since #125; not called by EdgeFileSystem |
 | dsh-fs-observation-policy | Reuse | One `ctx.plugin()` call; per-target write lock in EdgeFileSystem (0.20.0) |

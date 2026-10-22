@@ -1,11 +1,18 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.27.2（上游 Harness 0.2.1-rc.2）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级最终以 0.27.0 发布。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.28.0（上游 Harness 0.2.1-rc.2）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级最终以 0.27.0 发布。
 
 ## 近期已完成
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
+| [#337](https://github.com/pawaca/dsh-edge/issues/337) | 非图片文件上传，流式写入工作区 VFS 的 `/.dsh/attachments/v1/files/…`（每个文件 64 MiB）；写入和编辑工具不能修改；回执保存在 Durable Object 行中，回收后仍然有效 | [#356](https://github.com/pawaca/dsh-edge/pull/356) | 0.28.0 |
+| [#347](https://github.com/pawaca/dsh-edge/issues/347) | Durable Object 分发上游注册的 connection 路由；`/api/file` 从 VFS 流式返回，工作区图片可在聊天中显示 | [#355](https://github.com/pawaca/dsh-edge/pull/355) | 0.28.0 |
+| [#344](https://github.com/pawaca/dsh-edge/issues/344) | Edge 自己处理的 Remote 方法返回上游的错误码和详情；迟到的停止会被接受 | [#357](https://github.com/pawaca/dsh-edge/pull/357) | 0.28.0 |
+| [#338](https://github.com/pawaca/dsh-edge/issues/338) | 有界的每日清理删除超过 30 天的 spill；同名 spill 不再互相覆盖 | [#343](https://github.com/pawaca/dsh-edge/pull/343) | 0.28.0 |
+| [#339](https://github.com/pawaca/dsh-edge/issues/339) | 注册 `userQuestions` 和 `remoteAccess` Remote（限时问题的回答、远程访问状态） | [#341](https://github.com/pawaca/dsh-edge/pull/341) | 0.28.0 |
+| [#336](https://github.com/pawaca/dsh-edge/issues/336) | 按源码审计纠正 27 个上游包的 parity 理由 | [#342](https://github.com/pawaca/dsh-edge/pull/342) | 0.28.0 |
+| [#340](https://github.com/pawaca/dsh-edge/issues/340) | `docs-diff` 还会审查 Edge 部分自行提供、替代或打补丁的包的 README 和 `.d.ts` 变化 | [#354](https://github.com/pawaca/dsh-edge/pull/354) | 0.28.0 |
 | — | Web 应用的会话日志下载（标题栏菜单和 `/export`），0.27.0 漏掉了它的浏览器部分 | [#332](https://github.com/pawaca/dsh-edge/pull/332) | 0.27.2 |
 | [#320](https://github.com/pawaca/dsh-edge/issues/320) | 上游基线 0.2.1-rc.2 — 无需迁移（会话格式仍为 V4；记录过工作目录变更的会话不能回退到 0.26）：`working_directory` 工具、时间上下文、所有子代理均可续跑；用于基线升级的 Durable Object 行数成本探针 | [#324](https://github.com/pawaca/dsh-edge/pull/324)、[#325](https://github.com/pawaca/dsh-edge/pull/325) | 0.27.0 |
 | [#323](https://github.com/pawaca/dsh-edge/issues/323) | 自动化任务页 — 上游 `schedule` Remote 基于 Edge 存储，附送达记录（每个任务 200 条 / 30 天） | [#329](https://github.com/pawaca/dsh-edge/pull/329) | 0.27.0 |
@@ -59,6 +66,21 @@
 | [#45](https://github.com/pawaca/dsh-edge/issues/45) | Spill 存储（VFS 后端 EdgeSpillStore） | [#54](https://github.com/pawaca/dsh-edge/pull/54) | 0.5.2 |
 | [#44](https://github.com/pawaca/dsh-edge/issues/44) | Compaction + Token Meter + 会话标题自动生成 | [#50](https://github.com/pawaca/dsh-edge/pull/50) | 0.5.1 |
 
+## 计划
+
+以下开放 issue 来自 0.28 对 Edge 部分自行提供或替代的包所做的偏差审计（[#340](https://github.com/pawaca/dsh-edge/issues/340)）。
+
+| # | 标题 | 目标版本 |
+|---|---|---|
+| [#345](https://github.com/pawaca/dsh-edge/issues/345) | Edge bash 在超过输出上限后继续运行命令，并按上游方式呈现结果 | 0.29 |
+| [#346](https://github.com/pawaca/dsh-edge/issues/346) | `glob` 和 `grep` 遵循 `.gitignore` 和 `.ignore` | 0.29 |
+| [#351](https://github.com/pawaca/dsh-edge/issues/351) | 凭据变更后发出 `credentials/reference-updated` | 0.30 |
+| [#352](https://github.com/pawaca/dsh-edge/issues/352) | 向模型说明 `run_code` 在 Edge 上的执行环境 | 0.30 |
+| [#349](https://github.com/pawaca/dsh-edge/issues/349) | Edge 的会话方法遵循上游的重命名和分叉语义 | 0.30 |
+| [#350](https://github.com/pawaca/dsh-edge/issues/350) | Durable Object 会话持久化执行上游存储契约检查 | 0.30 |
+| [#353](https://github.com/pawaca/dsh-edge/issues/353) | 技能列表的归属，以及递归的 `@file` 补全 | 0.30 |
+| [#348](https://github.com/pawaca/dsh-edge/issues/348) | 对更大的图片和 WebP/GIF 做归一化，而不是拒绝 | 0.30 |
+
 ## 上游对等缺口
 
 Edge 尚未挂载的上游 0.2.1-rc.2 包，来自 `apps/dsh-edge/upstream-parity.json`（`pnpm run upstream-parity` 会列出每个条目）。除非注明，否则没有对应的 issue。
@@ -75,9 +97,9 @@ Edge 尚未挂载的上游 0.2.1-rc.2 包，来自 `apps/dsh-edge/upstream-parit
 | P3 | `dsh-experimental-browser-use-stagehand-native` | 通过远程浏览器（`cdpEndpoint`）使用浏览器工具，可能接 Cloudflare Browser Rendering（尚未验证） |
 | P3 | shell 设置页、`dsh-tool-ralph` | 影响较小的上游功能。此前同在这一行的 `dsh-shell-env` 自 0.27.0 起已挂载 |
 
-2026-10-11 按源码复审 parity 表，纠正了 17 条仓促的判断（包括现已挂载的 `dsh-llm-pi-ai`，以及此前标为不适用或主动不提供的 `dsh-shell-env`、`dsh-office-to-pdf`、`dsh-authorization` 和浏览器工具），并重写了约 16 条理由。终端整套（[#99](https://github.com/pawaca/dsh-edge/issues/99)）的阻碍是 `ctx.subprocess` 接口而不是 Workers 本身；在容器镜像里加 PTY sidecar 就能提供，同时为 LSP（[#101](https://github.com/pawaca/dsh-edge/issues/101)）铺路。
+2026-10-11 按源码复审 parity 表，纠正了 17 条仓促的判断（包括现已挂载的 `dsh-llm-pi-ai`，以及此前标为不适用或主动不提供的 `dsh-shell-env`、`dsh-office-to-pdf`、`dsh-authorization` 和浏览器工具），并重写了约 16 条理由；0.28.0 的源码审计又纠正了 27 条理由（[#342](https://github.com/pawaca/dsh-edge/pull/342)）。终端整套（[#99](https://github.com/pawaca/dsh-edge/issues/99)）的阻碍是 `ctx.subprocess` 接口而不是 Workers 本身；在容器镜像里加 PTY sidecar 就能提供，同时为 LSP（[#101](https://github.com/pawaca/dsh-edge/issues/101)）铺路。
 
-已知限制：升级到 0.27 后，一旦某个会话记录过工作目录变更，就不支持回退到 0.26；从 0.18 升级后也不支持回退到 0.18；Agent 预设页的介绍提到了上游的 Creator 模式，Edge 不提供该模式。
+已知限制：升级到 0.27 后，一旦某个会话记录过工作目录变更，就不支持回退到 0.26；从 0.18 升级后也不支持回退到 0.18；Agent 预设页的介绍提到了上游的 Creator 模式，Edge 不提供该模式；工作区 VFS 从不释放被删除或被覆盖文件的字节（[#358](https://github.com/pawaca/dsh-edge/issues/358)）；在 Linux 容器中运行的命令看不到 `/.dsh` 下的上传文件。
 
 ## 第一层 — 中等集成
 
@@ -95,6 +117,7 @@ Edge 尚未挂载的上游 0.2.1-rc.2 包，来自 `apps/dsh-edge/upstream-parit
 | # | 标题 | 依赖 | Plan | 工作量 |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | 会话查询 — DO SQL FTS5 | 无 | 全部 | 周 |
+| [#358](https://github.com/pawaca/dsh-edge/issues/358) | 回收被删除和被覆盖的工作区文件的字节 | `@cloudflare/computer` 0.3.1 从不删除内容 blob（`vfs_blobs`、`vfs_blob_bytes`）：删除一个 1 MiB 文件后，其块链接从 2 降到 0，而 1,048,576 字节的 blob 仍然保留。影响 spill 清理、被覆盖的文件和中断的上传 | 全部 | — |
 | [#96](https://github.com/pawaca/dsh-edge/issues/96) | 用 ApiProxyService 替换 createEdgeApi() | 等上游发布 ApiProxyService 包：`dsh-host-apiproxy` 最新只到 0.1.1-rc.2，到 0.2.1-rc.2 为止都没有。issue 中列出的依赖已满足（目录选择器 #139、子代理 #105、用户提问 #107）；会话查询仍是扫描窗口（#92） | 全部 | 周 |
 
 ## 第三层 — 平台扩展

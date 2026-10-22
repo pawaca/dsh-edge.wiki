@@ -60,7 +60,7 @@ flush()                                        // 后端级持久性屏障
 会话标题栏的“Download session log”菜单项和 `/export` 会调用 `GET`/`HEAD /api/session.export`。0.27.0 挂载上游的 `dsh-session-log-export` 以获得其命令和路由（[#318](https://github.com/pawaca/dsh-edge/pull/318)），但下载由 Edge 自有的导出器提供（`edge-session-log-export.ts`，[#328](https://github.com/pawaca/dsh-edge/pull/328)）。上游把整个日志读进内存并拼成一个字符串，占用数倍于存储大小的内存，128 MB 的 Durable Object 承受不了长会话。该包的浏览器部分（负责标题栏菜单项和 `/export` 下载）在 0.27.0 中仍被排除在 Web 装配之外，0.27.2 才加入（[#332](https://github.com/pawaca/dsh-edge/pull/332)）；0.27.0 中只能通过 API 导出。Edge 导出器：
 
   - 分页读取日志（`exportEventPages`：每页最多 256 行或 256 KiB 事件文本），在读取下一页之前用 fflate 把这一页写入 ZIP，并对响应施加背压，所以内存占用取决于页大小而不是日志长度。在 Node 中对 21.6 MiB 的日志测得：存活堆约 2.3 MiB，上游为 31 MiB；
-  - 保持上游的归档结构（`SESSION_LOG_FILENAME`、会话头、附件，以及按谱系顺序排列的子代理会话）；有测试用两个导出器导出同一个会话并逐项比较；
+  - 保持上游的归档结构（`SESSION_LOG_FILENAME`、会话头、附件，以及按谱系顺序排列的子代理会话）；有测试用两个导出器导出同一个会话并逐项比较。自 0.28.0 起附件包括上传文件，按 VFS 块读回并校验长度和摘要（见[附件](Attachment-zh)）；
   - 把导出固定在开始时已提交的行上。最后一个 `turn/end` 之后的残尾会被排除，导出期间被改写的行（并发恢复会话时修复了该残尾）会让下载失败，而不是混入不同轮次；
   - 在发送任何字节之前返回 404 或 500，`HEAD` 只检查会话是否存在。
 

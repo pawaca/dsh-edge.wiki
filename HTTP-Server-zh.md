@@ -15,15 +15,25 @@ Edge 用 Cloudflare Workers 的 `fetch()` 替换了上游的 Node.js HTTP 服务
 
 | # | 处理器 | 协议 | URL 示例 | 状态 |
 |---|---|---|---|---|
-| 1 | `handleTypertRpc()` | A: Typert | `/api/goals/edit`、`/api/commands/list` | ✅ 自动路由 |
-| 2 | `$events` 拦截器 | A: Typert | `/api/$events/result` | ✅ 网关自有端点（0.11.0） |
-| 3 | `openDownlink()` / `openRemoteMux()` | WebSocket | `/api/events.mux`、`/api/events.host`、`/api/remote.mux` | ✅ |
-| 4 | Edge REST 资源 | C: Edge REST | `/api/skills`、`/api/approval-mode`、`/api/runtime`、`/api/mcp-servers` | ✅ Edge 自有 |
-| 5 | `apiFetch()` | B: Edge API | `/api/session.prompt` | ⚠️ 重实现 |
-| 6 | `parseSessionRoute()` | C: Edge REST | `/api/sessions/:id/prompt` | ✅ Edge 自有 |
-| 7 | Assets fallback（Worker 入口） | 静态 | `/index.html` | ✅ |
+| 1 | `connectionRoute()` | 上游 HTTP 路由 | `/api/file`、`/api/session/uploadFileBinary` | ✅ 上游注册（0.28.0） |
+| 2 | `handleTypertRpc()` | A: Typert | `/api/goals/edit`、`/api/commands/list` | ✅ 自动路由 |
+| 3 | `$events` 拦截器 | A: Typert | `/api/$events/result` | ✅ 网关自有端点（0.11.0） |
+| 4 | `openDownlink()` / `openRemoteMux()` | WebSocket | `/api/events.mux`、`/api/events.host`、`/api/remote.mux` | ✅ |
+| 5 | Edge REST 资源 | C: Edge REST | `/api/skills`、`/api/approval-mode`、`/api/runtime`、`/api/mcp-servers` | ✅ Edge 自有 |
+| 6 | `apiFetch()` | B: Edge API | `/api/session.prompt` | ⚠️ 重实现 |
+| 7 | `parseSessionRoute()` | C: Edge REST | `/api/sessions/:id/prompt` | ✅ Edge 自有 |
+| 8 | Assets fallback（Worker 入口） | 静态 | `/index.html` | ✅ |
+
+自 0.28.0 起（[#355](https://github.com/pawaca/dsh-edge/pull/355)），上游插件通过 `connection.fetch.register` 注册的路由最先分发，赶在 Typert RPC 解析认领两段式路径之前。其中两个在上游处理器外加了 Edge 处理；`/api/session.export` 仍由 Edge 导出器处理（见[会话持久化](Session-Persistence-zh)）：
+
+  - **`GET /api/file`**（`SessionMediaReferences`）：所有检查由上游的 `HEAD` 完成，之后正文从 VFS 流式返回（见[工作区文件 API](Workspace-Files-API-zh)）。
+  - **`POST /api/session/uploadFileBinary`**（`dsh-client-file-upload`）：Worker 在转发任何字节之前要求声明 `content-length`（未声明返回 411，超过 64 MiB 返回 413）；Durable Object 先恢复冷会话，并在应答前读完未读的请求体（见[附件](Attachment-zh)）。
 
 在 `handleTypertRpc()` 内部，`session/{list,create,prompt,cancel,updateQueue,selectModel,rename,fork}` 仍由 Edge 实现处理，因为 Edge 掌握轮次生命周期（agent 按轮次打开，轮次结束即释放）。其他斜线格式调用都交给上游网关；只有当结果表明没有已注册的控制器提供该端点时（例如 0.2.0 的 `gateway/invocation-unavailable`），才回退到 Edge API。校验和业务错误按网关报告的原样返回。
+
+自 0.28.0 起（[#357](https://github.com/pawaca/dsh-edge/pull/357)，关闭 [#344](https://github.com/pawaca/dsh-edge/issues/344)），Edge 自己处理的方法（上述 session 调用，以及 workspace、settings、agent preset 和凭据的回退处理）也以上游的错误码和详情应答：`session/*`（例如 `session/not-found`、`session/model-unavailable`、`session/attachment-invalid`）、`workspace/*`、`settings/*`、`agent-preset/*`、`gateway/*`，以及带 `ref` 的 `credential/rejected`。因此 Web 应用会为每种失败显示它自己的本地化消息。队列已满时返回 `session/agent-busy`。
+
+**迟到的停止。** 带守卫（`x-dsh-edge-turn-seq`）的取消如果在其轮次结束后才到达，对已存在的会话会被接受（与上游的取消一致），否则返回 `session/not-found`。在 Typert 路由上，它到达取消处理器之间没有 await，因此不会误停一个刚开始的新轮次；旧的 `/api/session.cancel` 路由自行应答，不取消任何东西。
 
 ### 为什么有三种协议
 
@@ -60,6 +70,7 @@ Edge 用 DO 休眠 API（`WebSocketPair`、`ctx.acceptWebSocket()`、`ctx.getWeb
 | DO 休眠 WebSocket | **替换** | Node.js HTTP upgrade |
 | Typert 路由 | **桥接** | `Connection.rpc.intercept` |
 | `EdgeTypertConnection`（`$events/result`） | **桥接** | Node web server 提供的 `ctx.connection` |
+| Connection 路由（`connection.fetch.register`） | **桥接** | 上游插件挂在 Node web server 上的路由（0.28.0） |
 | `createEdgeApi()` | ⚠️ 重实现 | `ApiProxyService`（上游已移除；0.2.0 起一元操作为 Remote） |
 | 结果封装、流对端 | **桥接** | 上游 `Connection` 传输协议（0.19.0） |
 

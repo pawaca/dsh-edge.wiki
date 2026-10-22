@@ -71,9 +71,13 @@ instance.ts:
   }
 ```
 
-### Stub File uploads
+### Extension File uploads (0.28.0)
 
-`edge-file-uploads-stub.ts` rejects file upload attempts — the upstream drag-and-drop upload flow is not supported on Edge's VFS.
+Before 0.28.0, `edge-file-uploads-stub.ts` rejected every upload. Since 0.28.0 ([#356](https://github.com/pawaca/dsh-edge/pull/356)) upstream `dsh-client-file-upload` is mounted as `EdgeFileUploads` (`edge-file-uploads.ts`), and uploaded files are stored in the VFS below `/.dsh/attachments/v1`, where these read methods reach them. See [Attachment](Attachment).
+
+### Bridge `/api/file` (0.28.0)
+
+Upstream's `/api/file` route (`SessionMediaReferences`) serves a workspace file a message names by path, such as a chart the model just drew. Since 0.28.0 ([#355](https://github.com/pawaca/dsh-edge/pull/355)) the Durable Object dispatches it as a connection route (see [HTTP Server](HTTP-Server)). Upstream's own `HEAD` answers the path checks, access policy, size limit, and headers; the Edge then streams the body from the VFS (`EdgeFileSystem.readStream`, capped at the size `HEAD` reported) instead of reading the whole file into memory as upstream does. A missing file answers 404.
 
 ## What Edge Did NOT Change
 
@@ -104,7 +108,8 @@ Edge currently lacks instrumented filesystem observation (`fs/observed` events).
 | Typert descriptors | **Reuse** | Registered from upstream `/typert` export |
 | VFS filesystem binding | **Adapt** | `withWorkspaceFiles()` bridges Computer VFS to `ctx.fs` |
 | `changes` WebSocket stream | **Adapt** | Special endpoint handling in instance gateway |
-| File uploads | **Stub** | `edge-file-uploads-stub.ts` rejects uploads |
+| File uploads | **Extension** | `EdgeFileUploads` over upstream `FileUploads` (0.28.0) |
+| `/api/file` | **Bridge** | Upstream route; body streamed from the VFS (0.28.0) |
 | Client resource provider | **Reuse** | Upstream browser bundle, no Edge-specific code |
 
 > **Key observation**: The Workspace Files API is almost entirely upstream code. Edge provides the filesystem backend (EdgeFileSystem) and the WebSocket plumbing for the change stream — the service, read logic, paging, error handling, and client resource provider are all upstream.

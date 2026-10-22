@@ -223,7 +223,7 @@ dsh-edge PR 的八项阻塞检查：
 
 自 [#243](https://github.com/pawaca/dsh-edge/pull/243) 起，`AGENTS.md` 还规定了上游基线 PR 的流程（0.19.0 升到 0.2.0-rc.1、0.19.1 升到 0.2.0-rc.2、0.27.0 升到 0.2.1-rc.2 都是这样做的）：
 
-1. 改代码之前运行 `pnpm run upstream-parity -- docs-diff <new-version>`，并为它列出的每项行为变化记录处置方式。
+1. 改代码之前运行 `pnpm run upstream-parity -- docs-diff <new-version>`，并为它列出的每项行为变化记录处置方式。自 0.28.0 起（[#354](https://github.com/pawaca/dsh-edge/pull/354)），它还会列出 Edge 部分自行提供（`upstream-parity.json` 中的 `edgeOwned`）、替代或打补丁的每个包的 README 和类型声明（`.d.ts`）变化，因为仅靠升级不会把这些变化带到 Edge；每一项都需要审查对应的 Edge 实现。
 2. 升级版本后运行 `pnpm run upstream-parity -- refresh`，把每个新条目都归类，直到 `pnpm run upstream-parity` 通过（它是 `pnpm run check` 的一部分）。
 3. 列出需要新增、更新或退役的 wiki 页面。正式版要求 `pnpm run upstream-parity -- wiki <wiki-clone>` 通过，或得到明确豁免。
 4. 新基线上的首个版本发布前，从最新已发布版本运行 `tests/upgrade-from-release.probe.mjs`。
