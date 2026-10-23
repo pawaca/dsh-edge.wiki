@@ -1,11 +1,16 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.28.0（上游 Harness 0.2.1-rc.2）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级最终以 0.27.0 发布。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.29.0（上游 Harness 0.2.1-rc.2）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级最终以 0.27.0 发布。
 
 ## 近期已完成
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
+| [#345](https://github.com/pawaca/dsh-edge/issues/345) | bash 命令在超过输出上限后继续运行：每个流内联保留最后 64,000 字节，其余流式写入 spill 文件（每个流 16 MiB）；按上游格式呈现结果；Shell 设置卡片（超时与输出上限）。在 Linux 容器中，一次性大量输出会让容器停止（[#373](https://github.com/pawaca/dsh-edge/issues/373)） | [#369](https://github.com/pawaca/dsh-edge/pull/369)、[#370](https://github.com/pawaca/dsh-edge/pull/370) | 0.29.0 |
+| [#346](https://github.com/pawaca/dsh-edge/issues/346) | `grep` 应用 `.rgignore`、`.ignore` 和（git 仓库内的）`.gitignore`，不进入被忽略的目录，匹配器预算有界；`glob` 仍会列出被忽略的文件 | [#366](https://github.com/pawaca/dsh-edge/pull/366) | 0.29.0 |
+| [#362](https://github.com/pawaca/dsh-edge/issues/362) | 上游会话查询工具（`session_search`、`session_event_search`、`session_trace`、`session_event_trace`、`session_event_read`），默认关闭，在 Settings → 可选工具中打开，会话读取有界 | [#367](https://github.com/pawaca/dsh-edge/pull/367) | 0.29.0 |
+| [#364](https://github.com/pawaca/dsh-edge/issues/364) | 通过上游 `dsh-mcp-resources` 提供 MCP 资源，响应限制为 1 MiB，支持只有资源的服务器 | [#368](https://github.com/pawaca/dsh-edge/pull/368) | 0.29.0 |
+| [#363](https://github.com/pawaca/dsh-edge/issues/363) | 运行在 workflow 引擎上的上游 `ralph` 工具，最多 100 轮（仅 Isolated） | [#365](https://github.com/pawaca/dsh-edge/pull/365) | 0.29.0 |
 | [#337](https://github.com/pawaca/dsh-edge/issues/337) | 非图片文件上传，流式写入工作区 VFS 的 `/.dsh/attachments/v1/files/…`（每个文件 64 MiB）；写入和编辑工具不能修改；回执保存在 Durable Object 行中，回收后仍然有效 | [#356](https://github.com/pawaca/dsh-edge/pull/356) | 0.28.0 |
 | [#347](https://github.com/pawaca/dsh-edge/issues/347) | Durable Object 分发上游注册的 connection 路由；`/api/file` 从 VFS 流式返回，工作区图片可在聊天中显示 | [#355](https://github.com/pawaca/dsh-edge/pull/355) | 0.28.0 |
 | [#344](https://github.com/pawaca/dsh-edge/issues/344) | Edge 自己处理的 Remote 方法返回上游的错误码和详情；迟到的停止会被接受 | [#357](https://github.com/pawaca/dsh-edge/pull/357) | 0.28.0 |
@@ -72,8 +77,6 @@
 
 | # | 标题 | 目标版本 |
 |---|---|---|
-| [#345](https://github.com/pawaca/dsh-edge/issues/345) | Edge bash 在超过输出上限后继续运行命令，并按上游方式呈现结果 | 0.29 |
-| [#346](https://github.com/pawaca/dsh-edge/issues/346) | `glob` 和 `grep` 遵循 `.gitignore` 和 `.ignore` | 0.29 |
 | [#351](https://github.com/pawaca/dsh-edge/issues/351) | 凭据变更后发出 `credentials/reference-updated` | 0.30 |
 | [#352](https://github.com/pawaca/dsh-edge/issues/352) | 向模型说明 `run_code` 在 Edge 上的执行环境 | 0.30 |
 | [#349](https://github.com/pawaca/dsh-edge/issues/349) | Edge 的会话方法遵循上游的重命名和分叉语义 | 0.30 |
@@ -85,21 +88,18 @@
 
 Edge 尚未挂载的上游 0.2.1-rc.2 包，来自 `apps/dsh-edge/upstream-parity.json`（`pnpm run upstream-parity` 会列出每个条目）。除非注明，否则没有对应的 issue。
 
-四个 P1 缺口（`dsh-repeat-tool-reminder`、`dsh-llm-retry`、`dsh-fs-observation-policy`、`dsh-session-checkpoint-policy`）自 0.20.0 起已挂载（[#261](https://github.com/pawaca/dsh-edge/pull/261)、[#262](https://github.com/pawaca/dsh-edge/pull/262)、[#263](https://github.com/pawaca/dsh-edge/pull/263)、[#265](https://github.com/pawaca/dsh-edge/pull/265)）。
+四个 P1 缺口（`dsh-repeat-tool-reminder`、`dsh-llm-retry`、`dsh-fs-observation-policy`、`dsh-session-checkpoint-policy`）自 0.20.0 起已挂载（[#261](https://github.com/pawaca/dsh-edge/pull/261)、[#262](https://github.com/pawaca/dsh-edge/pull/262)、[#263](https://github.com/pawaca/dsh-edge/pull/263)、[#265](https://github.com/pawaca/dsh-edge/pull/265)）。`dsh-tool-session-query`、`dsh-mcp-resources`、`dsh-tool-ralph` 和 Shell 设置卡片自 0.29.0 起已挂载。
 
 | 优先级 | 包 | 带来什么 |
 |---|---|---|
-| P2 | `dsh-tool-session-query` | 基于现有 `ctx.sessionQuery` 的五个只读会话搜索与追踪工具；可原样挂载，最好与 FTS5 搜索（[#92](https://github.com/pawaca/dsh-edge/issues/92)）一起做。此前同在这一行的轮次大纲、会话日志导出和 `/feedback` 已在 0.27.0 发布 |
 | P2 | `dsh-workspace-changes` | 交付物面板的每轮改动文件与 diff（见[交付物](Deliverables-zh)）；客户端只需要 `workspaceChanges.{summary,diff}`，Edge 可以基于 VFS 和 `@cloudflare/computer/git` 提供 |
-| P2 | `dsh-mcp-resources` | MCP 资源发现与读取；确定外部内容进入上下文的边界后，Edge 的 MCP 管理器转发三个调用即可 |
 | P2 | `dsh-office-to-pdf` | 文档面板中的 Office 预览，目前显示服务不可用；仅容器部署，在 Linux 容器里用 LibreOffice 转换 |
 | P3 | `dsh-authorization` | `dsh-llm-pi-ai` 订阅类服务商的设备码登录（尚未对照源码核实） |
 | P3 | `dsh-experimental-browser-use-stagehand-native` | 通过远程浏览器（`cdpEndpoint`）使用浏览器工具，可能接 Cloudflare Browser Rendering（尚未验证） |
-| P3 | shell 设置页、`dsh-tool-ralph` | 影响较小的上游功能。此前同在这一行的 `dsh-shell-env` 自 0.27.0 起已挂载 |
 
 2026-10-11 按源码复审 parity 表，纠正了 17 条仓促的判断（包括现已挂载的 `dsh-llm-pi-ai`，以及此前标为不适用或主动不提供的 `dsh-shell-env`、`dsh-office-to-pdf`、`dsh-authorization` 和浏览器工具），并重写了约 16 条理由；0.28.0 的源码审计又纠正了 27 条理由（[#342](https://github.com/pawaca/dsh-edge/pull/342)）。终端整套（[#99](https://github.com/pawaca/dsh-edge/issues/99)）的阻碍是 `ctx.subprocess` 接口而不是 Workers 本身；在容器镜像里加 PTY sidecar 就能提供，同时为 LSP（[#101](https://github.com/pawaca/dsh-edge/issues/101)）铺路。
 
-已知限制：升级到 0.27 后，一旦某个会话记录过工作目录变更，就不支持回退到 0.26；从 0.18 升级后也不支持回退到 0.18；Agent 预设页的介绍提到了上游的 Creator 模式，Edge 不提供该模式；工作区 VFS 从不释放被删除或被覆盖文件的字节（[#358](https://github.com/pawaca/dsh-edge/issues/358)）；在 Linux 容器中运行的命令看不到 `/.dsh` 下的上传文件。
+已知限制：升级到 0.27 后，一旦某个会话记录过工作目录变更，就不支持回退到 0.26；从 0.18 升级后也不支持回退到 0.18；Agent 预设页的介绍提到了上游的 Creator 模式，Edge 不提供该模式；工作区 VFS 从不释放被删除或被覆盖文件的字节（[#358](https://github.com/pawaca/dsh-edge/issues/358)）；在 Linux 容器中运行的命令看不到 `/.dsh` 下的上传文件；在 Linux 容器中，几百 KB 的一次性输出会让容器停止，直到升级到包含 cloudflare/computer#260 的 Computer 版本（[#373](https://github.com/pawaca/dsh-edge/issues/373)）。
 
 ## 第一层 — 中等集成
 
@@ -118,6 +118,8 @@ Edge 尚未挂载的上游 0.2.1-rc.2 包，来自 `apps/dsh-edge/upstream-parit
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | 会话查询 — DO SQL FTS5 | 无 | 全部 | 周 |
 | [#358](https://github.com/pawaca/dsh-edge/issues/358) | 回收被删除和被覆盖的工作区文件的字节 | `@cloudflare/computer` 0.3.1 从不删除内容 blob（`vfs_blobs`、`vfs_blob_bytes`）：删除一个 1 MiB 文件后，其块链接从 2 降到 0，而 1,048,576 字节的 blob 仍然保留。影响 spill 清理、被覆盖的文件和中断的上传 | 全部 | — |
+| [#373](https://github.com/pawaca/dsh-edge/issues/373) | 不再让 computerd 因命令退出后才到达的输出而退出 | 上游 [cloudflare/computer#260](https://github.com/cloudflare/computer/pull/260)（未合并）：computerd 0.3.1 在 `exit` 时结束命令，遇到晚到的输出会抛出 `append after exit`，导致容器停止。computerd 与 `@cloudflare/computer` 必须一起升级，所以这就是把 Computer 升级到 0.3.1 之后的版本；那次升级还应权衡上游自带的命令输出 spill（[cloudflare/computer#204](https://github.com/cloudflare/computer/pull/204)）与 Edge 自己的实现 | 付费（Container） | 天 |
+| [#371](https://github.com/pawaca/dsh-edge/issues/371) | 限制已存会话格式迁移的内存占用 | 读取以早期格式存储的会话时，会先在内存中迁移它的整段日志 | 全部 | 天 |
 | [#96](https://github.com/pawaca/dsh-edge/issues/96) | 用 ApiProxyService 替换 createEdgeApi() | 等上游发布 ApiProxyService 包：`dsh-host-apiproxy` 最新只到 0.1.1-rc.2，到 0.2.1-rc.2 为止都没有。issue 中列出的依赖已满足（目录选择器 #139、子代理 #105、用户提问 #107）；会话查询仍是扫描窗口（#92） | 全部 | 周 |
 
 ## 第三层 — 平台扩展

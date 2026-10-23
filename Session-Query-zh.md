@@ -23,6 +23,15 @@ Edge **没有**安装上游的 `SessionQueryEngine` 或 SQLite FTS 提供者。`
 
 复用了上游的文本提取逻辑，但完全绕过了 FTS 索引。
 
+### **复用** 会话查询工具（0.29.0）
+从 0.29.0 起（[#362](https://github.com/pawaca/dsh-edge/issues/362)，[#367](https://github.com/pawaca/dsh-edge/pull/367)），Edge 挂载上游的 `dsh-tool-session-query`：`session_search`、`session_event_search`、`session_trace`、`session_event_trace` 和 `session_event_read` 让模型查找和读取以前的会话。它们运行在 `EdgeSessionQuery` 上，也就是 `@session` 提及使用的同一个服务。
+
+ - **开关**：默认关闭，在 Settings → DSH Edge → 可选工具中打开（`edge-tools` 命名空间，`GET`/`PUT /api/tool-settings`）。修改从下一次模型请求起生效；挂载失败的修改会被撤回；重启后挂载失败的，会在下一个回合前重试。
+ - **有界读取**：检索沿用上面的 32 个会话窗口；`session_event_read` 读取事件及其相邻事件时按每页最多 4 MiB 分页，并在加载每一行前先检查大小；标题取自会话摘要行。
+ - **上限**：`session_event_trace` 拒绝超过 10,000 个事件或 8 Mi 已存字符的会话，`session_trace` 拒绝存有超过 2,000 个会话的实例。
+ - **访问范围**：上游按工作目录判断访问权限，而 Edge 的每个会话都从 `/workspace` 开始，所以同一实例中的每个会话都能读取其他所有会话。
+ - 读取以早期格式存储的会话时，会先在内存中迁移它的整段日志（[#371](https://github.com/pawaca/dsh-edge/issues/371)）。
+
 ## Edge 没有改什么
 
  - 搜索文档提取 `buildSessionEventSearchDocuments()` — 上游逻辑，原样复用
@@ -45,6 +54,7 @@ Edge **没有**安装上游的 `SessionQueryEngine` 或 SQLite FTS 提供者。`
 | 搜索引擎 | **替换** | `searchApiSessions()` 线性扫描 |
 | FTS 索引 | 未安装 | — |
 | `sessionQuery` 消费方 | 复用 | `dsh-session-reference`（0.11.0）inject `sessionQuery`，经 `EdgeSessionQuery` 解析 `@session` 提及 |
+| 会话查询工具 | 复用 | `dsh-tool-session-query`（0.29.0），受 `edge-tools` 开关控制，运行在 `EdgeSessionQuery` 上并有界读取 |
 
  
 

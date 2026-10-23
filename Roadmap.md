@@ -1,11 +1,16 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.28.0 (upstream Harness 0.2.1-rc.2). There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which shipped as 0.27.0.
+Open issues organized by effort, impact, and dependencies. Updated as of v0.29.0 (upstream Harness 0.2.1-rc.2). There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which shipped as 0.27.0.
 
 ## Recently Completed
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| [#345](https://github.com/pawaca/dsh-edge/issues/345) | Bash commands keep running past the output cap: each stream keeps its last 64,000 bytes inline and streams the rest to a spill file (16 MiB per stream); upstream's result layout; the Shell settings card (timeout and output cap). In a Linux Container a burst of output stops the container ([#373](https://github.com/pawaca/dsh-edge/issues/373)) | [#369](https://github.com/pawaca/dsh-edge/pull/369), [#370](https://github.com/pawaca/dsh-edge/pull/370) | 0.29.0 |
+| [#346](https://github.com/pawaca/dsh-edge/issues/346) | `grep` applies `.rgignore`, `.ignore`, and `.gitignore` (inside a git repository) without entering ignored directories, with bounded matcher budgets; `glob` still lists ignored files | [#366](https://github.com/pawaca/dsh-edge/pull/366) | 0.29.0 |
+| [#362](https://github.com/pawaca/dsh-edge/issues/362) | Upstream session query tools (`session_search`, `session_event_search`, `session_trace`, `session_event_trace`, `session_event_read`), off by default behind Settings → Optional tools, over bounded session reads | [#367](https://github.com/pawaca/dsh-edge/pull/367) | 0.29.0 |
+| [#364](https://github.com/pawaca/dsh-edge/issues/364) | MCP resources through upstream `dsh-mcp-resources`, with 1 MiB responses and resource-only servers | [#368](https://github.com/pawaca/dsh-edge/pull/368) | 0.29.0 |
+| [#363](https://github.com/pawaca/dsh-edge/issues/363) | Upstream `ralph` tool on the workflow engine, at most 100 rounds (Isolated only) | [#365](https://github.com/pawaca/dsh-edge/pull/365) | 0.29.0 |
 | [#337](https://github.com/pawaca/dsh-edge/issues/337) | Non-image file uploads, streamed into the workspace VFS at `/.dsh/attachments/v1/files/…` (64 MiB per file); read-only to the write and edit tools; receipts kept in a Durable Object row so they survive eviction | [#356](https://github.com/pawaca/dsh-edge/pull/356) | 0.28.0 |
 | [#347](https://github.com/pawaca/dsh-edge/issues/347) | Upstream-registered connection routes dispatched by the Durable Object; `/api/file` streamed from the VFS, so workspace images show in chat | [#355](https://github.com/pawaca/dsh-edge/pull/355) | 0.28.0 |
 | [#344](https://github.com/pawaca/dsh-edge/issues/344) | Upstream error codes and details from the Remote methods the Edge serves itself; a late Stop is accepted | [#357](https://github.com/pawaca/dsh-edge/pull/357) | 0.28.0 |
@@ -72,8 +77,6 @@ Open issues from the 0.28 drift audit of the packages the Edge partly serves or 
 
 | # | Title | Target |
 |---|---|---|
-| [#345](https://github.com/pawaca/dsh-edge/issues/345) | Edge bash keeps a command running past the output cap and renders its result as upstream does | 0.29 |
-| [#346](https://github.com/pawaca/dsh-edge/issues/346) | `glob` and `grep` honor `.gitignore` and `.ignore` | 0.29 |
 | [#351](https://github.com/pawaca/dsh-edge/issues/351) | Emit `credentials/reference-updated` after a credential changes | 0.30 |
 | [#352](https://github.com/pawaca/dsh-edge/issues/352) | Describe the Edge execution environment of `run_code` to the model | 0.30 |
 | [#349](https://github.com/pawaca/dsh-edge/issues/349) | Follow upstream rename and fork semantics in the Edge session methods | 0.30 |
@@ -85,21 +88,18 @@ Open issues from the 0.28 drift audit of the packages the Edge partly serves or 
 
 Upstream 0.2.1-rc.2 packages the Edge does not mount yet, from `apps/dsh-edge/upstream-parity.json` (`pnpm run upstream-parity` lists every entry). No issue is filed unless one is named.
 
-The four P1 gaps (`dsh-repeat-tool-reminder`, `dsh-llm-retry`, `dsh-fs-observation-policy`, `dsh-session-checkpoint-policy`) are mounted from 0.20.0 ([#261](https://github.com/pawaca/dsh-edge/pull/261), [#262](https://github.com/pawaca/dsh-edge/pull/262), [#263](https://github.com/pawaca/dsh-edge/pull/263), [#265](https://github.com/pawaca/dsh-edge/pull/265)).
+The four P1 gaps (`dsh-repeat-tool-reminder`, `dsh-llm-retry`, `dsh-fs-observation-policy`, `dsh-session-checkpoint-policy`) are mounted from 0.20.0 ([#261](https://github.com/pawaca/dsh-edge/pull/261), [#262](https://github.com/pawaca/dsh-edge/pull/262), [#263](https://github.com/pawaca/dsh-edge/pull/263), [#265](https://github.com/pawaca/dsh-edge/pull/265)). `dsh-tool-session-query`, `dsh-mcp-resources`, `dsh-tool-ralph`, and the Shell settings card are mounted since 0.29.0.
 
 | Priority | Package | What it adds |
 |---|---|---|
-| P2 | `dsh-tool-session-query` | Five read-only session search and trace tools over the existing `ctx.sessionQuery`; can be mounted unmodified, best together with FTS5 search ([#92](https://github.com/pawaca/dsh-edge/issues/92)). Turn outline, session-log export, and `/feedback`, once in this row, shipped in 0.27.0 |
 | P2 | `dsh-workspace-changes` | Per-turn changed files and diffs for the deliverables panel (see [Deliverables](Deliverables)); the client only needs `workspaceChanges.{summary,diff}`, which the Edge can serve over the VFS and `@cloudflare/computer/git` |
-| P2 | `dsh-mcp-resources` | MCP resource discovery and reads; the Edge MCP manager forwards three calls once the context boundary for external content is decided |
 | P2 | `dsh-office-to-pdf` | Office preview in the document panel, which now shows the service as unavailable; Container deployments only, with LibreOffice in the Linux container |
 | P3 | `dsh-authorization` | Device-code sign-in for `dsh-llm-pi-ai` subscription providers (not yet verified against the source) |
 | P3 | `dsh-experimental-browser-use-stagehand-native` | Browser tools through a remote browser (`cdpEndpoint`), possibly Cloudflare Browser Rendering (not yet verified) |
-| P3 | shell settings page, `dsh-tool-ralph` | Lower-impact upstream features. `dsh-shell-env`, once in this row, is mounted since 0.27.0 |
 
 The 2026-10-11 source review of the parity table corrected 17 hasty decisions (among them `dsh-llm-pi-ai`, now mounted, and `dsh-shell-env`, `dsh-office-to-pdf`, `dsh-authorization`, and browser tools, previously marked not applicable or declined) and rewrote about 16 reasons; a source audit for 0.28.0 corrected the reasons of 27 more ([#342](https://github.com/pawaca/dsh-edge/pull/342)). The terminal stack ([#99](https://github.com/pawaca/dsh-edge/issues/99)) is blocked by the `ctx.subprocess` seam rather than by Workers; a PTY sidecar in the Container image could serve it and would also open the way to LSP ([#101](https://github.com/pawaca/dsh-edge/issues/101)).
 
-Known limitations: rolling back to 0.26 after upgrading to 0.27 is not supported once a session has recorded a working-directory change, nor to 0.18 after upgrading from it; the Agent presets page intro mentions upstream's Creator mode, which the Edge does not offer; the workspace VFS never frees the bytes of a deleted or overwritten file ([#358](https://github.com/pawaca/dsh-edge/issues/358)); commands that run in the Linux container do not see uploaded files under `/.dsh`.
+Known limitations: rolling back to 0.26 after upgrading to 0.27 is not supported once a session has recorded a working-directory change, nor to 0.18 after upgrading from it; the Agent presets page intro mentions upstream's Creator mode, which the Edge does not offer; the workspace VFS never frees the bytes of a deleted or overwritten file ([#358](https://github.com/pawaca/dsh-edge/issues/358)); commands that run in the Linux container do not see uploaded files under `/.dsh`; in the Linux container a burst of a few hundred KB of output stops the container until the Computer upgrade that carries cloudflare/computer#260 ([#373](https://github.com/pawaca/dsh-edge/issues/373)).
 
 ## Tier 1 — Moderate Integration
 
@@ -118,6 +118,8 @@ Requires investigating Cloudflare products, upstream dependency graphs, or signi
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | Session Query — DO SQL FTS5 | None | All | Week |
 | [#358](https://github.com/pawaca/dsh-edge/issues/358) | Reclaim the bytes of deleted and overwritten workspace files | `@cloudflare/computer` 0.3.1 never deletes content blobs (`vfs_blobs`, `vfs_blob_bytes`): deleting a 1 MiB file dropped its chunk links from 2 to 0 while its 1,048,576 blob bytes stayed. Affects spill cleanup, overwritten files, and interrupted uploads | All | — |
+| [#373](https://github.com/pawaca/dsh-edge/issues/373) | Stop computerd exiting on output that arrives after its command exits | Upstream [cloudflare/computer#260](https://github.com/cloudflare/computer/pull/260) (open): computerd 0.3.1 ends a command on `exit` and throws `append after exit` on late output, which stops the container. computerd and `@cloudflare/computer` move together, so this is the Computer upgrade past 0.3.1; that upgrade should also weigh upstream's own command-output spill ([cloudflare/computer#204](https://github.com/cloudflare/computer/pull/204)) against the Edge's | Paid (Container) | Days |
+| [#371](https://github.com/pawaca/dsh-edge/issues/371) | Bound the memory of the stored-session format migration | Reading a session stored in an earlier format migrates its whole log in memory first | All | Days |
 | [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | Upstream publication of an ApiProxyService package: `dsh-host-apiproxy` stops at 0.1.1-rc.2 and is absent through 0.2.1-rc.2. The dependencies the issue listed are met (directory picker #139, subagents #105, user questions #107); session query still scans a window (#92) | All | Weeks |
 
 ## Tier 3 — Platform Extension

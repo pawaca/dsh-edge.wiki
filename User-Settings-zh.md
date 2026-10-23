@@ -26,6 +26,8 @@ Edge 没有启动器配置档、没有 Loader，也没有磁盘，因此自 0.19
 | `edge-runtime` | `runtime-settings.ts` | `bashRouting`（`auto` / `light` / `container`，默认 `auto`）和 `containerSleepMinutes`（5 / 10 / 30，默认 10）；修改对下一条命令生效，无需重启（0.18.0，#227、#228） |
 | `agent-presets` | `agent-presets.ts` | `default`，新 session 使用的 preset（默认 `standard`），由设置 → Agent presets 写入并按 Edge preset id 校验（0.18.0，#240）；见 [Agent Presets](Agent-Presets-zh) |
 | `edge-approval` | `approval-policy.ts` | `mode`（`ask` / `never`，默认 `never`），控制 `web_fetch` 和 MCP 工具调用的审批 |
+| `bash-sandbox` | `edge-shell-settings.ts` | 上游的 Shell 卡片：`timeoutMs`（默认 `DSH_EDGE_DEFAULT_COMMAND_TIMEOUT_MS`，不能超过 `DSH_EDGE_MAX_COMMAND_TIMEOUT_MS`）和 `maxOutputBytes`（默认 64,000，范围 1 KiB 到 1 MiB），按命令读取（0.29.0，#370）；见 [Bash](Bash-zh) |
+| `edge-tools` | `edge-tool-settings.ts` | `sessionQuery`（默认关闭），即 Settings → DSH Edge → 可选工具中上游会话查询工具的开关，也可通过 `GET`/`PUT /api/tool-settings` 修改（0.29.0，#367）；见[会话查询](Session-Query-zh) |
 | `llm-deepseek` | `edge-llm-settings.ts` | DeepSeek API key 提供者的实时配置，在 Models 页面编辑（0.19.0） |
 | `ui-chat`、`ui-conversation`、`locale`、`ui-theme`、`ui-settings-general`、`ui-settings` | `edge-client-settings.ts` | 随附网页客户端插件的 host 侧 `Config`（0.19.0） |
 

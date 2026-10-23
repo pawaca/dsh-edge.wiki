@@ -33,9 +33,15 @@
   - `ToolTodo` — `todo_write`（0.21.0，见[待办列表](Todo-zh)）
   - `ToolWorkingDirectory` — `working_directory`（0.27.0，见[工作目录](Working-Directory-zh)）
 
+从 0.29.0 起，另有三个在适用时挂载：
+
+  - `dsh-tool-session-query` — `session_search`、`session_event_search`、`session_trace`、`session_event_trace`、`session_event_read`，默认关闭，在 Settings → DSH Edge → 可选工具中打开（[#367](https://github.com/pawaca/dsh-edge/pull/367)，见[会话查询](Session-Query-zh)）
+  - `dsh-mcp-resources` — `list_mcp_resources`、`list_mcp_resource_templates`、`read_mcp_resource`，在有已配置的 MCP 服务器声明 resources 能力时提供（[#368](https://github.com/pawaca/dsh-edge/pull/368)，见 [MCP 客户端](MCP-Client-zh)）
+  - `dsh-tool-ralph` — `ralph`，仅 Isolated，运行在 workflow 引擎上，最多 100 轮（[#365](https://github.com/pawaca/dsh-edge/pull/365)，见[工作流](Workflow-zh)）
+
 ### 替换件 Edge 的 glob 和 grep
 
-`dsh-tool-fs-search` 通过 `ctx.subprocess` 运行打包的 ripgrep 程序，Workers 无法提供。自 0.21.0 起（[#270](https://github.com/pawaca/dsh-edge/pull/270)），`src/edge-fs-search.ts` 以相同的名字、参数和输出结构、结果文本、搜索卡片以及超长结果另存，注册上游的 `glob` 和 `grep`，复用上游导出的辅助函数，并在工作区 VFS 上执行搜索。与 ripgrep 的差异见[文件系统](Filesystem-zh)。
+`dsh-tool-fs-search` 通过 `ctx.subprocess` 运行打包的 ripgrep 程序，Workers 无法提供。自 0.21.0 起（[#270](https://github.com/pawaca/dsh-edge/pull/270)），`src/edge-fs-search.ts` 以相同的名字、参数和输出结构、结果文本、搜索卡片以及超长结果另存，注册上游的 `glob` 和 `grep`，复用上游导出的辅助函数，并在工作区 VFS 上执行搜索。从 0.29.0 起（[#366](https://github.com/pawaca/dsh-edge/pull/366)），`grep` 会像 ripgrep 的默认行为一样跳过 `.rgignore`、`.ignore` 和（在 git 仓库内的）`.gitignore` 文件排除的内容，而 `glob` 保持上游的 `--no-ignore`，会列出被忽略的文件。与 ripgrep 的差异见[文件系统](Filesystem-zh)。
 
 ### 替换件 Edge bash 工具
 

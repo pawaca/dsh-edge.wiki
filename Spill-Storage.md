@@ -27,6 +27,9 @@ Upstream `dsh-spill-local` deletes spills older than its `cleanupPeriodDays` (30
 
 Deleting a spill frees its directory entry but not its bytes, because the VFS never deletes content blobs ([#358](https://github.com/pawaca/dsh-edge/issues/358); see [Filesystem](Filesystem)).
 
+### **Extension** Bash output spills (0.29.0)
+Since 0.29.0 ([#369](https://github.com/pawaca/dsh-edge/pull/369)) a bash command whose output passes the Shell card's cap (64,000 bytes per stream by default) streams each whole stream to `/workspace/.spill/bash-<execution>.<stream>.txt` while it runs, as upstream `bash-local` does, instead of handing the output to `SpillPolicy` afterwards. A stream saves at most 16 MiB, past which the file keeps the start and the result says so. These files are swept with the other spills after 30 days. See [Bash](Bash).
+
 ### **Direct Reuse** SpillPolicy
 `SpillPolicy` is installed as-is with `maxInlineBytes: 32_768`. The policy consumer, retrieval hint generation, and preview truncation are entirely upstream code.
 

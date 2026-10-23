@@ -26,6 +26,8 @@ Edge has no launcher profile, no Loader, and no disk, so since 0.19.0 ([#244](ht
 | `edge-runtime` | `runtime-settings.ts` | `bashRouting` (`auto` / `light` / `container`, default `auto`) and `containerSleepMinutes` (5 / 10 / 30, default 10); a change applies to the next command without a restart (0.18.0, #227, #228) |
 | `agent-presets` | `agent-presets.ts` | `default`, the preset new sessions start on (default `standard`), written by Settings → Agent presets and validated against Edge preset ids (0.18.0, #240); see [Agent Presets](Agent-Presets) |
 | `edge-approval` | `approval-policy.ts` | `mode` (`ask` / `never`, default `never`) gating `web_fetch` and MCP tool calls |
+| `bash-sandbox` | `edge-shell-settings.ts` | Upstream's Shell card: `timeoutMs` (default `DSH_EDGE_DEFAULT_COMMAND_TIMEOUT_MS`, at most `DSH_EDGE_MAX_COMMAND_TIMEOUT_MS`) and `maxOutputBytes` (64,000 by default, 1 KiB to 1 MiB), read per command (0.29.0, #370); see [Bash](Bash) |
+| `edge-tools` | `edge-tool-settings.ts` | `sessionQuery` (default off), the switch for upstream's session query tools on Settings → DSH Edge → Optional tools, also `GET`/`PUT /api/tool-settings` (0.29.0, #367); see [Session Query](Session-Query) |
 | `llm-deepseek` | `edge-llm-settings.ts` | The DeepSeek API-key provider's live configuration, edited on the Models page (0.19.0) |
 | `ui-chat`, `ui-conversation`, `locale`, `ui-theme`, `ui-settings-general`, `ui-settings` | `edge-client-settings.ts` | The host-half `Config` of the shipped Web client plugins (0.19.0) |
 

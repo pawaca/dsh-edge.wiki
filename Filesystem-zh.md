@@ -50,7 +50,8 @@
 
 上游的 `dsh-tool-fs-search` 需要通过 `ctx.subprocess` 运行 ripgrep 程序。`src/edge-fs-search.ts`（[#270](https://github.com/pawaca/dsh-edge/pull/270)）保留它的工具契约，在 VFS 上执行搜索（见[工具](Tools-zh)）：
 
-  - **遍历。** 每个目录一次 `readdir`，同时返回每个文件的大小和 mtime，所以 `glob` 能像 ripgrep 的 `--sort=modified` 那样最旧的在前，而不必对每个文件 `stat`。跳过版本控制目录（`.git` 及上游排除的其他目录）；`grep` 还会像 ripgrep 一样跳过隐藏条目。不应用 `.gitignore`。
+  - **遍历。** 每个目录一次 `readdir`，同时返回每个文件的大小和 mtime，所以 `glob` 能像 ripgrep 的 `--sort=modified` 那样最旧的在前，而不必对每个文件 `stat`。跳过版本控制目录（`.git` 及上游排除的其他目录）；`grep` 还会像 ripgrep 一样跳过隐藏条目。
+  - **Ignore 文件（0.29.0）。** 从 [#366](https://github.com/pawaca/dsh-edge/pull/366) 起，`grep` 按 ripgrep 的优先级应用 `.rgignore`、`.ignore` 和（在 git 仓库内的）`.gitignore` 文件，且不进入被忽略的目录，所以一个很大的被忽略的 `node_modules` 只算一个条目。与 ripgrep 的 `--glob` 一致，被 `include` 匹配的文件即使被忽略或隐藏也会被搜索。`glob` 保持上游的 `--no-ignore --hidden`，会列出被忽略的文件。与 ripgrep 的差异作为已记录的限制保留：ignore glob 中的 `?` 和字符类按字符而不是按字节匹配；不读取全局 gitignore 文件和 `.git/info/exclude`；超过 256 KiB 的 ignore 文件不生效；一次搜索最多编译 5,000 个 ignore 匹配器（按遍历顺序计入），最多测试 5,000,000 次，超过后像遍历超过条目上限一样失败。
   - **Glob。** 用 `minimatch` 按 ripgrep 的规则匹配：不含 `/` 的模式匹配任意深度的文件名，不支持扩展 glob；ripgrep 15 拒绝的语法（未闭合的 `[` 或 `{`、反向范围、末尾悬空的 `\`）以 `SEARCH_INVALID_PATTERN` 失败。
   - **正则。** `re2js`，即 `just-bash` 已经打包的线性时间 RE2 引擎，所以病态正则不会卡住 Durable Object。
   - **上限。** 一次搜索最多列出 20,000 个条目；`grep` 以流的方式读文件，超过 4 MiB 或遇到 NUL 字节就停止，最多保留 20,000 行匹配或 20 MB 文本。所有上限都在执行过程中强制执行，并在每次列目录和每次读取前后检查是否已取消（30 秒的工具超时）。

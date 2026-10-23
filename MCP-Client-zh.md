@@ -1,7 +1,7 @@
 # MCP 客户端
 通过 Model Context Protocol 接入外部工具服务器。
 
-上游参考：[MCP 文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/mcp.md)。上游包 `@deepseek-ai/dsh-mcp-client` 未被 Edge 使用，见下文。上游 0.2.0 还提供 MCP 资源发现与读取（`@deepseek-ai/dsh-mcp-resources`）；Edge 的 MCP 管理器只提供工具，此项记为 P2 缺口。
+上游参考：[MCP 文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/mcp.md)。上游包 `@deepseek-ai/dsh-mcp-client` 未被 Edge 使用，见下文。上游的 MCP 资源发现与读取（`@deepseek-ai/dsh-mcp-resources`）自 0.29.0 起挂载，见下文“资源”。
 
 ## 上游提供了什么
 
@@ -25,6 +25,14 @@
   - **存储** — 服务器配置与每个服务器的工具目录分 key 存储于 DO storage，带内存缓存。目录上限 128 KB（UTF-8 字节），超限时循环裁剪；旧的内嵌格式透明迁移。
   - **设置 UI** — 独立的 **MCP Connectors** 标签页：添加/删除服务器、认证配置、OAuth 连接、刷新（probe）、工具列表、按连接器的策略选择。
 
+## 资源
+
+从 0.29.0 起（[#364](https://github.com/pawaca/dsh-edge/issues/364)，[#368](https://github.com/pawaca/dsh-edge/pull/368)），probe 结果报告 `resources` 能力的服务器会通过 `McpResourceRuntime` 注册到上游的 `dsh-mcp-resources`，因此只要配置了至少一个这样的服务器，就会提供 `list_mcp_resources`、`list_mcp_resource_templates` 和 `read_mcp_resource`。0.29.0 之前配置的服务器要重新 probe 一次才会提供资源。
+
+  - **请求** — Edge 客户端自己发送 `resources/list`、`resources/templates/list` 和 `resources/read`。每个响应体限制为 1 MiB，传输中一旦超过就失败，因为 SDK 会整体解析响应，而读取结果（包括二进制数据）会保存在会话日志中。不带 cursor 的列表最多跟随 10 页或 1 MiB 的条目，并返回停下处的 cursor。与上游一致，二进制内容只以描述的形式交给模型。
+  - **审批** — 资源调用与该连接器的只读工具一样遵循其工具权限，所以只有在 `approve_all` 下才会先询问。
+  - **只有资源的服务器** — 没有 tools 能力的服务器会 probe 为空的工具目录，也可以添加。
+
 ## 安全
 
   - **SSRF 防护** — 拦截私有 IPv4/IPv6 段、IPv4 映射 IPv6（`::ffff:<私有地址>`）、链路本地 `fe80::/10`，以及 `.internal` / `.local` / `.localhost` 主机名，并规范化 FQDN 末尾的点。开发用途允许 `localhost`、`127.0.0.1`、`::1`。拒绝 HTTP 重定向。OAuth 发现和令牌子请求经过同样的防护。
@@ -42,6 +50,8 @@
 | 目录大小 | 128 KB |
 | 工具描述长度 | 512 字符 |
 | Meta-tool 阈值 | > 20 个工具 |
+| resources 响应 | 1 MiB |
+| 不带 cursor 的资源列表 | 10 页或 1 MiB |
 
 ## Cloudflare 支撑
 
@@ -61,6 +71,7 @@
 | 工具注册 | **复用** | ✅ 标准 `ctx.tools` API |
 | 认证（bearer / OAuth 2.1） | **Edge** | ✅ `CredentialProvider` + Worker OAuth 回调 |
 | 工具策略 + 审批 | **Edge** | ✅ 基于 `tools/pre-execute` 的按连接器策略 |
+| 资源 | **复用** | ✅ 上游 `dsh-mcp-resources`，运行在 Edge 自有、按字节限额的请求上（0.29.0） |
 
 > **关键观察**：从模型角度看，MCP 工具就是普通的 `ctx.tools` 条目——与内置工具走同一条管线，包括审批。Edge 自己负责的是 Workers 安全的客户端、连接器配置与认证、SSRF 加固以及目录扩展。
 

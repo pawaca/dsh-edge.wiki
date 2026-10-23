@@ -19,6 +19,10 @@ Implemented (Isolated only). Edge installs `dsh-workflow` (the seam) and `dsh-to
 
 Since 0.18.0 ([#235](https://github.com/pawaca/dsh-edge/pull/235)) `workflow` is offered in the default Standard mode preset (`standard`) on Isolated deployments. As upstream, the PTC mode preset (`ptc`) denies `workflow`, because its sessions orchestrate through `run_code` (see [PTC Runtime](PTC-Runtime)).
 
+### ralph
+
+Since 0.29.0 ([#363](https://github.com/pawaca/dsh-edge/issues/363), [#365](https://github.com/pawaca/dsh-edge/pull/365)) the Isolated build also mounts upstream `dsh-tool-ralph`. `ralph` runs a foreground loop of fresh `subagent` children toward one objective, each round handing only a bounded report to the next, until a child reports completion or a blocker. It runs on this engine, so a run is capped at 100 rounds (`WORKFLOW_MAX_TOTAL_AGENTS`; upstream defaults to 256). As upstream, its prompt reserves it for an explicit request, and the PTC mode preset denies it as it denies `workflow`.
+
 ### Why an Edge engine
 
 The upstream engine runs each script in a Node `worker_threads` worker through `node:vm`. workerd provides neither, and it rejects every runtime code-generation path: `eval`, `new Function`, and `WebAssembly.compile` from bytes. An in-Durable-Object interpreter was prototyped and dropped, because it shared the DO's realm and a script could mutate host builtins.

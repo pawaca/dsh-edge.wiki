@@ -27,6 +27,9 @@ Spill 存储是一项可选能力接缝，用于持久化大型工具输出并�
 
 删除 spill 释放其目录条目，但不释放字节，因为 VFS 从不删除内容 blob（[#358](https://github.com/pawaca/dsh-edge/issues/358)；见[文件系统](Filesystem-zh)）。
 
+### **扩展** Bash 输出的 spill（0.29.0）
+从 0.29.0 起（[#369](https://github.com/pawaca/dsh-edge/pull/369)），bash 命令的输出超过 Shell 卡片的上限（默认每个流 64,000 字节）时，会像上游 `bash-local` 一样，在命令运行期间把每个完整的流写入 `/workspace/.spill/bash-<execution>.<stream>.txt`，而不是事后交给 `SpillPolicy`。每个流最多保存 16 MiB，超过后文件只保留开头部分，结果中会注明。这些文件与其他 spill 一样在 30 天后被清理。见 [Bash](Bash-zh)。
+
 ### **直接复用** SpillPolicy
 `SpillPolicy` 原封安装，`maxInlineBytes: 32_768`。策略消费者、检索提示生成和预览截断完全是上游代码。
 

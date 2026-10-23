@@ -33,9 +33,15 @@ Eight upstream tool plugins are installed directly:
   - `ToolTodo` — `todo_write` (0.21.0, see [Todo](Todo))
   - `ToolWorkingDirectory` — `working_directory` (0.27.0, see [Working Directory](Working-Directory))
 
+Since 0.29.0 three more are mounted when they apply:
+
+  - `dsh-tool-session-query` — `session_search`, `session_event_search`, `session_trace`, `session_event_trace`, `session_event_read`, off by default behind Settings → DSH Edge → Optional tools ([#367](https://github.com/pawaca/dsh-edge/pull/367), see [Session Query](Session-Query))
+  - `dsh-mcp-resources` — `list_mcp_resources`, `list_mcp_resource_templates`, `read_mcp_resource`, while a configured MCP server declares resources ([#368](https://github.com/pawaca/dsh-edge/pull/368), see [MCP Client](MCP-Client))
+  - `dsh-tool-ralph` — `ralph`, Isolated only, on the workflow engine with at most 100 rounds ([#365](https://github.com/pawaca/dsh-edge/pull/365), see [Workflow](Workflow))
+
 ### Replacement Edge glob and grep
 
-`dsh-tool-fs-search` runs the packaged ripgrep binary through `ctx.subprocess`, which Workers cannot provide. Since 0.21.0 ([#270](https://github.com/pawaca/dsh-edge/pull/270)) `src/edge-fs-search.ts` registers upstream's `glob` and `grep` with the same names, parameter and output schemas, result text, search cards, and formatted-result spill, importing upstream's exported helpers, and runs the search over the workspace VFS. See [Filesystem](Filesystem) for how it differs from ripgrep.
+`dsh-tool-fs-search` runs the packaged ripgrep binary through `ctx.subprocess`, which Workers cannot provide. Since 0.21.0 ([#270](https://github.com/pawaca/dsh-edge/pull/270)) `src/edge-fs-search.ts` registers upstream's `glob` and `grep` with the same names, parameter and output schemas, result text, search cards, and formatted-result spill, importing upstream's exported helpers, and runs the search over the workspace VFS. Since 0.29.0 ([#366](https://github.com/pawaca/dsh-edge/pull/366)) `grep` skips what `.rgignore`, `.ignore`, and (inside a git repository) `.gitignore` files exclude, as ripgrep's defaults do, while `glob` keeps upstream's `--no-ignore` and lists ignored files. See [Filesystem](Filesystem) for how it differs from ripgrep.
 
 ### Replacement Edge bash tool
 

@@ -23,6 +23,15 @@ Edge does **not** install the upstream `SessionQueryEngine` or the SQLite FTS pr
 
 This reuses the upstream text extraction logic but bypasses the FTS index entirely.
 
+### **Reuse** Session query tools (0.29.0)
+Since 0.29.0 ([#362](https://github.com/pawaca/dsh-edge/issues/362), [#367](https://github.com/pawaca/dsh-edge/pull/367)) the Edge mounts upstream `dsh-tool-session-query`: `session_search`, `session_event_search`, `session_trace`, `session_event_trace`, and `session_event_read` let the model find and read earlier sessions. They run over `EdgeSessionQuery`, the same service `@session` mentions use.
+
+ - **Switch**: off by default; Settings → DSH Edge → Optional tools turns them on (the `edge-tools` namespace, `GET`/`PUT /api/tool-settings`). A change applies from the next model request; a mount that fails is reverted, and a failed mount after a restart is retried before the next turn.
+ - **Bounded reads**: search keeps the 32-session window above; `session_event_read` takes the event and its neighbors in pages of at most 4 MiB, checking each row's size before loading it; titles come from the session summary row.
+ - **Caps**: `session_event_trace` refuses a stored session over 10,000 events or 8 Mi stored characters, and `session_trace` refuses an instance with more than 2,000 stored sessions.
+ - **Access**: upstream checks access by working directory, and every Edge session starts in `/workspace`, so every session of an instance can read every other.
+ - Reading a session stored in an earlier format migrates its whole log in memory first ([#371](https://github.com/pawaca/dsh-edge/issues/371)).
+
 ## What Edge Did NOT Change
 
  - Search document extraction via `buildSessionEventSearchDocuments()` — upstream logic, reused as-is
@@ -45,6 +54,7 @@ Sessions with more than 512 events are skipped entirely (marked as `hasMore`). O
 | Search engine | **Replace** | Linear scan in `searchApiSessions()` |
 | FTS index | Not installed | — |
 | `sessionQuery` consumers | Reuse | `dsh-session-reference` (0.11.0) injects `sessionQuery` and resolves `@session` mentions through `EdgeSessionQuery` |
+| Session query tools | Reuse | `dsh-tool-session-query` (0.29.0) behind the `edge-tools` switch, over `EdgeSessionQuery` with bounded reads |
 
  
 

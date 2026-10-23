@@ -19,6 +19,10 @@
 
 0.18.0 起（[#235](https://github.com/pawaca/dsh-edge/pull/235)），Isolated 部署在默认的标准模式预设（`standard`）中提供 `workflow`。与上游一致，PTC 模式预设（`ptc`）禁用 `workflow`，因为这类会话通过 `run_code` 编排（见[PTC 运行时](PTC-Runtime-zh)）。
 
+### ralph
+
+从 0.29.0 起（[#363](https://github.com/pawaca/dsh-edge/issues/363)，[#365](https://github.com/pawaca/dsh-edge/pull/365)），Isolated 构建还挂载上游的 `dsh-tool-ralph`。`ralph` 在前台循环启动全新的 `subagent` 子 agent 朝同一个目标推进，每一轮只把有界的报告交给下一轮，直到某个子 agent 报告完成或遇到阻碍。它运行在这个引擎上，因此一次最多 100 轮（`WORKFLOW_MAX_TOTAL_AGENTS`；上游默认 256 轮）。与上游一致，它的提示词要求只在用户明确要求时使用，PTC 模式预设像拒绝 `workflow` 一样拒绝它。
+
 ### 为什么用 Edge 自有引擎
 
 上游引擎借助 `node:vm` 在 Node `worker_threads` 中运行每个脚本。workerd 这两者都不提供，还禁止一切运行时生成代码的途径：`eval`、`new Function`，以及从字节编译 WebAssembly。我们曾试过在 Durable Object 内用解释器执行，最终放弃：它与 DO 共享同一个 realm，脚本能改写宿主的内建对象。

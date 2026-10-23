@@ -56,6 +56,17 @@ Cloudflare Workers 不能 spawn 子进程。Edge 的轻量 shell 是 **just-bash
 
 0.18.0 修复（[#233](https://github.com/pawaca/dsh-edge/pull/233)）：输出像终端一样解码。非 UTF-8 字节（GBK 页面、二进制文件、`head -c` 截断多字节字符）变为 U+FFFD，而不是让整条命令失败。
 
+### 超过上限的输出
+
+从 0.29.0 起（[#345](https://github.com/pawaca/dsh-edge/issues/345)，[#369](https://github.com/pawaca/dsh-edge/pull/369)），与上游 `bash-local` 一致，命令的输出超过上限后会继续运行。每个流内联保留最后 64,000 字节，并把整个流保存到 `/workspace/.spill/bash-<execution>.<stream>.txt`，每个流最多 16 MiB（上游允许 64 MiB；VFS 不会释放已删除的字节，[#358](https://github.com/pawaca/dsh-edge/issues/358)）。内存只占尾部加每个流 1 MiB 的写入队列，因为写 spill 时会暂停读取输出；未超过上限的输出不写任何文件。结果按上游格式呈现：stdout、`[stderr]` 段、每个流的 `[output truncated; full output: <path>]`、`[timed out after Nms]`，最后是 `[exit code: N]`；终端卡片会显示工作目录。超过上限的 `timeoutMs` 会像上游一样被降到上限。
+
+  - **轻量 shell**：just-bash 一次性返回命令的完整输出，所以输出超过 8 MiB 时仍会停止命令（exit 126，`[stopped: …]`）。
+  - **Container**：computerd 0.3.1 在命令的进程退出时就结束这条命令，而此时管道里可能还有输出。当 Durable Object 读取的速度慢于命令写出的速度时，晚到的输出会让 computerd 抛出 `append after exit` 并退出，容器随之重启。在 Cloudflare 上，几百 KB 的一次性输出通常会这样失败（[#373](https://github.com/pawaca/dsh-edge/issues/373)）；修复是上游的 [cloudflare/computer#260](https://github.com/cloudflare/computer/pull/260)，尚未发布。把大量输出重定向到容器内的文件（`npm install > /tmp/install.log 2>&1; tail -n 50 /tmp/install.log`）可以避开。
+
+### Shell 设置卡片
+
+从 0.29.0 起（[#370](https://github.com/pawaca/dsh-edge/pull/370)），Settings → 内置插件 → 设置中会显示上游的 Shell 卡片。它编辑 `bash-sandbox` 命名空间，Edge 为自己的 bash 注册了这个命名空间：命令超时（默认 `DSH_EDGE_DEFAULT_COMMAND_TIMEOUT_MS`，不能超过 `DSH_EDGE_MAX_COMMAND_TIMEOUT_MS`）和单流输出上限（默认 64,000 字节，范围 1 KiB 到 1 MiB，因为每个流都要把它放在内存中）。两者都按命令读取，两种 shell 和 HTTP exec 路由都适用。
+
 ### Harness shell 变量
 
 自 0.27.0 起（[#311](https://github.com/pawaca/dsh-edge/pull/311)），Edge 以 `dshHome: '/.dsh'` 挂载上游 `dsh-shell-env`，并像上游 `dsh-tool-bash` 一样，在每条 bash 路由（轻量 shell、强制轻量、容器以及轻量未命中后的重跑）上把它的 `collect(exec)` 结果作为 `env` 传入。命令能看到 `DSH_SHELL=1`、`DSH_SESSION_ID` 和 `DSH_HOME=/.dsh`。`collect()` 只返回其固定的键和贡献者声明的键（每个都必须以 `DSH_` 开头）；它从不读取 Worker 的环境，因此 `DEEPSEEK_API_KEY`、`DSH_EDGE_ACCESS_KEY` 等绑定不会进入命令。自上游 0.2.1 起，每条命令还会在会话的当前[工作目录](Working-Directory-zh)中启动。
@@ -89,7 +100,7 @@ Cloudflare Workers 不能 spawn 子进程。Edge 的轻量 shell 是 **just-bash
 
 ## 性能特征
 
-**输出限制**：每次执行 65,536 UTF-8 字节。超出部分截断并标记。
+**输出限制**：从 0.29.0 起，每个流内联保留 64,000 字节（Shell 卡片的上限），每个流最多 16 MiB 写入 spill 文件；轻量 shell 在输出超过 8 MiB 时停止命令。0.29.0 之前，命令在 64 KiB 处停止。
 
 **超时**：默认 120 秒，可通过 `DSH_EDGE_DEFAULT_COMMAND_TIMEOUT_MS` 配置（最大值也默认 120 秒，可通过 `DSH_EDGE_MAX_COMMAND_TIMEOUT_MS` 配置）。
 

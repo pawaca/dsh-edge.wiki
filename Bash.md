@@ -56,6 +56,17 @@ Routing is read per command, so a change applies to the next command without a r
 
 Fixed in 0.18.0 ([#233](https://github.com/pawaca/dsh-edge/pull/233)): output is decoded like a terminal. Bytes that are not UTF-8 (a GBK page, a binary file, `head -c` cutting a multibyte character) become U+FFFD instead of failing the whole command.
 
+### Output past the cap
+
+Since 0.29.0 ([#345](https://github.com/pawaca/dsh-edge/issues/345), [#369](https://github.com/pawaca/dsh-edge/pull/369)) a command keeps running when its output passes the cap, as upstream `bash-local` does. Each stream keeps its last 64,000 bytes inline and saves the whole stream to `/workspace/.spill/bash-<execution>.<stream>.txt`, up to 16 MiB per stream (upstream allows 64 MiB; the VFS never frees deleted bytes, [#358](https://github.com/pawaca/dsh-edge/issues/358)). Memory stays at the tail plus a 1 MiB write queue per stream, because reading the output waits while the spill is written; output under the cap writes nothing. The result has upstream's layout: stdout, a `[stderr]` section, `[output truncated; full output: <path>]` per stream, `[timed out after Nms]`, and `[exit code: N]` last; the terminal card shows the working directory. A `timeoutMs` above the ceiling is lowered to it, as upstream clamps it.
+
+  - **Lightweight shell**: just-bash returns a command's output whole, so it still stops a command whose output passes 8 MiB (exit 126, `[stopped: …]`).
+  - **Container**: computerd 0.3.1 ends a command on its process's exit while output can still wait in the pipes. When the Durable Object reads more slowly than the command writes, the late output makes computerd throw `append after exit` and exit, and the container restarts. On Cloudflare a burst of a few hundred KB usually fails this way ([#373](https://github.com/pawaca/dsh-edge/issues/373)); the fix, upstream [cloudflare/computer#260](https://github.com/cloudflare/computer/pull/260), is unreleased. Redirecting large output to a file in the container (`npm install > /tmp/install.log 2>&1; tail -n 50 /tmp/install.log`) avoids it.
+
+### Shell settings card
+
+Since 0.29.0 ([#370](https://github.com/pawaca/dsh-edge/pull/370)) Settings → Built-in plugins → Settings shows upstream's Shell card. It edits the `bash-sandbox` namespace, which the Edge registers for its own bash: the command timeout (default `DSH_EDGE_DEFAULT_COMMAND_TIMEOUT_MS`, at most `DSH_EDGE_MAX_COMMAND_TIMEOUT_MS`) and the output cap per stream (64,000 bytes by default, 1 KiB to 1 MiB, because each stream holds it in memory). Both are read per command, in both shells and the HTTP exec route.
+
 ### Harness shell variables
 
 Since 0.27.0 ([#311](https://github.com/pawaca/dsh-edge/pull/311)) the Edge mounts upstream `dsh-shell-env` with `dshHome: '/.dsh'` and passes its `collect(exec)` result as `env` on every bash route (lightweight shell, forced light, container, and the light-miss rerun), as upstream `dsh-tool-bash` does. Commands see `DSH_SHELL=1`, `DSH_SESSION_ID`, and `DSH_HOME=/.dsh`. `collect()` returns only its fixed keys and keys a contributor declares (each must start with `DSH_`); it never reads the Worker's environment, so `DEEPSEEK_API_KEY`, `DSH_EDGE_ACCESS_KEY`, and other bindings cannot reach a command. Since upstream 0.2.1 each command also starts in the session's current [working directory](Working-Directory).
@@ -89,7 +100,7 @@ At the upstream bash guidance position (`edgeBashGuidance`) the model is told to
 
 ## Performance Characteristics
 
-**Output limit**: 65,536 UTF-8 bytes per execution. Output beyond this is truncated with a marker.
+**Output limit**: since 0.29.0, 64,000 bytes per stream inline (the Shell card's cap) and up to 16 MiB per stream in a spill file; the lightweight shell stops a command past 8 MiB. Before 0.29.0 a command stopped at 64 KiB.
 
 **Timeout**: Default 120 seconds, configurable via `DSH_EDGE_DEFAULT_COMMAND_TIMEOUT_MS` (max also 120s by default, configurable via `DSH_EDGE_MAX_COMMAND_TIMEOUT_MS`).
 

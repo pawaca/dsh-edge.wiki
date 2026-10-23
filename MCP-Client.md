@@ -1,7 +1,7 @@
 # MCP Client
 External tool server integration via the Model Context Protocol.
 
-Upstream reference: [MCP documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/mcp.md). Upstream package `@deepseek-ai/dsh-mcp-client` is not used by Edge — see below. Upstream 0.2.0 also offers MCP resource discovery and reads (`@deepseek-ai/dsh-mcp-resources`); the Edge MCP manager serves tools only, a P2 gap.
+Upstream reference: [MCP documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/mcp.md). Upstream package `@deepseek-ai/dsh-mcp-client` is not used by Edge — see below. Upstream's MCP resource discovery and reads (`@deepseek-ai/dsh-mcp-resources`) are mounted since 0.29.0; see Resources below.
 
 ## What Upstream Provides
 
@@ -25,6 +25,14 @@ Upstream reference: [MCP documentation](https://github.com/deepseek-ai/deepseek-
   - **Storage** — server configs and per-server tool catalogs are stored in DO storage under separate keys with an in-memory cache. The catalog is capped at 128 KB (UTF-8 bytes) with a trim loop; the older embedded format migrates transparently.
   - **Settings UI** — an independent **MCP Connectors** tab: add/remove servers, auth setup, OAuth connect, refresh (probe), tool list, and per-connector policy selector.
 
+## Resources
+
+Since 0.29.0 ([#364](https://github.com/pawaca/dsh-edge/issues/364), [#368](https://github.com/pawaca/dsh-edge/pull/368)) a server whose probe reports the `resources` capability is registered with upstream `dsh-mcp-resources` through an `McpResourceRuntime`, so `list_mcp_resources`, `list_mcp_resource_templates`, and `read_mcp_resource` exist while at least one such server is configured. A server configured before 0.29.0 offers resources only after it is probed again.
+
+  - **Requests** — the Edge client sends `resources/list`, `resources/templates/list`, and `resources/read` itself. Each response body is limited to 1 MiB and fails while it streams in past that, because the SDK parses a response whole and a read result, binary data included, is kept in the session log. A list without a cursor follows at most 10 pages or 1 MiB of entries and returns the cursor where it stopped. As upstream, binary contents reach the model only as a description.
+  - **Approval** — resource calls follow the connector's tool permission as its read-only tools do, so they ask first only under `approve_all`.
+  - **Resource-only servers** — a server without the tools capability probes as an empty tool catalog and can be added.
+
 ## Security
 
   - **SSRF protection** — private IPv4/IPv6 ranges, IPv4-mapped IPv6 (`::ffff:<private>`), link-local `fe80::/10`, and `.internal` / `.local` / `.localhost` hostnames are blocked, with FQDN trailing-dot normalization. `localhost`, `127.0.0.1`, and `::1` are allowed for development. HTTP redirects are refused. OAuth discovery and token subrequests go through the same guard.
@@ -42,6 +50,8 @@ Upstream reference: [MCP documentation](https://github.com/deepseek-ai/deepseek-
 | Catalog size | 128 KB |
 | Tool description | 512 chars |
 | Meta-tool threshold | > 20 tools |
+| Resources response | 1 MiB |
+| Resource list without a cursor | 10 pages or 1 MiB |
 
 ## Cloudflare Enablers
 
@@ -61,6 +71,7 @@ Upstream reference: [MCP documentation](https://github.com/deepseek-ai/deepseek-
 | Tool registration | **Reuse** | ✅ Standard `ctx.tools` API |
 | Auth (bearer / OAuth 2.1) | **Edge** | ✅ `CredentialProvider` + Worker OAuth callback |
 | Tool policy + approval | **Edge** | ✅ Per-connector policy over `tools/pre-execute` |
+| Resources | **Reuse** | ✅ Upstream `dsh-mcp-resources` over Edge-owned, byte-capped requests (0.29.0) |
 
 > **Key observation**: from the model's perspective MCP tools are ordinary `ctx.tools` entries — the same pipeline as built-in tools, including approval. What Edge owns is the Workers-safe client, connector configuration and auth, SSRF hardening, and catalog scaling.
 
