@@ -21,6 +21,9 @@ The title is also registered as a `'title'` projection definition in `SessionPro
  - `maxInputBytes: 4096`, `maxOutputTokens: 32`, `timeoutMs: 10_000` — LLM call bounds
  - `provider: 'deepseek-official'`, `model: 'deepseek-flash'` (DeepSeek-V4.1-Flash since 0.19.0) — uses the same DeepSeek provider configured for the main agent
 
+### **Direct Reuse** Rename (0.30.0)
+Since 0.30.0 ([#377](https://github.com/pawaca/dsh-edge/pull/377), closes [#349](https://github.com/pawaca/dsh-edge/issues/349)) the Edge's `session.rename` goes through upstream's `sessionTitle.rename`, which pins the user's title and stops automatic title generation still running. A rename made while the first-prompt title is still being generated therefore wins; before, the Edge appended its own `session/title` event, and the late generated title could replace the user's.
+
 ### **Transport Bridge** Title projection push
 Title changes flow through the generic `onChanged` projection bridge — the same mechanism that delivers goal and all other projection keys. When `SessionTitleService` appends a `session/title` event, the projection registry computes the new title value, `onChanged` buffers it, and `publishSessionEvent` drains it as a WebSocket frame after flush.
 

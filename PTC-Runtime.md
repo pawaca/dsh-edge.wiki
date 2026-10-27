@@ -18,6 +18,8 @@ Implemented (Isolated only, `language: 'typescript'`, `isolation: 'dynamic-worke
 
 Its `resolve` runs every program in `/workspace` under the deployment's wall-clock ceiling. It declares no per-run budget, so `run_code` does not offer upstream 0.2.0's `timeoutMs`, and an explicit `timeoutMs` passed to the runtime is refused rather than silently replaced by the ceiling.
 
+Since 0.30.0 ([#376](https://github.com/pawaca/dsh-edge/pull/376), closes [#352](https://github.com/pawaca/dsh-edge/issues/352)) the runtime supplies upstream's `executionInstructions`, so `run_code`'s description tells the model this environment as upstream's Node runtime describes its own: each call runs in a fresh isolate with no file system, network, process, environment, Node APIs, or imports (`tools.*` is the only I/O), within the limits below (200 tool calls, 2 MiB per tool result, 1 MiB of output, 300 seconds, 30 seconds of CPU).
+
 How tools are presented depends on the session's preset (0.18.0, [#235](https://github.com/pawaca/dsh-edge/pull/235)):
 
 - 0.17.0 ran `ToolRuntime` in PTC mode `both` on Isolated deployments, so the model got `run_code` beside the native tools and wrapped most steps in a program.

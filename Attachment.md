@@ -9,7 +9,7 @@ The attachment subsystem validates, normalizes, and durably stores images attach
  - **dsh-attachment** — service definition: `AttachmentStore` abstract class with `saveImage()`, `readImage()`, `readImageRequest()`, `validateImage()`, and image limits.
  - **dsh-attachment-local** — upstream provider: stores to host filesystem with content-addressed SHA-256 naming.
 
-Images are validated against deployment limits (format, byte size, pixel count, dimensions), normalized to 8-bit sRGB/sRGBA rasters, persisted content-addressed before the message publishes, and verified on every read. Supported formats are PNG and JPEG (Edge subset; upstream also supports WebP and GIF via native Sharp). Reads check SHA-256 integrity and metadata consistency against the logged reference.
+Images are validated against deployment limits (format, byte size, pixel count, dimensions), normalized to 8-bit sRGB/sRGBA rasters, persisted content-addressed before the message publishes, and verified on every read. Upstream accepts PNG, JPEG, WebP, and GIF and normalizes them with native Sharp; the Edge accepts PNG and JPEG, and since 0.30.0 also WebP and GIF when the Cloudflare Images binding is present (see Image optimization below). Reads check SHA-256 integrity and metadata consistency against the logged reference.
 
 The upstream `ImageAttachmentRef` is the durable vocabulary: `attachmentId`, `mediaType`, `width`, `height`, `bytes`, and optional `name`. It lives in `ContentBlock` as an `ImageBlock` — provider adapters project it into deterministic route-sized request versions.
 
@@ -27,7 +27,7 @@ Edge provides two backend implementations sharing a common `EdgeImageAttachmentS
 
 Both backends:
  - Content-address by SHA-256 digest (`sha256:<hex>`)
- - Full-decode validation on save (PNG via `fast-png`, JPEG via `jpeg-js` — no native modules)
+ - Full-decode validation on save (PNG via `fast-png`, JPEG via `jpeg-js` — no native modules); with the Images binding (0.30.0) only an image stored as sent is decoded, and the others are checked from their headers
  - Integrity verification on read (re-hash and compare)
 
 ### **Extension** DO SQL chunked storage
@@ -47,6 +47,15 @@ The DO backend enforces a 64 MB total storage cap (`EDGE_DO_ATTACHMENT_MAX_STORE
 ### **Extension** Cloudflare Images transform
 When the optional `ImagesBinding` is available, `readImageRequest()` uses Cloudflare Images to resize originals to route-appropriate dimensions before sending to the provider. Falls back to sending the original if the transform exceeds the byte budget or fails.
 
+### **Extension** Image optimization with Cloudflare Images (0.30)
+Since 0.30.0 ([#381](https://github.com/pawaca/dsh-edge/pull/381), closes [#348](https://github.com/pawaca/dsh-edge/issues/348)) the store also normalizes images on save, as upstream `dsh-attachment-local` does with Sharp, when the Worker has the Images binding (`IMAGES`, which the installer enables for an account you own and leaves off for a temporary account). `edge-image-normalization.ts` never decodes pixels: each format's header gives its type and size, and a JPEG's EXIF block its orientation, because an 8,192-pixel bitmap would not fit the isolate's memory.
+
+ - **Pass-through.** A PNG or JPEG of at most upstream's 2048 × 2048 pixel budget and 4 MiB, with EXIF orientation 1, is stored as sent, as upstream does, with no transformation. Its pixels are still decoded in the Worker, as without Images.
+ - **Transform.** Anything else (larger, WebP, GIF, or rotated) is scaled to upstream's pixel budget, turned upright by its EXIF orientation, reduced to its first frame, and stored as JPEG, or as WebP when it may hold transparency. An output over 4 MiB is encoded again at quality 85, then 75, then 60. Cloudflare excludes format and quality when it counts unique transformations, so an image costs one transformation however many qualities it takes.
+ - **Allowance.** Transformations count toward the account's Cloudflare Images allowance: 5,000 unique transformations a month on the Free plan, after which it refuses new ones (error 9422); a paid plan bills them. When a transformation fails, an image within the limits that apply without Images is stored as sent, and a larger one is refused with the reason.
+ - **Removing the binding.** Reads check a stored image against the widest limits any release stored under, so images stored under the larger limits stay readable after the binding is removed.
+ - **Rotation.** Local development's Images binding does not apply EXIF rotation, so only a deployed instance turns images upright. On a staging instance a 4000 × 3000 JPEG with EXIF orientation 6 was stored as a 1773 × 2364 JPEG, upright.
+
 ### **Extension** File uploads → workspace VFS (0.28.0)
 Since 0.28.0 ([#356](https://github.com/pawaca/dsh-edge/pull/356), closes [#337](https://github.com/pawaca/dsh-edge/issues/337)) the chat box accepts any file. Upstream `dsh-client-file-upload` is mounted as `EdgeFileUploads` (`edge-file-uploads.ts`), replacing the former `EdgeFileUploadsStub`, and both store backends save files through `edge-file-attachments.ts` instead of R2 or DO SQL. Images are unchanged.
 
@@ -61,7 +70,7 @@ Since 0.28.0 ([#356](https://github.com/pawaca/dsh-edge/pull/356), closes [#337]
 A Durable Object is evicted whenever it idles, often while the page stays open, so an in-memory receipt would be lost before the message is sent. `EdgeFileUploads` also keeps one row per receipt in `dsh_edge_upload_receipts`, indexed by `(session_id, request_id)` and by `created_at`. When a prompt names a receipt the live Agent no longer holds, the row is restored into upstream's registry, so upstream's binding, rollback, and retirement apply unchanged. A row is bound to the prompt's request id and deleted when its user message is recorded or its queued item is removed (best effort). Unsent receipts expire after 7 days; each upload deletes at most 20 expired rows.
 
 ### **Reduced** Format support
-Edge supports PNG and JPEG only (no WebP, no GIF). Upstream uses Sharp for format detection and normalization; Edge uses pure-JS decoders (`fast-png`, `jpeg-js`) that run in the Workers V8 runtime without native modules.
+Without the Images binding, Edge supports PNG and JPEG only (no WebP, no GIF). Upstream uses Sharp for format detection and normalization; Edge uses pure-JS decoders (`fast-png`, `jpeg-js`) that run in the Workers V8 runtime without native modules. With the binding (0.30.0), WebP and GIF (its first frame) are accepted and stored normalized.
 
 ## What Edge Did NOT Change
 
@@ -77,13 +86,17 @@ Edge supports PNG and JPEG only (no WebP, no GIF). Upstream uses Sharp for forma
 
 ### Admission limits (both backends)
 
-| Limit | Default |
-|---|---|
-| Max image bytes | 3.5 MB |
-| Max images per message | 4 |
-| Max message image bytes | 7 MB |
-| Max image pixels | 40 million |
-| Max dimension (per side) | 2,000 px |
+| Limit | Without Images | With Images (0.30.0) |
+|---|---|---|
+| Formats | PNG, JPEG | PNG, JPEG, WebP, GIF (first frame) |
+| Max image bytes | 3.5 MB | 7 MiB |
+| Max images per message | 4 | 8 |
+| Max message image bytes | 7 MB | 7 MiB |
+| Max image pixels | 40 million | 64 million |
+| Max dimension (per side) | 2,000 px | 8,192 px |
+| Stored | As sent | Within 2048 × 2048 pixels and 4 MiB |
+
+The Web client sends images inside the 10 MiB prompt body, so an image is limited to 7 MiB where upstream allows 20 MiB.
 
 ### File uploads
 
@@ -115,6 +128,7 @@ Uploaded files stream back in VFS chunks through `readFileStream()` (used by the
 | EdgeDoAttachmentStore | **Replace** | ~200 lines (chunked DO SQL with storage cap) |
 | Backend pinning | **Extension** | ~40 lines (resolveEdgeAttachmentStorage) |
 | Image inspection | **Shared** | ~180 lines (pure-JS PNG/JPEG decode + limits) |
+| Image normalization (`edge-image-normalization.ts`) | **Extension** | ~250 lines (header parsing for four formats, pass-through rule, Images transform and quality ladder, 0.30.0) |
 | File store (`edge-file-attachments.ts`) | **Replace** | ~240 lines (streamed VFS writes and verified reads, 0.28.0) |
 | EdgeFileUploads (`edge-file-uploads.ts`) | **Extension** | ~210 lines (upstream `FileUploads` + durable receipt rows, 0.28.0) |
 

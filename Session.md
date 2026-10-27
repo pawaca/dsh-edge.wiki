@@ -28,6 +28,16 @@ The upstream `decodeStorageRecord` and `packChunkRuns` codec — used to compres
 ### **Direct Reuse** Format migration catalog
 Edge imports `sessionFormatCatalog` from `@deepseek-ai/dsh-session-format-catalog` to open sessions stored in older formats (V0/V1/V2). The V2→V3 migration promotes `header.system` into `system/message` surface events, remaps local sequence references, translates PTC vocabulary, and canonicalizes envelopes — all handled by the upstream library with zero Edge code.
 
+### **Edge-owned** Fork entry point (0.30.0)
+The Edge serves `session.fork` itself (see [HTTP Server](HTTP-Server)). Since 0.30.0 ([#377](https://github.com/pawaca/dsh-edge/pull/377), closes [#349](https://github.com/pawaca/dsh-edge/issues/349)) it follows upstream's session controller:
+
+ - an `atSeq` is the exact inclusive cut; an event that does not exist is refused with `session/fork-unavailable`, and an `atSeq` that is not a non-negative safe integer with `gateway/bad-request`;
+ - an omitted `atSeq` selects the latest completed-turn prefix;
+ - upstream's `buildForkSeed` marks the cut and closes a turn left open as forked, and the fork keeps its parent lineage;
+ - `allowMigration` is accepted. The Edge migrates every stored session when its Durable Object starts, so a fork never meets one that still needs migration.
+
+A stored source is read only through the cut, and a seed above 8,192 events or 8 MiB is refused rather than materialized.
+
 ### **Transport Bridge** Event delivery
 Upstream clients observe events in-process via `ctx.on('session/event')`. Edge captures events through this same cordis hook and delivers them to the browser as `session/event` WebSocket frames via `publishSessionEvent()`.
 

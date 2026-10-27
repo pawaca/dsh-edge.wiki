@@ -18,6 +18,8 @@ PTC 运行时是一个可选的能力接缝，执行模型编写的程序并捕�
 
 它的 `resolve` 让每个程序都在 `/workspace` 中运行，并使用部署的墙钟上限。它不声明单次运行预算，因此 `run_code` 不提供上游 0.2.0 的 `timeoutMs`；显式传给运行时的 `timeoutMs` 会被拒绝，而不是悄悄换成上限。
 
+自 0.30.0 起（[#376](https://github.com/pawaca/dsh-edge/pull/376)，关闭 [#352](https://github.com/pawaca/dsh-edge/issues/352)），运行时提供上游的 `executionInstructions`，所以 `run_code` 的描述会像上游 Node 运行时描述自己那样，把这个环境告诉模型：每次调用都在全新的 isolate 中运行，没有文件系统、网络、进程、环境变量、Node API，也不能 import（`tools.*` 是唯一的 I/O），并受下文的限制约束（200 次工具调用、每个工具结果 2 MiB、1 MiB 输出、300 秒、30 秒 CPU）。
+
 工具以何种方式呈现取决于会话的预设（0.18.0，[#235](https://github.com/pawaca/dsh-edge/pull/235)）：
 
 - 0.17.0 在 Isolated 部署中以 PTC `both` 模式运行 `ToolRuntime`：模型在原生工具之外多一个 `run_code`，并倾向于把大部分步骤包进程序里。

@@ -51,7 +51,17 @@ flush()                                        // 后端级持久性屏障
 `migrateStoredSessions()` 在 Durable Object 启动时，用上游目录把所有旧格式（V0–V3）的已存 session 转换为 V4。每个父会话的还原都会拿到其子代理子会话的目录证据，这些证据在任何写入之前从 DO SQL 读取。先在不写入的情况下还原所有 session（预检），然后与摘要修复一起在单个事务中提交写入。只改写与已存行不同的行，除非重建事件表的写入更少（0.19.0，[#244](https://github.com/pawaca/dsh-edge/pull/244)）。V0 session 需要在迁移前执行特殊的 `reorderV0SurfaceEvents()` 处理。步骤和实测成本见[会话格式](Session-Format-zh)。
 
 ### **替换件** 物化摘要
-`dsh_session_summaries` 存储预计算的会话列表元数据（updated_at、last_prompt_at、last_seq、blank、title）。在 `appendBatch()` 的事务内通过 `updateSummaryFromBatch()` 原子更新。列表操作通过 `SESSION_SUMMARY_MATERIALIZED` 读取 — 单次 JOIN，无子查询。子查询版 `SESSION_SUMMARY_SELECT` 仅用于 `recomputeSummary()` 进行启动时过期行修复。
+`dsh_session_summaries` 存储预计算的会话列表元数据（updated_at、last_prompt_at、last_seq、blank、title，0.30.0 起还有 event_types）。在 `appendBatch()` 的事务内通过 `updateSummaryFromBatch()` 原子更新。列表操作通过 `SESSION_SUMMARY_MATERIALIZED` 读取 — 单次 JOIN，无子查询。子查询版 `SESSION_SUMMARY_SELECT` 仅用于 `recomputeSummary()` 进行启动时过期行修复。
+
+### **替换件** 存储契约检查（0.30.0）
+自 0.30.0 起（[#378](https://github.com/pawaca/dsh-edge/pull/378)，关闭 [#350](https://github.com/pawaca/dsh-edge/issues/350)），后端用上游自己的检查来执行上游的存储契约：
+
+- **读取。** 读取会运行 `validateStoredEvents`，所以当前版本不认识的事件类型（例如回退之后）会被拒绝，而不是被重放，除非写入者把它标为可忽略。
+- **写打开。** 写打开同样拒绝这些未知类型，然后释放所有权。为了不扫描日志，每次追加都会把这批事件中不可忽略的类型记在该会话的 `dsh_session_summaries` 行中（`event_types` 列），这一行追加本来就要读写，所以写打开只读一行。由早期版本存储、或之后被修复或迁移过的会话没有记录类型，会在下次写打开时扫描一次并记下类型。
+- **追加。** 追加保存的是上游对这批事件做过检查的无损 JSON 快照（`materializeAppendBatch`），并且只有当这批事件紧接已存日志时才保存（以摘要中的游标做 `assertContiguous`）。
+- **有界读取。** `read(offset, length)` 把长度作为 `LIMIT` 下推到 SQL，只读取它需要的行；范围内无法解析的行会报告为损坏。
+
+仍有两处早已存在的差异，由 [#379](https://github.com/pawaca/dsh-edge/issues/379) 跟踪：新建会话的头部行在 create 时就写入，而不是在第一次追加或 flush 时；空的新建会话作为保留的空白会话存放，所以 flush 不会让它持久化。
 
 ### **新增** 残尾修复
 `repairTornTail()` 检测并截断 session 日志末尾不完整的事件数据。写句柄在首次完整读取（`read(0)`）时调用此方法，确保恢复的 session 从干净的前缀开始。仅保留已提交事件（最后一个 `turn/end` 之前）；未提交的残尾被删除。
@@ -73,12 +83,15 @@ flush()                                        // 后端级持久性屏障
 - 单写者所有权模型及错误类型
 - Flush 作为持久性屏障
 - Session fork 和 seed 机制（通过 create 时的 `inheritedEventCount`）
-- 格式版本守门（`assertVersion`、`validateStoredEvents`）
+- 格式版本守门（`assertVersion`、`validateStoredEvents`），以及 0.30.0 起追加时的连续性和无损 JSON 检查
 
 ## 性能特征
 
 ### 写入路径
 `appendBatch()` 在 `storage.transactionSync()` 内运行：打包 chunk、插入存储记录、递增 revision、更新物化摘要、确认主队列输入 — 全部原子。0.19.0 起提醒不再存于会话事件中：Edge 的定时服务把它们存在 `dsh_schedule_tasks` 中（见[定时任务](Schedule-zh)）。典型的 50 事件 turn 在 chunk packing 后产生约 10 条存储行。
+
+### 写打开（0.30.0）
+写打开从会话摘要行中唯一的 `event_types` 值检查已存词汇。这一列在启动时添加；没有记录类型的会话会在下次写打开时扫描一次。用 `row-cost.probe.mjs` 对比 0.29.0 测得：普通轮次写入的行数相同，冷恢复读取 615 行（此前 604 行），多出的是启动时对新列的检查。
 
 ### 读取路径 — 会话列表
 `SESSION_SUMMARY_MATERIALIZED` 是 `SELECT ... FROM dsh_sessions JOIN dsh_session_summaries`，按 `updated_at DESC` 分页。不访问事件表。O(页面大小)。

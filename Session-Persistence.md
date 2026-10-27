@@ -51,7 +51,17 @@ Consecutive `assistant/chunk` events are compressed into single storage rows via
 `migrateStoredSessions()` converts every stored session in an older format (V0–V3) to V4 when the Durable Object starts, using the upstream catalog. Each parent's restore receives its subagent children's catalog evidence, read from DO SQL before any write. All sessions are first restored without writing (preflight); the writes then commit in one transaction with the summary repair. Only rows that differ from the stored ones are rewritten, unless rebuilding the event table costs fewer writes (0.19.0, [#244](https://github.com/pawaca/dsh-edge/pull/244)). V0 sessions require a special `reorderV0SurfaceEvents()` pass before migration. See [Session Format](Session-Format) for the steps and measured cost.
 
 ### **Replacement** Materialized summaries
-`dsh_session_summaries` stores precomputed session-list metadata (updated_at, last_prompt_at, last_seq, blank, title). Updated atomically inside `appendBatch()`'s transaction via `updateSummaryFromBatch()`. List operations read via `SESSION_SUMMARY_MATERIALIZED` — a single JOIN, no subqueries. The subquery-based `SESSION_SUMMARY_SELECT` exists only inside `recomputeSummary()` for boot-time stale-row repair.
+`dsh_session_summaries` stores precomputed session-list metadata (updated_at, last_prompt_at, last_seq, blank, title, and since 0.30.0 event_types). Updated atomically inside `appendBatch()`'s transaction via `updateSummaryFromBatch()`. List operations read via `SESSION_SUMMARY_MATERIALIZED` — a single JOIN, no subqueries. The subquery-based `SESSION_SUMMARY_SELECT` exists only inside `recomputeSummary()` for boot-time stale-row repair.
+
+### **Replacement** Storage contract checks (0.30.0)
+Since 0.30.0 ([#378](https://github.com/pawaca/dsh-edge/pull/378), closes [#350](https://github.com/pawaca/dsh-edge/issues/350)) the backend enforces upstream's storage contract with upstream's own checks:
+
+- **Reads.** A read runs `validateStoredEvents`, so an event type this build does not know (for example after a rollback) is refused rather than replayed, unless its writer marked it ignorable.
+- **Write open.** A write open refuses the same unknown types and then releases its ownership. To avoid scanning the log, each append records the batch's non-ignorable event types in the session's `dsh_session_summaries` row (the `event_types` column), which it already reads and writes, so the open reads one row. A session stored by an earlier release, or repaired or migrated since, has no recorded types; it is scanned once at its next write open and its types recorded.
+- **Appends.** An append stores upstream's lossless-JSON snapshot of the batch it checked (`materializeAppendBatch`), and only when the batch continues the stored log (`assertContiguous` against the summary's cursor).
+- **Bounded reads.** `read(offset, length)` pushes its length into SQL as a `LIMIT`, so it reads only its rows; an unparsable row in its range is reported as corruption.
+
+Two pre-existing differences remain, tracked in [#379](https://github.com/pawaca/dsh-edge/issues/379): a created session's header row is written at create rather than at its first append or flush, and an empty created session is kept as a retained blank, so a flush does not make it durable.
 
 ### **Addition** Torn-tail repair
 `repairTornTail()` detects and truncates incomplete event data at the end of a session log. Write handles invoke this on the first full read (`read(0)`) to ensure resumed sessions start from a clean prefix. Only committed events (before the last `turn/end`) are preserved; torn uncommitted tails are deleted.
@@ -73,12 +83,15 @@ Cost, measured in workerd: about 1.06 rows read per event and no writes. The 4 M
 - Single-writer ownership model and error types
 - Flush as the durability barrier
 - Session fork and seed mechanics (via `inheritedEventCount` on create)
-- Format version gating (`assertVersion`, `validateStoredEvents`)
+- Format version gating (`assertVersion`, `validateStoredEvents`), and since 0.30.0 the contiguity and lossless-JSON append checks
 
 ## Performance Characteristics
 
 ### Write path
 `appendBatch()` runs inside `storage.transactionSync()`: packs chunk runs, inserts storage records, increments revision, updates materialized summary, acknowledges main-queue inputs — all atomic. Since 0.19.0 reminders no longer live in session events: the Edge schedule service keeps them in `dsh_schedule_tasks` (see [Schedule](Schedule)). A typical turn with 50 events produces ~10 storage rows after chunk packing.
+
+### Write open (0.30.0)
+A write open checks the stored vocabulary from the one `event_types` value in the session's summary row. The column is added on start; a session without recorded types is scanned once at its next write open. Measured with `row-cost.probe.mjs` against 0.29.0, plain turns write the same rows, and a cold resume reads 615 rows against 604, the startup check for the new column.
 
 ### Read path — session list
 `SESSION_SUMMARY_MATERIALIZED` is a `SELECT ... FROM dsh_sessions JOIN dsh_session_summaries` with pagination by `updated_at DESC`. No event-table access. O(page size).

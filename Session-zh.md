@@ -28,6 +28,16 @@ Session 是一个**追加式的类型化事件日志**——所有 Agent 交互�
 ### **直接复用** 格式迁移目录
 Edge 从 `@deepseek-ai/dsh-session-format-catalog` 导入 `sessionFormatCatalog` 来打开以旧格式（V0/V1/V2）存储的会话。V2→V3 迁移将 `header.system` 提升为 `system/message` surface 事件、重映射本地序列号引用、翻译 PTC 词汇表并规范化信封——全部由上游库处理，零 Edge 代码。
 
+### **Edge 自有** fork 入口（0.30.0）
+`session.fork` 由 Edge 自己处理（见 [HTTP 服务器](HTTP-Server-zh)）。自 0.30.0 起（[#377](https://github.com/pawaca/dsh-edge/pull/377)，关闭 [#349](https://github.com/pawaca/dsh-edge/issues/349)），它遵循上游的会话控制器：
+
+ - `atSeq` 是精确的包含式切点；不存在的事件以 `session/fork-unavailable` 拒绝，不是非负安全整数的 `atSeq` 以 `gateway/bad-request` 拒绝；
+ - 省略 `atSeq` 时选择最近一个已完成轮次的前缀；
+ - 上游的 `buildForkSeed` 标记切点，并把仍未结束的轮次以 forked 关闭；fork 保留父会话谱系；
+ - 接受 `allowMigration`。Edge 在 Durable Object 启动时就迁移所有已存会话，所以 fork 不会遇到仍需迁移的会话。
+
+已存的源会话只读到切点为止，超过 8,192 个事件或 8 MiB 的 seed 会被拒绝，而不是整段载入内存。
+
 ### **传输桥** 事件推送
 上游客户端通过 `ctx.on('session/event')` 在进程内观察事件。Edge 通过同一个 cordis 钩子捕获事件，以 `session/event` WebSocket 帧推送给浏览器。
 

@@ -19,6 +19,8 @@
 
 每次调用解析，不缓存，符合上游热重载契约。
 
+自 0.30.0 起（[#375](https://github.com/pawaca/dsh-edge/pull/375)，关闭 [#351](https://github.com/pawaca/dsh-edge/issues/351)），提供者像上游的提供者一样通告自己的变更：`set()` 在值写入后调用 `notifyUpdated`，`unset()` 在确实删除了已存的值后调用（没有删除任何东西就不通告）。上游服务把它作为 `credentials/reference-updated` 转发给浏览器的 `$events` 客户端，所以打开着的 Models 页面、模型菜单和网页搜索卡片无需刷新就会更新。0.30.0 之前 Edge 的提供者静默保存变更，页面要刷新后才显示。
+
 ## Edge 没有改什么
 
   - 基于引用的架构（设置存引用，提供者存值）
@@ -40,6 +42,6 @@
 | 组件 | 分类 | Edge 代码 |
 |---|---|---|
 | 凭据服务 | **复用** | 上游——引用解析、遮蔽检测、事件 |
-| EdgeCredentialProvider | **替换** | 约 50 行——DO KV + Worker 环境变量两级解析 |
+| EdgeCredentialProvider | **替换** | 约 50 行——DO KV + Worker 环境变量两级解析；通告已保存的变更（0.30.0） |
 
 > **关键观察**：凭据提供者是具有 Edge 独特设计的最小替换件。第一级（DO KV）支持从浏览器 UI 管理凭据。第二级（Worker 环境变量）提供部署时的 API key，无需 UI 设置。每次调用解析确保两个层级都参与每个请求。

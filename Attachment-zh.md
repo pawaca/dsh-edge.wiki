@@ -9,7 +9,7 @@
  - **dsh-attachment** — 服务定义：`AttachmentStore` 抽象类，包含 `saveImage()`、`readImage()`、`readImageRequest()`、`validateImage()` 及图片限制。
  - **dsh-attachment-local** — 上游提供者：以内容寻址 SHA-256 命名存储到宿主文件系统。
 
-图片在消息发布前进行部署限制验证（格式、字节大小、像素数、尺寸）、归一化为 8 位 sRGB/sRGBA 光栅、内容寻址持久化，并在每次读取时验证。支持的格式为 PNG 和 JPEG（Edge 子集；上游通过原生 Sharp 还支持 WebP 和 GIF）。读取时检查 SHA-256 完整性和元数据与日志引用的一致性。
+图片在消息发布前进行部署限制验证（格式、字节大小、像素数、尺寸）、归一化为 8 位 sRGB/sRGBA 光栅、内容寻址持久化，并在每次读取时验证。上游接受 PNG、JPEG、WebP 和 GIF，并用原生 Sharp 归一化；Edge 接受 PNG 和 JPEG，0.30.0 起在有 Cloudflare Images 绑定时也接受 WebP 和 GIF（见下文“用 Cloudflare Images 优化图片”）。读取时检查 SHA-256 完整性和元数据与日志引用的一致性。
 
 上游 `ImageAttachmentRef` 是持久化词汇：`attachmentId`、`mediaType`、`width`、`height`、`bytes` 和可选 `name`。它作为 `ImageBlock` 存在于 `ContentBlock` 中——provider 适配器将其投射为确定性的、按路由尺寸调整的请求版本。
 
@@ -27,7 +27,7 @@ Edge 提供两个后端实现，共享 `EdgeImageAttachmentStore` 抽象基类�
 
 两个后端均：
  - 按 SHA-256 摘要内容寻址（`sha256:<hex>`）
- - 保存时完全解码验证（PNG 通过 `fast-png`，JPEG 通过 `jpeg-js` — 无原生模块）
+ - 保存时完全解码验证（PNG 通过 `fast-png`，JPEG 通过 `jpeg-js` — 无原生模块）；有 Images 绑定时（0.30.0），只解码按原样保存的图片，其余只检查文件头
  - 读取时完整性验证（重新哈希并比对）
 
 ### **扩展** DO SQL 分块存储
@@ -47,6 +47,15 @@ DO 后端强制 64 MB 总存储上限（`EDGE_DO_ATTACHMENT_MAX_STORED_BYTES`）
 ### **扩展** Cloudflare Images 变换
 当可选的 `ImagesBinding` 可用时，`readImageRequest()` 使用 Cloudflare Images 将原始图片缩放到适合路由的尺寸后再发送给 provider。如果变换超出字节预算或失败，则回退到发送原始图片。
 
+### **扩展** 用 Cloudflare Images 优化图片（0.30）
+自 0.30.0 起（[#381](https://github.com/pawaca/dsh-edge/pull/381)，关闭 [#348](https://github.com/pawaca/dsh-edge/issues/348)），当 Worker 有 Images 绑定（`IMAGES`，安装器对自有账号开启，对临时账号关闭）时，存储在保存时也会像上游 `dsh-attachment-local` 用 Sharp 那样归一化图片。`edge-image-normalization.ts` 从不解码像素：各格式的文件头给出类型和尺寸，JPEG 的 EXIF 块给出方向，因为一张 8,192 像素的位图放不进 isolate 的内存。
+
+ - **原样保存。** 不超过上游 2048 × 2048 像素预算和 4 MiB、EXIF 方向为 1 的 PNG 或 JPEG 按原样保存，与上游一致，不做变换。它的像素仍会在 Worker 中解码，与没有 Images 时相同。
+ - **变换。** 其他图片（更大的、WebP、GIF 或带旋转的）会缩放到上游的像素预算内、按 EXIF 方向转正、只取第一帧，并保存为 JPEG；可能含透明度时保存为 WebP。输出超过 4 MiB 时依次以质量 85、75、60 重新编码。Cloudflare 统计唯一变换次数时不计格式和质量，所以无论尝试几个质量，一张图片只算一次变换。
+ - **额度。** 变换计入账号的 Cloudflare Images 额度：Free 计划每月 5,000 次唯一变换，用完后拒绝新的变换（错误 9422）；付费计划按量计费。变换失败时，在没有 Images 时的限制之内的图片按原样保存，更大的图片会被拒绝并说明原因。
+ - **移除绑定。** 读取时按任何版本曾用过的最宽限制检查已存图片，所以以较大限制保存的图片在移除绑定后仍可读取。
+ - **旋转。** 本地开发环境的 Images 绑定不应用 EXIF 旋转，所以只有已部署的实例会把图片转正。在 staging 实例上，一张 EXIF 方向为 6 的 4000 × 3000 JPEG 被保存为转正后的 1773 × 2364 JPEG。
+
 ### **扩展** 文件上传 → 工作区 VFS（0.28.0）
 自 0.28.0 起（[#356](https://github.com/pawaca/dsh-edge/pull/356)，关闭 [#337](https://github.com/pawaca/dsh-edge/issues/337)），聊天框接受任意文件。上游 `dsh-client-file-upload` 以 `EdgeFileUploads`（`edge-file-uploads.ts`）挂载，取代原来的 `EdgeFileUploadsStub`；两个存储后端都经 `edge-file-attachments.ts` 保存文件，而不是写入 R2 或 DO SQL。图片不变。
 
@@ -61,7 +70,7 @@ DO 后端强制 64 MB 总存储上限（`EDGE_DO_ATTACHMENT_MAX_STORED_BYTES`）
 Durable Object 一空闲就会被回收，页面往往还开着，所以只存在内存里的回执可能在消息发出前就丢了。`EdgeFileUploads` 另外为每个回执在 `dsh_edge_upload_receipts` 中保存一行，按 `(session_id, request_id)` 和 `created_at` 建索引。当提示引用的回执已不在当前 Agent 中时，这一行会被恢复到上游的注册表里，于是上游的绑定、回滚和注销逻辑照常生效。该行绑定到提示的请求 id，在其用户消息记录后或其排队项被移除时删除（尽力而为）。未发送的回执 7 天后过期；每次上传最多删除 20 条过期行。
 
 ### **缩减** 格式支持
-Edge 仅支持 PNG 和 JPEG（不支持 WebP 和 GIF）。上游使用 Sharp 进行格式检测和归一化；Edge 使用纯 JS 解码器（`fast-png`、`jpeg-js`），可在 Workers V8 运行时中运行，无需原生模块。
+没有 Images 绑定时，Edge 仅支持 PNG 和 JPEG（不支持 WebP 和 GIF）。上游使用 Sharp 进行格式检测和归一化；Edge 使用纯 JS 解码器（`fast-png`、`jpeg-js`），可在 Workers V8 运行时中运行，无需原生模块。有绑定时（0.30.0），接受 WebP 和 GIF（取第一帧），并以归一化后的形式保存。
 
 ## Edge 没有改变什么
 
@@ -77,13 +86,17 @@ Edge 仅支持 PNG 和 JPEG（不支持 WebP 和 GIF）。上游使用 Sharp 进
 
 ### 准入限制（两个后端通用）
 
-| 限制 | 默认值 |
-|---|---|
-| 最大图片字节 | 3.5 MB |
-| 每条消息最大图片数 | 4 |
-| 每条消息最大图片字节 | 7 MB |
-| 最大图片像素 | 4000 万 |
-| 最大单边尺寸 | 2,000 px |
+| 限制 | 无 Images | 有 Images（0.30.0） |
+|---|---|---|
+| 格式 | PNG、JPEG | PNG、JPEG、WebP、GIF（第一帧） |
+| 最大图片字节 | 3.5 MB | 7 MiB |
+| 每条消息最大图片数 | 4 | 8 |
+| 每条消息最大图片字节 | 7 MB | 7 MiB |
+| 最大图片像素 | 4000 万 | 6400 万 |
+| 最大单边尺寸 | 2,000 px | 8,192 px |
+| 保存形式 | 原样 | 在 2048 × 2048 像素和 4 MiB 之内 |
+
+Web 客户端把图片放在 10 MiB 的 prompt 请求体中发送，所以单张图片限制为 7 MiB，而上游允许 20 MiB。
 
 ### 文件上传
 
@@ -115,6 +128,7 @@ Worker 和 Durable Object 都不会把整个上传文件放进内存。文件不
 | EdgeDoAttachmentStore | **替换** | ~200 行（分块 DO SQL 带存储上限） |
 | 后端锁定 | **扩展** | ~40 行（resolveEdgeAttachmentStorage） |
 | 图片检查 | **共享** | ~180 行（纯 JS PNG/JPEG 解码 + 限制验证） |
+| 图片归一化（`edge-image-normalization.ts`） | **扩展** | ~250 行（四种格式的文件头解析、原样保存规则、Images 变换与质量阶梯，0.30.0） |
 | 文件存储（`edge-file-attachments.ts`） | **替换** | ~240 行（流式 VFS 写入与校验读取，0.28.0） |
 | EdgeFileUploads（`edge-file-uploads.ts`） | **扩展** | ~210 行（上游 `FileUploads` + 持久化回执行，0.28.0） |
 

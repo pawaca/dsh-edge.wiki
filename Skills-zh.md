@@ -20,7 +20,7 @@
   - **Skill CRUD 路由** — owner 认证的 `GET/PUT/DELETE /api/skills` 端点。输入校验：name 128 字符、description 512 字符、whenToUse 1024 字符、content 65 KiB、信封 256 KiB。
   - **客户端 UI** — `dsh-client-ui-skill`（Web 客户端包中的插件之一）提供 `/` 输入触发器用于技能调用，并将 `skill` 工具调用渲染为可折叠的指令卡片。
   - **工作区技能**（0.23.0，[#289](https://github.com/pawaca/dsh-edge/pull/289)）— `edge-workspace-skills.ts` 注册 `filesystem` 提供者，沿用上游 `dsh-skill-filesystem` 的目录、格式、frontmatter 规则和优先级，通过 Computer 工作区读取。见[工作区技能](#工作区技能)。
-  - **`skills.list` RPC** — 接入真实 `SkillRegistry`，自 0.23.0 起按会话的工作目录查找，并按 `isUserInvocable` 过滤；`/` 触发器显示该会话的技能。
+  - **`skills/list`** — 自 0.30.0 起（[#380](https://github.com/pawaca/dsh-edge/pull/380)，关闭 [#353](https://github.com/pawaca/dsh-edge/issues/353)）只由上游的会话技能目录回答，每行带有技能的文件路径；Edge 自己的重复实现（自 0.23.0 起按会话的工作目录查找注册表，并按 `isUserInvocable` 过滤）已移除。`/` 触发器显示该会话的技能。在目录列出之前，Edge 会重新检查该会话的技能目录（见下文），并把工作区的文件元数据交给这次列举，所以上次列举之后写入的技能会出现，已经运行过轮次的会话也不再报“File operations are only available during an active turn”。
 
 ## 工作区技能
 
@@ -36,7 +36,7 @@
 
 项目根是工作目录往上最近一个包含 `.git` 的目录（最多检查 32 层），否则为工作目录本身。Workers 没有用户主目录，所以用户目录放在工作区文件系统的根上，与 `/.dsh/AGENTS.md` 相同。
 
-上游通过 `node:fs` 读取，并靠 chokidar 监听刷新。Edge 两者都没有，且 `ctx.fs` 只在 turn 中存在，所以提供者通过 `withWorkspaceFiles` 读取，刷新方式也不同：扫描时记录每个工作目录下各目录元数据（条目名、大小、修改时间）的摘要，每个 turn 的第一步之前、以及 `skills.list` 回答 `/` 菜单之前，只重读这些元数据，有变化才让注册表失效（[#292](https://github.com/pawaca/dsh-edge/pull/292)，0.23.0-alpha.2）。每个目录最多读取 100 个条目，超过 64 KiB 的技能文件会被跳过（读取时按字节流强制执行），最多为 128 个工作目录记录指纹，文件读取失败时返回不完整、不缓存的目录。上游 `dsh-client-ui-skill` 会保留已打开页面的 `/` 列表，刷新后才更新，与桌面版一致。
+上游通过 `node:fs` 读取，并靠 chokidar 监听刷新。Edge 两者都没有，且 `ctx.fs` 只在 turn 中存在，所以提供者通过 `withWorkspaceFiles` 读取，刷新方式也不同：扫描时记录每个工作目录下各目录元数据（条目名、大小、修改时间）的摘要，每个 turn 的第一步之前、以及 `skills/list` 回答 `/` 菜单之前（0.30.0 起常驻会话也是如此），只重读这些元数据，有变化才让注册表失效（[#292](https://github.com/pawaca/dsh-edge/pull/292)，0.23.0-alpha.2）。每个目录最多读取 100 个条目，超过 64 KiB 的技能文件会被跳过（读取时按字节流强制执行），最多为 128 个工作目录记录指纹，文件读取失败时返回不完整、不缓存的目录。上游 `dsh-client-ui-skill` 会保留已打开页面的 `/` 列表，刷新后才更新，与桌面版一致。
 
 技能可以作为工作区文件创建，也可以通过 REST API 创建。
 

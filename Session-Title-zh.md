@@ -21,6 +21,9 @@
  - `maxInputBytes: 4096`、`maxOutputTokens: 32`、`timeoutMs: 10_000` — LLM 调用边界
  - `provider: 'deepseek-official'`、`model: 'deepseek-flash'`（0.19.0 起为 DeepSeek-V4.1-Flash）— 使用与主 agent 相同的 DeepSeek 提供者
 
+### **直接复用** 重命名（0.30.0）
+自 0.30.0 起（[#377](https://github.com/pawaca/dsh-edge/pull/377)，关闭 [#349](https://github.com/pawaca/dsh-edge/issues/349)），Edge 的 `session.rename` 通过上游的 `sessionTitle.rename` 完成：它钉住用户的标题，并停止仍在进行的自动标题生成。因此在首条 prompt 的标题还在生成时重命名，用户的标题会保留；此前 Edge 自己追加 `session/title` 事件，晚到的生成标题可能把用户的标题替换掉。
+
 ### **传输桥** 标题投影推送
 标题变更通过通用的 `onChanged` 投影桥流转——与 goal 和所有其他投影键使用相同的机制。`SessionTitleService` 追加 `session/title` 事件后，投影注册表计算新标题值，`onChanged` 缓冲，`publishSessionEvent` 在 flush 后以 WebSocket 帧 drain。
 

@@ -19,6 +19,8 @@ The upstream credential service (`ctx.credentials`) is used as-is. Reference res
 
 Resolution is per-call with no caching, matching upstream's hot-reload contract.
 
+Since 0.30.0 ([#375](https://github.com/pawaca/dsh-edge/pull/375), closes [#351](https://github.com/pawaca/dsh-edge/issues/351)) the provider announces its changes as upstream's providers do: `set()` calls `notifyUpdated` after the value is stored, and `unset()` after it removed a stored value (removing nothing announces nothing). The upstream service forwards that as `credentials/reference-updated` to the browser's `$events` clients, so an open Models page, model menu, or web-search card refreshes without a reload. Before 0.30.0 the Edge provider stored the change silently, and the page showed it only after a reload.
+
 ## What Edge Did NOT Change
 
   - Reference-based architecture (references in settings, values in provider)
@@ -40,7 +42,7 @@ Each `set()` is a single `storage.put()` with a small string value. Credentials 
 | Component | Category | Edge Code |
 |---|---|---|
 | Credential service | **Reuse** | Upstream — reference resolution, shadow detection, events |
-| EdgeCredentialProvider | **Replace** | ~50 lines — DO KV + Worker env two-tier resolution |
+| EdgeCredentialProvider | **Replace** | ~50 lines — DO KV + Worker env two-tier resolution; announces stored changes (0.30.0) |
 
 > **Key observation**: The credential provider is a minimal replacement with a two-tier design unique to Edge. Tier 1 (DO KV) enables runtime credential management from the browser UI. Tier 2 (Worker env) provides the deployment-time API key without requiring UI setup. Per-call resolution ensures both tiers participate in every request.
 
