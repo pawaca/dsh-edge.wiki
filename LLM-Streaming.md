@@ -52,6 +52,8 @@ All variables are validated at DO initialization (`deepseek.ts`). Invalid values
 ### Model catalog
 Since 0.19.0 the upstream catalog is DeepSeek-V4.1-Flash (`deepseek-flash`, image input) and V4 Pro (`deepseek-v4-pro`); upstream removed V4 Flash and the vision preview. Existing sessions keep the model they recorded, and the DeepSeek API still accepts the 0.18 ids. A Models page edit made on 0.18 stores the whole model list, so such an instance may still list the 0.18 ids.
 
+Since 0.33.0 ([#394](https://github.com/pawaca/dsh-edge/pull/394), upstream rc.3) the provider lists models from DeepSeek's official `GET /models` when the model list is the built-in catalog and the Base URL is the official one; a customized list or another endpoint requests nothing. The first model request after the Durable Object starts waits up to 5 seconds (`modelsTimeoutMs`), a listing older than 10 minutes (`modelsMaxAgeMs`) refreshes in the background, and a failed listing keeps the last good one or the built-in catalog. Both settings appear on the Models page. The built-in catalog's context window is 1,048,576 tokens (was 1,000,000).
+
 ### Model selection persistence
 `EdgeModelSelectionBridge` persists per-session model selections to DO KV (`dsh-edge:session-model:{id}`). Upstream stores selections in the local filesystem. The bridge provides an in-memory cache with async KV fallback, matching upstream's three-level resolution: session log → saved selection → default.
 

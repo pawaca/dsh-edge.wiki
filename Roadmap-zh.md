@@ -1,11 +1,12 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.32.0（上游 Harness 0.2.1-rc.2）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级最终以 0.27.0 发布。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.33.0（上游 Harness 0.2.1-rc.3）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级最终以 0.27.0 发布。
 
 ## 近期已完成
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
+| — | 上游基线 0.2.1-rc.3 — 无需迁移（会话格式仍为 V4）：DeepSeek provider 从官方 `/models` 接口获取模型列表；会话标题栏的“更多”菜单列出标签行放不下的视图，由 Edge 自己的 `EdgeViewsMenu` 代替 `dsh-client-ui-entry-customization` | [#394](https://github.com/pawaca/dsh-edge/pull/394) | 0.33.0 |
 | — | 来自文件工具编辑的变更文件卡片（`dsh-workspace-changes` 的无 git 模式，副本存于 VFS，2 MiB 与 20,000 行上限）；原样挂载上游交付物 Host 部分，并在系统提示中加入其文件引用说明 | [#391](https://github.com/pawaca/dsh-edge/pull/391) | 0.32.0 |
 | [#373](https://github.com/pawaca/dsh-edge/issues/373) | `@cloudflare/computer` 和 computerd 升到 0.7.0：命令在输出管道关闭后结束，若后台任务仍占着管道则在退出 250 ms 后结束，晚到的输出不再让容器停止；使用平台调度的 `LegacyContainerBackend`；关闭 Computer 自带的输出副本 | [#384](https://github.com/pawaca/dsh-edge/pull/384) | 0.31.0 |
 | [#371](https://github.com/pawaca/dsh-edge/issues/371) | 已存事件数据超过 8 MiB 的旧格式会话不参与启动迁移，不再让每次启动都失败；Edge 把它视为不存在并保留其行 | [#387](https://github.com/pawaca/dsh-edge/pull/387) | 0.31.0 |
@@ -92,13 +93,14 @@
 
 ## 上游对等缺口
 
-Edge 尚未挂载的上游 0.2.1-rc.2 包，来自 `apps/dsh-edge/upstream-parity.json`（`pnpm run upstream-parity` 会列出每个条目）。除非注明，否则没有对应的 issue。
+Edge 尚未挂载的上游 0.2.1-rc.3 包，来自 `apps/dsh-edge/upstream-parity.json`（`pnpm run upstream-parity` 会列出每个条目）。除非注明，否则没有对应的 issue。
 
 四个 P1 缺口（`dsh-repeat-tool-reminder`、`dsh-llm-retry`、`dsh-fs-observation-policy`、`dsh-session-checkpoint-policy`）自 0.20.0 起已挂载（[#261](https://github.com/pawaca/dsh-edge/pull/261)、[#262](https://github.com/pawaca/dsh-edge/pull/262)、[#263](https://github.com/pawaca/dsh-edge/pull/263)、[#265](https://github.com/pawaca/dsh-edge/pull/265)）。`dsh-tool-session-query`、`dsh-mcp-resources`、`dsh-tool-ralph` 和 Shell 设置卡片自 0.29.0 起已挂载。
 
 | 优先级 | 包 | 带来什么 |
 |---|---|---|
 | P3 | `dsh-workspace-changes`（shell 与容器） | 自 0.32.0 起变更文件卡片列出文件工具的编辑（见[交付物](Deliverables-zh)）；只通过 `bash` 或在 Linux 容器中改动的文件需要回合开始时的 VFS 视图（`rev` 计数器加上每个改动文件在回合开始时的内容） |
+| P3 | `dsh-client-ui-entry-customization`（插件操作） | 左侧栏和右侧栏引导页的“更多”菜单，含“浏览其他插件”和“创建你的插件”；需要插件页面和 Creator 预设。自 0.33.0 起会话标题栏的“更多”菜单只列出被折叠的视图（见[网页客户端](Web-Client-zh)） |
 | P2 | `dsh-office-to-pdf` | 文档面板中的 Office 预览，目前显示服务不可用；仅容器部署，在 Linux 容器里用 LibreOffice 转换 |
 | P3 | `dsh-authorization` | `dsh-llm-pi-ai` 订阅类服务商的设备码登录（尚未对照源码核实） |
 | P3 | `dsh-experimental-browser-use-stagehand-native` | 通过远程浏览器（`cdpEndpoint`）使用浏览器工具，可能接 Cloudflare Browser Rendering（尚未验证） |
@@ -123,7 +125,7 @@ Edge 尚未挂载的上游 0.2.1-rc.2 包，来自 `apps/dsh-edge/upstream-parit
 | # | 标题 | 依赖 | Plan | 工作量 |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | 会话查询 — DO SQL FTS5 | 无 | 全部 | 周 |
-| [#96](https://github.com/pawaca/dsh-edge/issues/96) | 用 ApiProxyService 替换 createEdgeApi() | 等上游发布 ApiProxyService 包：`dsh-host-apiproxy` 最新只到 0.1.1-rc.2，到 0.2.1-rc.2 为止都没有。issue 中列出的依赖已满足（目录选择器 #139、子代理 #105、用户提问 #107）；会话查询仍是扫描窗口（#92） | 全部 | 周 |
+| [#96](https://github.com/pawaca/dsh-edge/issues/96) | 用 ApiProxyService 替换 createEdgeApi() | 等上游发布 ApiProxyService 包：`dsh-host-apiproxy` 最新只到 0.1.1-rc.2，到 0.2.1-rc.3 为止都没有。issue 中列出的依赖已满足（目录选择器 #139、子代理 #105、用户提问 #107）；会话查询仍是扫描窗口（#92） | 全部 | 周 |
 
 ## 第三层 — 平台扩展
 

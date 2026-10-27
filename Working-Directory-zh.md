@@ -1,7 +1,7 @@
 # 工作目录
 上游按会话维护的当前目录及其 `working_directory` 工具，0.27.0 起 Edge 挂载。
 
-上游参考：[Working Directory 文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/working-directory.md)
+上游参考：[Working Directory 文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.3/docs/subsystems/working-directory.md)
 
 ## 上游提供了什么
 

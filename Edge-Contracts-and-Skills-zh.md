@@ -61,7 +61,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 **原因：** 混合版本会在原本一起设计和测试的包之间产生隐性不兼容。
 
-> ✅ **合规**：`standalone/package.json` 中 126 个 `@deepseek-ai/dsh-*` 包全部锁定 `0.2.1-rc.2`（`dshEdge.upstreamVersion`，0.27.0）。7 个上游补丁全部版本绑定。
+> ✅ **合规**：`standalone/package.json` 中 132 个 `@deepseek-ai/dsh-*` 包全部锁定 `0.2.1-rc.3`（`dshEdge.upstreamVersion`，0.33.0）。7 个上游补丁全部版本绑定。
 
 > ❌ **违规**：单独升级 `dsh-tools` 到 `0.1.2`，而其他包保持 `0.1.1-rc.2`。
 
@@ -146,7 +146,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 **原因：** 没有版本绑定文件名，补丁会静默超出其用途。没有无补丁则失败的测试，补丁变成空操作。
 
-> ✅ **合规**：`apps/dsh-edge/standalone/patches/` 下的 7 个上游补丁文件名都包含上游版本，`audit.json` 记录了每个补丁的理由和移除条件。在 0.2.1-rc.2 基线（0.27.0）上：`dsh-api-gateway`（模块级 `AbortController` 延迟创建，现在有三处使用）、`dsh-api-session-controller`（不调用 `node:fs` mkdir；冷历史激活由 Edge 负责）、`dsh-llm` 和 `dsh-repeat-tool-reminder`（不经 `node:module` 解析署名版本；0.2.1 起发布的 `dsh-repeat-tool-reminder` 包内联了该模块）、`dsh-tool-web`（不依赖全局 `document` 解析 HTML）、`dsh-web-fetch-http`（通过 Workers `fetch` 对每一跳检查公网目标）和 `dsh-workspace`（用词法路径规范化代替 `realpath`）。另有一个 `@cloudflare/computer` 补丁遵循同样的规则。0.18 的网页搜索重定向补丁已在 [#244](https://github.com/pawaca/dsh-edge/pull/244) 中删除：改由一个 Worker shim 提供 `fetch(..., { redirect: 'error' })`。
+> ✅ **合规**：`apps/dsh-edge/standalone/patches/` 下的 7 个上游补丁文件名都包含上游版本，`audit.json` 记录了每个补丁的理由和移除条件。在 0.2.1-rc.3 基线（0.33.0）上：`dsh-api-gateway`（模块级 `AbortController` 延迟创建，现在有三处使用）、`dsh-api-session-controller`（不调用 `node:fs` mkdir；冷历史激活由 Edge 负责）、`dsh-llm` 和 `dsh-repeat-tool-reminder`（不经 `node:module` 解析署名版本；0.2.1 起发布的 `dsh-repeat-tool-reminder` 包内联了该模块）、`dsh-tool-web`（不依赖全局 `document` 解析 HTML）、`dsh-web-fetch-http`（通过 Workers `fetch` 对每一跳检查公网目标）和 `dsh-workspace`（用词法路径规范化代替 `realpath`）。另有一个 `@cloudflare/computer` 补丁遵循同样的规则。0.18 的网页搜索重定向补丁已在 [#244](https://github.com/pawaca/dsh-edge/pull/244) 中删除：改由一个 Worker shim 提供 `fetch(..., { redirect: 'error' })`。
 
 > ❌ **违规**：名为 `fix-llm-streaming.patch` 的补丁，没有版本绑定、没有测试、没有移除条件。
 
@@ -221,7 +221,7 @@ dsh-edge PR 的八项阻塞检查：
 
 ## 上游基线升级
 
-自 [#243](https://github.com/pawaca/dsh-edge/pull/243) 起，`AGENTS.md` 还规定了上游基线 PR 的流程（0.19.0 升到 0.2.0-rc.1、0.19.1 升到 0.2.0-rc.2、0.27.0 升到 0.2.1-rc.2 都是这样做的）：
+自 [#243](https://github.com/pawaca/dsh-edge/pull/243) 起，`AGENTS.md` 还规定了上游基线 PR 的流程（0.19.0 升到 0.2.0-rc.1、0.19.1 升到 0.2.0-rc.2、0.27.0 升到 0.2.1-rc.2、0.33.0 升到 0.2.1-rc.3 都是这样做的）：
 
 1. 改代码之前运行 `pnpm run upstream-parity -- docs-diff <new-version>`，并为它列出的每项行为变化记录处置方式。自 0.28.0 起（[#354](https://github.com/pawaca/dsh-edge/pull/354)），它还会列出 Edge 部分自行提供（`upstream-parity.json` 中的 `edgeOwned`）、替代或打补丁的每个包的 README 和类型声明（`.d.ts`）变化，因为仅靠升级不会把这些变化带到 Edge；每一项都需要审查对应的 Edge 实现。
 2. 升级版本后运行 `pnpm run upstream-parity -- refresh`，把每个新条目都归类，直到 `pnpm run upstream-parity` 通过（它是 `pnpm run check` 的一部分）。

@@ -1,7 +1,7 @@
 # Session Telemetry
 Upstream optional capability — not implemented in Edge.
 
-Upstream reference: [Session Telemetry documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session-telemetry), and its transport, [OTel reporting](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/otel.md) (`@deepseek-ai/dsh-otel`). Neither is mounted on Edge (tracked in [#94](https://github.com/pawaca/dsh-edge/issues/94)).
+Upstream reference: [Session Telemetry documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session-telemetry), and its transport, [OTel reporting](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.3/docs/subsystems/otel.md) (`@deepseek-ai/dsh-otel`). Neither is mounted on Edge (tracked in [#94](https://github.com/pawaca/dsh-edge/issues/94)).
 
 ## What Upstream Provides
 Session telemetry is an optional capability seam that exports session event data for external analysis. It has two components:

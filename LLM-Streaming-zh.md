@@ -52,6 +52,8 @@ Edge 通过 Worker 环境变量配置适配器，替代上游的 CLI 参数或�
 ### 模型目录
 0.19.0 起上游模型目录为 DeepSeek-V4.1-Flash（`deepseek-flash`，支持图片）和 V4 Pro（`deepseek-v4-pro`）；上游去掉了 V4 Flash 和视觉预览版。已有 session 继续使用其记录的模型，DeepSeek API 仍然接受 0.18 的模型 id。0.18 上在 Models 页面做的修改会保存整份模型列表，因此这类实例可能仍列出 0.18 的模型 id。
 
+自 0.33.0 起（[#394](https://github.com/pawaca/dsh-edge/pull/394)，上游 rc.3），当模型列表为内置目录且 Base URL 为官方地址时，provider 从 DeepSeek 官方 `GET /models` 获取模型列表；自定义列表或其他地址不发请求。Durable Object 启动后的第一次模型请求最多等待 5 秒（`modelsTimeoutMs`），超过 10 分钟（`modelsMaxAgeMs`）的列表在后台刷新，获取失败时保留上一次成功的列表或使用内置目录。两个设置都显示在 Models 页面。内置目录的上下文窗口为 1,048,576 个 token（原为 1,000,000）。
+
 ### 模型选择持久化
 `EdgeModelSelectionBridge` 将每 session 的模型选择持久化到 DO KV（`dsh-edge:session-model:{id}`）。上游存在本地文件系统。该桥提供内存缓存 + 异步 KV 降级，匹配上游的三级解析：session 日志 → 保存的选择 → 默认值。
 

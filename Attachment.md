@@ -1,7 +1,7 @@
 # Attachment
 Edge adaptation of the upstream durable attachment storage: images in R2 or Durable Object SQL, and since 0.28.0 uploaded files of any type in the workspace VFS.
 
-Upstream reference: [Attachment documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/attachment.md)
+Upstream reference: [Attachment documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.3/docs/subsystems/attachment.md)
 
 ## What Upstream Provides
 The attachment subsystem validates, normalizes, and durably stores images attached to user prompts. It follows the capability seam pattern:

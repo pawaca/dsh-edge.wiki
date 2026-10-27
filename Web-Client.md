@@ -30,7 +30,8 @@ The roster follows upstream 0.2.0's Web composition, except for client plugins w
   - the PTY terminal (`dsh-api-terminal-controller`, `dsh-client-ui-sidebar-terminal`; see [PTY Session](PTY-Session));
   - DeepSeek account sign-in (`dsh-client-ui-settings-account`; Edge authenticates with an API key);
   - the plugin manager (`dsh-client-ui-plugin-manager`) and the shell and subagent settings pages that mount inside it. Since 0.22.0 the agent-loop and web-search pages ship: Edge hosts their cards in Settings → Built-in plugins and serves their namespaces (see [Plugin Inventory](Plugin-Inventory));
-  - the session-log upload preference (`dsh-client-ui-settings-session-log`) and the permission-preset picker (`dsh-client-ui-permission-presets`).
+  - the session-log upload preference (`dsh-client-ui-settings-session-log`) and the permission-preset picker (`dsh-client-ui-permission-presets`);
+  - the More menu entries (`dsh-client-ui-entry-customization`, 0.33.0, [#394](https://github.com/pawaca/dsh-edge/pull/394)): its Browse other plugins and Create your plugin actions need the plugin page and the Creator preset. The Edge plugin fills the Conversation header's More menu instead (below); the left-sidebar and guide More menus are not shown.
 
 Upstream loads each browser plugin's Host-half `Config` through the Loader and serves it as a settings namespace named by the plugin's Web composition entry id. Edge has no Loader, so it registers the same schemas under the same ids for the shipped client (theme, language, transcript view, busy-send behavior, the preview notice, developer tools); a test fails when a shipped client plugin gains live settings without a registration. Edge's only base override keeps chat links opening in a new browser tab, as before 0.19 (the in-app browser is one setting away). The settings controller reports no local settings document, so the page offers no "Open configuration file" action.
 
@@ -51,6 +52,7 @@ Typert Remote calls go through `handleTypertRpc()` to the upstream gateway. `edg
 
   - `EdgeSettingsSection` (Settings → DSH Edge) — deployment info, release channel and version check, what the instance can do, the Linux container card, tool permissions, sign-out.
   - `EdgeMcpSection` (Settings → MCP Connectors) — Edge's MCP server management (see [MCP Client](MCP-Client)).
+  - `EdgeViewsMenu` (0.33.0, [#394](https://github.com/pawaca/dsh-edge/pull/394)) — registers into `conversation.session.header.views.actions` and lists the Conversation Views folded out of the tab row on a narrow screen; choosing one switches to it. When every View fits, the menu shows one inactive line. Without a registration the header shows no More button, and a folded View could not be opened.
   - A download fallback for conversation file links: it wraps the generated `ctx.remote.session.openWorkspacePath` and, when the Host refuses a native open, streams the file through `/api/workspace/file` as a browser download (0.11.0, [#143](https://github.com/pawaca/dsh-edge/pull/143)).
 
 The former `EdgeDirectoryFlow` popover was removed in 0.11.0; workspace creation now uses the upstream `dsh-client-ui-directory-picker-browse` dialog (see [Workspace](Workspace)).
@@ -84,7 +86,7 @@ The former `EdgeDirectoryFlow` popover was removed in 0.11.0; workspace creation
 | Module loader / boot graph | Reuse | `dist/index.html` inline script |
 | WebSocket mux + host channels | Bridge | `instance.ts` `openDownlink()` / `broadcast()` |
 | HTTP Edge API | Bridge | `edge-api.ts` (former `ApiProxy` operations) |
-| Edge settings, MCP connectors, file download fallback | New | `packages/client/ui-edge` |
+| Edge settings, MCP connectors, folded Views menu, file download fallback | New | `packages/client/ui-edge` |
 
 > **Key observation**: Edge's strategy for Web Client is 100% upstream reuse of the browser-side application. Edge only provides the server-side transport layer (WebSocket + HTTP) that speaks the upstream protocol, plus a tiny Edge-specific UI plugin injected via Slots. There are no forks, monkey-patches, or custom renderers on the browser side.
 

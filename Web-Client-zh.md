@@ -30,7 +30,8 @@ Edge 不自行编写 Web Client。独立组装脚本（`standalone/scripts/assem
   - PTY 终端（`dsh-api-terminal-controller`、`dsh-client-ui-sidebar-terminal`；见 [PTY 会话](PTY-Session-zh)）；
   - DeepSeek 账号登录（`dsh-client-ui-settings-account`；Edge 使用 API key 认证）；
   - 插件管理器（`dsh-client-ui-plugin-manager`）及挂在其中的 shell 和子代理设置页。自 0.22.0 起提供 agent loop 和 web 搜索两个设置页：Edge 在“设置 → 内置插件”中承载它们的卡片，并提供它们的设置命名空间（见[插件清单](Plugin-Inventory-zh)）；
-  - 会话日志上传偏好（`dsh-client-ui-settings-session-log`）和权限预设选择器（`dsh-client-ui-permission-presets`）。
+  - 会话日志上传偏好（`dsh-client-ui-settings-session-log`）和权限预设选择器（`dsh-client-ui-permission-presets`）；
+  - “更多”菜单项（`dsh-client-ui-entry-customization`，0.33.0，[#394](https://github.com/pawaca/dsh-edge/pull/394)）：其中的“浏览其他插件”和“创建你的插件”需要插件页面和 Creator 预设。改由 Edge 插件填充会话标题栏的“更多”菜单（见下文）；左侧栏和引导页的“更多”菜单不显示。
 
 上游通过 Loader 加载每个浏览器插件宿主端的 `Config`，并以该插件在 Web 组合中的条目 id 作为设置命名空间提供。Edge 没有 Loader，因此为随附的客户端以相同 id 注册相同的 schema（主题、语言、对话视图、忙碌时发送行为、预览提示、开发者工具）；某个随附的客户端插件新增实时设置而未登记时，会有测试失败。Edge 唯一的基础值覆盖是让对话中的链接仍在浏览器新标签页打开，和 0.19 之前一样（改一项设置即可使用应用内浏览器）。设置控制器报告没有本地设置文件，因此页面不提供"打开配置文件"操作。
 
@@ -51,6 +52,7 @@ Typert Remote 调用经 `handleTypertRpc()` 交给上游网关。`edge-api.ts` �
 
   - `EdgeSettingsSection`（Settings → DSH Edge）— 部署信息、发布渠道与版本检查、实例能力、Linux 容器卡片、工具权限、退出登录。
   - `EdgeMcpSection`（Settings → MCP Connectors）— Edge 的 MCP 服务器管理（见 [MCP 客户端](MCP-Client-zh)）。
+  - `EdgeViewsMenu`（0.33.0，[#394](https://github.com/pawaca/dsh-edge/pull/394)）— 注册到 `conversation.session.header.views.actions`，列出窄屏上被收出标签行的会话视图，选中即切换。所有视图都放得下时，菜单只显示一行不可点击的提示。不注册的话标题栏没有“更多”按钮，被折叠的视图就打不开。
   - 对话文件链接的下载回退：包装生成的 `ctx.remote.session.openWorkspacePath`，宿主拒绝原生打开时经 `/api/workspace/file` 以浏览器下载方式提供文件（0.11.0，[#143](https://github.com/pawaca/dsh-edge/pull/143)）。
 
 原先的 `EdgeDirectoryFlow` 弹窗已在 0.11.0 移除；工作区创建改用上游 `dsh-client-ui-directory-picker-browse` 对话框（见[工作区](Workspace-zh)）。
@@ -84,7 +86,7 @@ Typert Remote 调用经 `handleTypertRpc()` 交给上游网关。`edge-api.ts` �
 | 模块加载器 / boot graph | 复用 | `dist/index.html` 内联脚本 |
 | WebSocket mux + host 通道 | 桥接 | `instance.ts` `openDownlink()` / `broadcast()` |
 | HTTP Edge API | 桥接 | `edge-api.ts`（原 `ApiProxy` 操作） |
-| Edge 设置、MCP 连接器、文件下载回退 | 新增 | `packages/client/ui-edge` |
+| Edge 设置、MCP 连接器、折叠视图菜单、文件下载回退 | 新增 | `packages/client/ui-edge` |
 
 > **关键观察**：Edge 对 Web Client 的策略是 100% 复用上游浏览器应用。Edge 仅在服务端提供符合上游协议的传输层（WebSocket + HTTP），加上一个通过 Slot 注入的极小 Edge 专属 UI 插件。浏览器侧没有任何 fork、monkey-patch 或自定义渲染器。
 

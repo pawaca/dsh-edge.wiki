@@ -1,7 +1,7 @@
 # Working Directory
 Upstream's per-session active directory and its `working_directory` tool, mounted on Edge since 0.27.0.
 
-Upstream reference: [Working Directory documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/working-directory.md)
+Upstream reference: [Working Directory documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.3/docs/subsystems/working-directory.md)
 
 ## What Upstream Provides
 

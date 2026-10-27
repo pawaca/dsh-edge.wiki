@@ -61,7 +61,7 @@ The contracts exist to minimize merge conflicts, maximize upstream leverage, pro
 
 **Why:** Mixed versions create invisible incompatibilities between packages designed and tested together.
 
-> ✅ **Compliance**: All 126 `@deepseek-ai/dsh-*` packages in `standalone/package.json` pin to `0.2.1-rc.2` (`dshEdge.upstreamVersion`, 0.27.0). All 7 upstream patches are version-bound.
+> ✅ **Compliance**: All 132 `@deepseek-ai/dsh-*` packages in `standalone/package.json` pin to `0.2.1-rc.3` (`dshEdge.upstreamVersion`, 0.33.0). All 7 upstream patches are version-bound.
 
 > ❌ **Violation**: Upgrading `dsh-tools` to `0.1.2` alone while leaving everything else at `0.1.1-rc.2`.
 
@@ -146,7 +146,7 @@ The contracts exist to minimize merge conflicts, maximize upstream leverage, pro
 
 **Why:** Without a version-bound filename, patches silently outlive their purpose. Without a failing-without test, patches become no-ops.
 
-> ✅ **Compliance**: All 7 upstream patches under `apps/dsh-edge/standalone/patches/` carry the upstream version in their filename, and `audit.json` records each one's rationale and removal condition. On the 0.2.1-rc.2 baseline (0.27.0): `dsh-api-gateway` (lazy module-level `AbortController`, now with three use sites), `dsh-api-session-controller` (no `node:fs` mkdir; Edge owns cold-history activation), `dsh-llm` and `dsh-repeat-tool-reminder` (attribution version without `node:module`; the published `dsh-repeat-tool-reminder` bundle inlines that module since 0.2.1), `dsh-tool-web` (HTML parsing without a global `document`), `dsh-web-fetch-http` (public-target checks per hop over the Workers `fetch`), and `dsh-workspace` (lexical path normalization instead of `realpath`). A separate `@cloudflare/computer` patch follows the same rule. The 0.18 web-search redirect patch was dropped in [#244](https://github.com/pawaca/dsh-edge/pull/244): one Worker shim serves `fetch(..., { redirect: 'error' })` instead.
+> ✅ **Compliance**: All 7 upstream patches under `apps/dsh-edge/standalone/patches/` carry the upstream version in their filename, and `audit.json` records each one's rationale and removal condition. On the 0.2.1-rc.3 baseline (0.33.0): `dsh-api-gateway` (lazy module-level `AbortController`, now with three use sites), `dsh-api-session-controller` (no `node:fs` mkdir; Edge owns cold-history activation), `dsh-llm` and `dsh-repeat-tool-reminder` (attribution version without `node:module`; the published `dsh-repeat-tool-reminder` bundle inlines that module since 0.2.1), `dsh-tool-web` (HTML parsing without a global `document`), `dsh-web-fetch-http` (public-target checks per hop over the Workers `fetch`), and `dsh-workspace` (lexical path normalization instead of `realpath`). A separate `@cloudflare/computer` patch follows the same rule. The 0.18 web-search redirect patch was dropped in [#244](https://github.com/pawaca/dsh-edge/pull/244): one Worker shim serves `fetch(..., { redirect: 'error' })` instead.
 
 > ❌ **Violation**: A patch named `fix-llm-streaming.patch` with no version binding, no test, no removal condition.
 
@@ -221,7 +221,7 @@ A state machine that drives PRs through iterative review rounds:
 
 ## Upstream Baseline Upgrades
 
-Since [#243](https://github.com/pawaca/dsh-edge/pull/243), `AGENTS.md` also defines how an upstream-baseline PR proceeds (0.19.0 moved to 0.2.0-rc.1, 0.19.1 to 0.2.0-rc.2, and 0.27.0 to 0.2.1-rc.2 this way):
+Since [#243](https://github.com/pawaca/dsh-edge/pull/243), `AGENTS.md` also defines how an upstream-baseline PR proceeds (0.19.0 moved to 0.2.0-rc.1, 0.19.1 to 0.2.0-rc.2, 0.27.0 to 0.2.1-rc.2, and 0.33.0 to 0.2.1-rc.3 this way):
 
 1. Before changing code, run `pnpm run upstream-parity -- docs-diff <new-version>` and record a disposition for every behavior change it lists. Since 0.28.0 ([#354](https://github.com/pawaca/dsh-edge/pull/354)) it also lists README and type-declaration (`.d.ts`) changes of every package the Edge partly serves itself (`edgeOwned` in `upstream-parity.json`), substitutes, or patches, because an upgrade alone does not bring those changes to the Edge; each needs a review of the Edge implementation.
 2. After the bump, run `pnpm run upstream-parity -- refresh` and classify every new entry until `pnpm run upstream-parity` passes (it is part of `pnpm run check`).

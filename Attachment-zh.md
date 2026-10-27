@@ -1,7 +1,7 @@
 # 附件
 上游持久化附件存储在 Edge 上的适配：图片存于 R2 或 Durable Object SQL；自 0.28.0 起，任意类型的上传文件存于工作区 VFS。
 
-上游参考：[附件文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.2/docs/subsystems/attachment.md)
+上游参考：[附件文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.3/docs/subsystems/attachment.md)
 
 ## 上游提供了什么
 附件子系统验证、归一化并持久存储用户提示中附带的图片。它遵循能力接缝模式：
