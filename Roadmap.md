@@ -1,11 +1,12 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.31.0 (upstream Harness 0.2.1-rc.2). There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which shipped as 0.27.0.
+Open issues organized by effort, impact, and dependencies. Updated as of v0.32.0 (upstream Harness 0.2.1-rc.2). There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which shipped as 0.27.0.
 
 ## Recently Completed
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| — | Changed-files card from file-tool edits (`dsh-workspace-changes` in its no-git mode, copies in the VFS, 2 MiB and 20,000-line bounds); upstream's deliverables Host half mounted, with its file-reference guidance in the system prompt | [#391](https://github.com/pawaca/dsh-edge/pull/391) | 0.32.0 |
 | [#373](https://github.com/pawaca/dsh-edge/issues/373) | `@cloudflare/computer` and computerd 0.7.0: a command finishes once its output pipes close, or 250 ms after exit when a background job holds them, so late output no longer stops the container; platform-scheduled `LegacyContainerBackend`; Computer's own output copy turned off | [#384](https://github.com/pawaca/dsh-edge/pull/384) | 0.31.0 |
 | [#371](https://github.com/pawaca/dsh-edge/issues/371) | A legacy session with more than 8 MiB of stored events is left out of the startup migration instead of failing every start; the Edge treats it as absent and keeps its rows | [#387](https://github.com/pawaca/dsh-edge/pull/387) | 0.31.0 |
 | [#358](https://github.com/pawaca/dsh-edge/issues/358) | The daily sweep frees content no file references, unused for at least a day, at most 200 blobs per run, and not while the container runs | [#386](https://github.com/pawaca/dsh-edge/pull/386) | 0.31.0 |
@@ -97,7 +98,7 @@ The four P1 gaps (`dsh-repeat-tool-reminder`, `dsh-llm-retry`, `dsh-fs-observati
 
 | Priority | Package | What it adds |
 |---|---|---|
-| P2 | `dsh-workspace-changes` | Per-turn changed files and diffs for the deliverables panel (see [Deliverables](Deliverables)); the client only needs `workspaceChanges.{summary,diff}`, which the Edge can serve over the VFS and `@cloudflare/computer/git` |
+| P3 | `dsh-workspace-changes` (shell and container) | The changed-files card lists file-tool edits since 0.32.0 (see [Deliverables](Deliverables)); files changed only through `bash` or in the Linux container need a turn-start view of the VFS (its `rev` counter plus each changed file's turn-start content) |
 | P2 | `dsh-office-to-pdf` | Office preview in the document panel, which now shows the service as unavailable; Container deployments only, with LibreOffice in the Linux container |
 | P3 | `dsh-authorization` | Device-code sign-in for `dsh-llm-pi-ai` subscription providers (not yet verified against the source) |
 | P3 | `dsh-experimental-browser-use-stagehand-native` | Browser tools through a remote browser (`cdpEndpoint`), possibly Cloudflare Browser Rendering (not yet verified) |

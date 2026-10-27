@@ -1,11 +1,12 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.31.0（上游 Harness 0.2.1-rc.2）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级最终以 0.27.0 发布。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.32.0（上游 Harness 0.2.1-rc.2）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级最终以 0.27.0 发布。
 
 ## 近期已完成
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
+| — | 来自文件工具编辑的变更文件卡片（`dsh-workspace-changes` 的无 git 模式，副本存于 VFS，2 MiB 与 20,000 行上限）；原样挂载上游交付物 Host 部分，并在系统提示中加入其文件引用说明 | [#391](https://github.com/pawaca/dsh-edge/pull/391) | 0.32.0 |
 | [#373](https://github.com/pawaca/dsh-edge/issues/373) | `@cloudflare/computer` 和 computerd 升到 0.7.0：命令在输出管道关闭后结束，若后台任务仍占着管道则在退出 250 ms 后结束，晚到的输出不再让容器停止；使用平台调度的 `LegacyContainerBackend`；关闭 Computer 自带的输出副本 | [#384](https://github.com/pawaca/dsh-edge/pull/384) | 0.31.0 |
 | [#371](https://github.com/pawaca/dsh-edge/issues/371) | 已存事件数据超过 8 MiB 的旧格式会话不参与启动迁移，不再让每次启动都失败；Edge 把它视为不存在并保留其行 | [#387](https://github.com/pawaca/dsh-edge/pull/387) | 0.31.0 |
 | [#358](https://github.com/pawaca/dsh-edge/issues/358) | 每日清扫释放没有文件引用、闲置至少一天的内容，每次最多 200 个 blob，容器运行时不清理 | [#386](https://github.com/pawaca/dsh-edge/pull/386) | 0.31.0 |
@@ -97,7 +98,7 @@ Edge 尚未挂载的上游 0.2.1-rc.2 包，来自 `apps/dsh-edge/upstream-parit
 
 | 优先级 | 包 | 带来什么 |
 |---|---|---|
-| P2 | `dsh-workspace-changes` | 交付物面板的每轮改动文件与 diff（见[交付物](Deliverables-zh)）；客户端只需要 `workspaceChanges.{summary,diff}`，Edge 可以基于 VFS 和 `@cloudflare/computer/git` 提供 |
+| P3 | `dsh-workspace-changes`（shell 与容器） | 自 0.32.0 起变更文件卡片列出文件工具的编辑（见[交付物](Deliverables-zh)）；只通过 `bash` 或在 Linux 容器中改动的文件需要回合开始时的 VFS 视图（`rev` 计数器加上每个改动文件在回合开始时的内容） |
 | P2 | `dsh-office-to-pdf` | 文档面板中的 Office 预览，目前显示服务不可用；仅容器部署，在 Linux 容器里用 LibreOffice 转换 |
 | P3 | `dsh-authorization` | `dsh-llm-pi-ai` 订阅类服务商的设备码登录（尚未对照源码核实） |
 | P3 | `dsh-experimental-browser-use-stagehand-native` | 通过远程浏览器（`cdpEndpoint`）使用浏览器工具，可能接 Cloudflare Browser Rendering（尚未验证） |

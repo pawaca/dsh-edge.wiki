@@ -51,7 +51,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 - [Workflow](Workflow) / [工作流](Workflow-zh) — ⚠️ Isolated only, Standard mode
 - [Subagent](Subagent) / [子代理](Subagent-zh)
 - [Todo](Todo) / [待办列表](Todo-zh)
-- [Deliverables](Deliverables) / [交付物](Deliverables-zh) — ⚠️ Panel only
+- [Deliverables](Deliverables) / [交付物](Deliverables-zh) — ⚠️ File-tool changes only
 
 ## Policy & Interaction
 
