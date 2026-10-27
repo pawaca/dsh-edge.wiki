@@ -58,10 +58,10 @@ Cloudflare Workers 不能 spawn 子进程。Edge 的轻量 shell 是 **just-bash
 
 ### 超过上限的输出
 
-从 0.29.0 起（[#345](https://github.com/pawaca/dsh-edge/issues/345)，[#369](https://github.com/pawaca/dsh-edge/pull/369)），与上游 `bash-local` 一致，命令的输出超过上限后会继续运行。每个流内联保留最后 64,000 字节，并把整个流保存到 `/workspace/.spill/bash-<execution>.<stream>.txt`，每个流最多 16 MiB（上游允许 64 MiB；VFS 不会释放已删除的字节，[#358](https://github.com/pawaca/dsh-edge/issues/358)）。内存只占尾部加每个流 1 MiB 的写入队列，因为写 spill 时会暂停读取输出；未超过上限的输出不写任何文件。结果按上游格式呈现：stdout、`[stderr]` 段、每个流的 `[output truncated; full output: <path>]`、`[timed out after Nms]`，最后是 `[exit code: N]`；终端卡片会显示工作目录。超过上限的 `timeoutMs` 会像上游一样被降到上限。
+从 0.29.0 起（[#345](https://github.com/pawaca/dsh-edge/issues/345)，[#369](https://github.com/pawaca/dsh-edge/pull/369)），与上游 `bash-local` 一致，命令的输出超过上限后会继续运行。每个流内联保留最后 64,000 字节，并把整个流保存到 `/workspace/.spill/bash-<execution>.<stream>.txt`，每个流最多 16 MiB（上游允许 64 MiB；自 0.31.0 起，已删除 spill 的字节闲置一天后由每日清扫释放，[#358](https://github.com/pawaca/dsh-edge/issues/358)）。内存只占尾部加每个流 1 MiB 的写入队列，因为写 spill 时会暂停读取输出；未超过上限的输出不写任何文件。结果按上游格式呈现：stdout、`[stderr]` 段、每个流的 `[output truncated; full output: <path>]`、`[timed out after Nms]`，最后是 `[exit code: N]`；终端卡片会显示工作目录。超过上限的 `timeoutMs` 会像上游一样被降到上限。
 
   - **轻量 shell**：just-bash 一次性返回命令的完整输出，所以输出超过 8 MiB 时仍会停止命令（exit 126，`[stopped: …]`）。
-  - **Container**：computerd 0.3.1 在命令的进程退出时就结束这条命令，而此时管道里可能还有输出。当 Durable Object 读取的速度慢于命令写出的速度时，晚到的输出会让 computerd 抛出 `append after exit` 并退出，容器随之重启。在 Cloudflare 上，几百 KB 的一次性输出通常会这样失败（[#373](https://github.com/pawaca/dsh-edge/issues/373)）；修复是上游的 [cloudflare/computer#260](https://github.com/cloudflare/computer/pull/260)，尚未发布。把大量输出重定向到容器内的文件（`npm install > /tmp/install.log 2>&1; tail -n 50 /tmp/install.log`）可以避开。
+  - **Container**：自 0.31.0 起（[#384](https://github.com/pawaca/dsh-edge/pull/384)，关闭 [#373](https://github.com/pawaca/dsh-edge/issues/373)），容器运行 computerd 0.7.0，其中包含上游的 [cloudflare/computer#260](https://github.com/cloudflare/computer/pull/260)。命令在两个输出管道都关闭后结束；如果用 `&` 启动的后台任务仍占着管道，则在 shell 退出 250 ms（`exitDrainMs`）后结束，该任务之后写出的输出会被丢弃，容器继续运行。computerd 0.3.1 在命令的进程退出时就结束命令，遇到之后才到达的输出会抛出 `append after exit`，导致容器停止：在 Cloudflare 上，几百 KB 的一次性输出通常会这样失败。staging 实测：`seq 1 60000` 以退出码 0 返回；一个在 shell 退出后写出 200,000 行的后台任务不会让容器重启。
 
 ### Shell 设置卡片
 

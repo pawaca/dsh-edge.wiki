@@ -107,7 +107,7 @@ Web 客户端把图片放在 10 MiB 的 prompt 请求体中发送，所以单张
 | 回执保留 | 7 天 |
 | 写入行数 | 每个 512 KiB 块约 5.3 行，每次上传另加约 35 行；64 MiB 文件约 720 行；被拒绝的上传不写入（在 workerd 中测得） |
 
-Worker 和 Durable Object 都不会把整个上传文件放进内存。文件不计入 DO 后端 64 MB 的图片上限。VFS 从不释放被删除或被覆盖文件的字节，中途中断的上传会保留已写入的块（[#358](https://github.com/pawaca/dsh-edge/issues/358)）。
+Worker 和 Durable Object 都不会把整个上传文件放进内存。文件不计入 DO 后端 64 MB 的图片上限。自 0.31.0 起，被替换的上传的字节，以及中途中断的上传留下的块，在闲置一天后由每日清扫释放（[#358](https://github.com/pawaca/dsh-edge/issues/358)；见[文件系统](Filesystem-zh)）。
 
 ### R2 写入路径
 `saveImage()` 完全解码图片进行验证，计算 SHA-256，然后通过 `bucket.put()` 写入，摘要同时作为键路径和 R2 校验和。相同内容（相同 SHA-256）覆盖时写入相同字节——幂等。

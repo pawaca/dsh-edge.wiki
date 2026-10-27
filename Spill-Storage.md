@@ -25,7 +25,7 @@ Upstream `dsh-spill-local` deletes spills older than its `cleanupPeriodDays` (30
  - The next sweep is due a day later once a pass has read to the end of the directory, or an hour later while a pass is unfinished (`nextSpillSweep`). The state is one KV value, `dsh-edge:spill-swept-at` = `{at, cursor, complete}`, written once per sweep.
  - Best effort: a missing directory or a failed delete is skipped, and a failed sweep retries an hour later.
 
-Deleting a spill frees its directory entry but not its bytes, because the VFS never deletes content blobs ([#358](https://github.com/pawaca/dsh-edge/issues/358); see [Filesystem](Filesystem)).
+Since 0.31.0 the same daily sweep then frees the bytes that deleted files leave behind, including these spills' ([#386](https://github.com/pawaca/dsh-edge/pull/386), closes [#358](https://github.com/pawaca/dsh-edge/issues/358); see [Filesystem](Filesystem)).
 
 ### **Extension** Bash output spills (0.29.0)
 Since 0.29.0 ([#369](https://github.com/pawaca/dsh-edge/pull/369)) a bash command whose output passes the Shell card's cap (64,000 bytes per stream by default) streams each whole stream to `/workspace/.spill/bash-<execution>.<stream>.txt` while it runs, as upstream `bash-local` does, instead of handing the output to `SpillPolicy` afterwards. A stream saves at most 16 MiB, past which the file keeps the start and the result says so. These files are swept with the other spills after 30 days. See [Bash](Bash).

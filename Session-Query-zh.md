@@ -30,7 +30,7 @@ Edge **没有**安装上游的 `SessionQueryEngine` 或 SQLite FTS 提供者。`
  - **有界读取**：检索沿用上面的 32 个会话窗口；`session_event_read` 读取事件及其相邻事件时按每页最多 4 MiB 分页，并在加载每一行前先检查大小；标题取自会话摘要行。
  - **上限**：`session_event_trace` 拒绝超过 10,000 个事件或 8 Mi 已存字符的会话，`session_trace` 拒绝存有超过 2,000 个会话的实例。
  - **访问范围**：上游按工作目录判断访问权限，而 Edge 的每个会话都从 `/workspace` 开始，所以同一实例中的每个会话都能读取其他所有会话。
- - 读取以早期格式存储的会话时，会先在内存中迁移它的整段日志（[#371](https://github.com/pawaca/dsh-edge/issues/371)）。
+ - 以早期格式存储的会话在启动时迁移。自 0.31.0 起，事件数据超过 8 MiB 的会话保持原样，并被视为不存在（[#371](https://github.com/pawaca/dsh-edge/issues/371)；见[会话持久化](Session-Persistence-zh)）。
 
 ## Edge 没有改什么
 

@@ -33,7 +33,7 @@
 | 产品 | 能力 | 所需计划 |
 |---|---|---|
 | **Cloudflare Containers** | 自 0.18.0 起用于 "+ Work on code projects" 能力：附加到实例 Durable Object 的 Linux 容器，通过 bash 路由到达。 | Workers Paid |
-| Cloudflare Computer | 提供 Edge 的 workspace、just-bash 接入的后端接口（Edge 自己的 `DirectShellBackend`、Computer 的 `WorkerShellBackend`），以及在容器中执行命令的 Container 后端和 `computerd`。 | Free（已包含） |
+| Cloudflare Computer | 提供 Edge 的 workspace、just-bash 接入的后端接口（Edge 自己的 `DirectShellBackend`、Computer 的 `WorkerShellBackend`），以及在容器中执行命令的 Container 后端和 `computerd`。自 0.31.0 起两者都是 0.7.0，Edge 使用由平台调度的 `LegacyContainerBackend`：Computer 较新的 `ContainerBackend` 需要 `durable_object` 调度策略，这要求新的 Durable Object 类，会把每个实例已存储的数据留在旧类中（[#385](https://github.com/pawaca/dsh-edge/issues/385)）。 | Free（已包含） |
 
 **为何不走上游接缝**：上游让模型使用原生程序的入口是 bash 工具，而不是 `ctx.subprocess`。把 bash 命令路由到容器，模型无需 `ContainerSubprocessProvider` 就能使用真正的 Linux 程序。容器中每条命令都运行到结束；它不向其他插件暴露 `spawn()`、`spawnTerminal()`、长生命周期进程或树级终止。
 

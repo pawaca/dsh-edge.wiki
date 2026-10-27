@@ -58,7 +58,7 @@
 
 ### 补丁：冷缓存下的路径查找（0.21.0）
 
-Computer 的 VFS 用一条递归 SQL 查询解析路径，并在内存中保留最多 8,192 个已解析的路径。在 `@cloudflare/computer` 0.3.1 中，这条查询的连接顺序让 SQLite 只按父目录查找目录条目，所以缓存为空时（新启动或被回收的 Durable Object），路径的每一层都会读取该目录的全部条目。自 0.21.0 起（[#274](https://github.com/pawaca/dsh-edge/pull/274)），Edge 保留一处只改这条查询的补丁（`CROSS JOIN`），让查找使用完整的 `(parent_inode, name)` 键。冷缓存下，搜索 1,000 个文件的内容从读取 491,163 行降到 41,637 行，列出它们从 10,175 行降到 2,654 行；结果不变。当已发布的库不再需要这个补丁时，`tests/vfs-resolve-plan.spec.ts` 会失败。
+Computer 的 VFS 用一条递归 SQL 查询解析路径，并在内存中保留最多 8,192 个已解析的路径。在 `@cloudflare/computer` 0.3.1 以及 0.7.0 中，这条查询的连接顺序让 SQLite 只按父目录查找目录条目，所以缓存为空时（新启动或被回收的 Durable Object），路径的每一层都会读取该目录的全部条目。自 0.21.0 起（[#274](https://github.com/pawaca/dsh-edge/pull/274)），Edge 保留一处只改这条查询的补丁（`CROSS JOIN`），让查找使用完整的 `(parent_inode, name)` 键。冷缓存下，搜索 1,000 个文件的内容从读取 491,163 行降到 41,637 行，列出它们从 10,175 行降到 2,654 行；结果不变。当已发布的库不再需要这个补丁时，`tests/vfs-resolve-plan.spec.ts` 会失败。
 
 ## Edge 没有改什么
 
@@ -76,7 +76,16 @@ Computer 的 VFS 用一条递归 SQL 查询解析路径，并在内存中保留�
 
 ### 删除的字节不会回收
 
-`@cloudflare/computer` 0.3.1 从不删除内容 blob（`vfs_blobs` / `vfs_blob_bytes`）：被删除或被覆盖的文件失去块链接，但字节仍留在存储中。对一个 1 MiB 文件测得：删除后其块链接从 2 降到 0，blob 字节仍为 1,048,576。Spill 清理和上传暂存同样受影响：中途中断的上传会保留已写入的块。见 [#358](https://github.com/pawaca/dsh-edge/issues/358)。
+`@cloudflare/computer` 从不删除内容 blob（`vfs_blobs` / `vfs_blob_bytes`），0.3.1 如此，0.7.0 仍然如此：被删除或被覆盖的文件失去块链接，但字节仍留在存储中。对一个 1 MiB 文件测得：删除后其块链接从 2 降到 0，blob 字节仍为 1,048,576。
+
+自 0.31.0 起（[#386](https://github.com/pawaca/dsh-edge/pull/386)，关闭 [#358](https://github.com/pawaca/dsh-edge/issues/358)），Edge 在每日 spill 清扫中回收这些字节（`src/edge-vfs-reclaim.ts`）：
+- **删除什么：**没有任何 `vfs_chunks` 行引用、且 `last_seen` 早于一天前的 blob。流式写入会先暂存块再建立链接，容器拉取也会先暂存内容再应用条目；每次暂存都会刷新 `last_seen`。
+- **何时运行：**每次清扫处理一页；Linux 容器运行时跳过，因为拉取可能正处于找到 blob 与建立链接之间。
+- **上限：**每页最多按 hash 顺序读取 1,000 个 blob、删除 200 个，下一次清扫从读到的最后一个 blob 之后继续。每次引用检查都是在覆盖索引 `vfs_chunks_by_hash` 上的一次定位，找到第一个引用即停止，因此每页最多读取约 2,000 行。
+- **版本锁定：**只在 VFS 结构版本 10 上运行。`tests/edge-vfs-reclaim.spec.ts` 锁定了它对已安装 Computer 的假设（结构版本、Computer 自身从不删除 blob、每次写 blob 都刷新 `last_seen`、只有 `vfs_chunks` 引用 blob），Computer 升级若改变其中任何一点，CI 就会失败。
+- **实测：**`tests/vfs-reclaim.probe.mjs` 在 Workers 运行时中运行它，Direct 和 Isolated 两种模式都测过。被删除文件的 938,890 字节被释放，保留的文件能完整读回。
+
+Computer 0.7.0 还会在首次打开时把 VFS 结构版本从 8 升到 10（`vfs_changes.prior`、`_vfs_mounts.version`）。0.30 拒绝版本 10，因此从 0.31 回滚的实例无法读取其工作区。
 
 ### 流式 vs 缓冲读取
 

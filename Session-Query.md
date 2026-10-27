@@ -30,7 +30,7 @@ Since 0.29.0 ([#362](https://github.com/pawaca/dsh-edge/issues/362), [#367](http
  - **Bounded reads**: search keeps the 32-session window above; `session_event_read` takes the event and its neighbors in pages of at most 4 MiB, checking each row's size before loading it; titles come from the session summary row.
  - **Caps**: `session_event_trace` refuses a stored session over 10,000 events or 8 Mi stored characters, and `session_trace` refuses an instance with more than 2,000 stored sessions.
  - **Access**: upstream checks access by working directory, and every Edge session starts in `/workspace`, so every session of an instance can read every other.
- - Reading a session stored in an earlier format migrates its whole log in memory first ([#371](https://github.com/pawaca/dsh-edge/issues/371)).
+ - A session stored in an earlier format is migrated at startup. Since 0.31.0 one with more than 8 MiB of events is left as stored and treated as absent ([#371](https://github.com/pawaca/dsh-edge/issues/371); see [Session Persistence](Session-Persistence)).
 
 ## What Edge Did NOT Change
 

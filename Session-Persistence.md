@@ -50,6 +50,14 @@ Consecutive `assistant/chunk` events are compressed into single storage rows via
 ### **Replacement** Format migration
 `migrateStoredSessions()` converts every stored session in an older format (V0–V3) to V4 when the Durable Object starts, using the upstream catalog. Each parent's restore receives its subagent children's catalog evidence, read from DO SQL before any write. All sessions are first restored without writing (preflight); the writes then commit in one transaction with the summary repair. Only rows that differ from the stored ones are rewritten, unless rebuilding the event table costs fewer writes (0.19.0, [#244](https://github.com/pawaca/dsh-edge/pull/244)). V0 sessions require a special `reorderV0SurfaceEvents()` pass before migration. See [Session Format](Session-Format) for the steps and measured cost.
 
+**Migration size limit (0.31.0).** Upstream's `SessionFormatRestore` only returns the converted log from `finish()`, so a migration holds about four times its stored event data in memory (measured under a 128 MiB heap: 22 MiB migrated, 26 MiB ran out). Since 0.31.0 ([#387](https://github.com/pawaca/dsh-edge/pull/387), closes [#371](https://github.com/pawaca/dsh-edge/issues/371)) the rules for a legacy session with more than 8 MiB of stored event data are:
+- **Measured first:** the size comes from one SQLite aggregate, before anything is decoded.
+- **Skipped at startup:** the session is left out of the startup migration with a warning in the Worker log, so it no longer fails every start; the other sessions migrate as before.
+- **Never decoded:** any decode of its log refuses it with `SessionFormatUnsupportedError`.
+- **Treated as absent:** the summary join excludes it before any `LIMIT`, so it is unlisted, list pages stay full, and reads by id answer not found.
+- **No rebuild:** the event-table rebuild is ruled out while a session is skipped, so its rows are never dropped.
+- **Kept:** its header and events stay unchanged in the Durable Object.
+
 ### **Replacement** Materialized summaries
 `dsh_session_summaries` stores precomputed session-list metadata (updated_at, last_prompt_at, last_seq, blank, title, and since 0.30.0 event_types). Updated atomically inside `appendBatch()`'s transaction via `updateSummaryFromBatch()`. List operations read via `SESSION_SUMMARY_MATERIALIZED` — a single JOIN, no subqueries. The subquery-based `SESSION_SUMMARY_SELECT` exists only inside `recomputeSummary()` for boot-time stale-row repair.
 

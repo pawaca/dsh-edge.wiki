@@ -1,11 +1,14 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.30.0 (upstream Harness 0.2.1-rc.2). There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which shipped as 0.27.0.
+Open issues organized by effort, impact, and dependencies. Updated as of v0.31.0 (upstream Harness 0.2.1-rc.2). There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which shipped as 0.27.0.
 
 ## Recently Completed
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| [#373](https://github.com/pawaca/dsh-edge/issues/373) | `@cloudflare/computer` and computerd 0.7.0: a command finishes once its output pipes close, or 250 ms after exit when a background job holds them, so late output no longer stops the container; platform-scheduled `LegacyContainerBackend`; Computer's own output copy turned off | [#384](https://github.com/pawaca/dsh-edge/pull/384) | 0.31.0 |
+| [#371](https://github.com/pawaca/dsh-edge/issues/371) | A legacy session with more than 8 MiB of stored events is left out of the startup migration instead of failing every start; the Edge treats it as absent and keeps its rows | [#387](https://github.com/pawaca/dsh-edge/pull/387) | 0.31.0 |
+| [#358](https://github.com/pawaca/dsh-edge/issues/358) | The daily sweep frees content no file references, unused for at least a day, at most 200 blobs per run, and not while the container runs | [#386](https://github.com/pawaca/dsh-edge/pull/386) | 0.31.0 |
 | [#348](https://github.com/pawaca/dsh-edge/issues/348) | Image optimization with the Cloudflare Images binding: PNG, JPEG, WebP, and GIF (first frame), up to 8,192 px a side, 64 megapixels, and 7 MiB each, 8 per message; a PNG or JPEG within 2048 × 2048 pixels and 4 MiB with no EXIF rotation stored as sent, anything else transformed to JPEG or WebP; without the binding the limits are unchanged | [#381](https://github.com/pawaca/dsh-edge/pull/381) | 0.30.0 |
 | [#353](https://github.com/pawaca/dsh-edge/issues/353) | Upstream's skill catalog is the single answer for `skills/list`, rechecking skill roots first and working on resident sessions; recursive `@file` completion ported from `dsh-file-reference-local` (fuzzy ranking, excluded directories, at most 10,000 entries per index) | [#380](https://github.com/pawaca/dsh-edge/pull/380) | 0.30.0 |
 | [#350](https://github.com/pawaca/dsh-edge/issues/350) | Upstream's storage contract enforced in Durable Object persistence: stored events validated on read, contiguous lossless-JSON appends, bounded reads, and event types recorded in the session summary so a write open reads one row; two deviations left to [#379](https://github.com/pawaca/dsh-edge/issues/379) | [#378](https://github.com/pawaca/dsh-edge/pull/378) | 0.30.0 |
@@ -79,12 +82,11 @@ Open issues organized by effort, impact, and dependencies. Updated as of v0.30.0
 
 ## Planned
 
-The six issues from the 0.28 drift audit of the packages the Edge partly serves or replaces ([#340](https://github.com/pawaca/dsh-edge/issues/340)) shipped in 0.30.0. Next:
+The six issues from the 0.28 drift audit of the packages the Edge partly serves or replaces ([#340](https://github.com/pawaca/dsh-edge/issues/340)) shipped in 0.30.0, and the Computer upgrade, migration bound, and content reclaim in 0.31.0. Next:
 
 | # | Title | Target |
 |---|---|---|
-| [#373](https://github.com/pawaca/dsh-edge/issues/373) | Upgrade `@cloudflare/computer` (and computerd) from 0.3.1 to 0.7.0, which carries [cloudflare/computer#260](https://github.com/cloudflare/computer/pull/260) (merged and released in 0.7.0): computerd 0.3.1 ends a command on `exit` and throws `append after exit` on late output, which stops the container. The upgrade should also weigh upstream's own command-output spill ([cloudflare/computer#204](https://github.com/cloudflare/computer/pull/204)) against the Edge's, and evaluate whether 0.7.0 reclaims deleted file content ([#358](https://github.com/pawaca/dsh-edge/issues/358)) | 0.31 |
-| [#371](https://github.com/pawaca/dsh-edge/issues/371) | Bound the memory of the stored-session format migration: reading a session stored in an earlier format migrates its whole log in memory first | 0.31 |
+| [#385](https://github.com/pawaca/dsh-edge/issues/385) | Evaluate Computer's `durable_object`-scheduled `ContainerBackend`: it needs a new Durable Object class (storage is not transferred), the policy is in public beta, and Docker Hub images must be pushed to each account's Cloudflare Registry. Revisit when the policy is GA and existing applications can be converted | — |
 | [#379](https://github.com/pawaca/dsh-edge/issues/379) | Materialize created sessions lazily, as upstream's persistence contract does (the header row is written at create; an empty created session is kept as a blank). Low priority | — |
 
 ## Upstream Parity Gaps
@@ -102,7 +104,7 @@ The four P1 gaps (`dsh-repeat-tool-reminder`, `dsh-llm-retry`, `dsh-fs-observati
 
 The 2026-10-11 source review of the parity table corrected 17 hasty decisions (among them `dsh-llm-pi-ai`, now mounted, and `dsh-shell-env`, `dsh-office-to-pdf`, `dsh-authorization`, and browser tools, previously marked not applicable or declined) and rewrote about 16 reasons; a source audit for 0.28.0 corrected the reasons of 27 more ([#342](https://github.com/pawaca/dsh-edge/pull/342)). The terminal stack ([#99](https://github.com/pawaca/dsh-edge/issues/99)) is blocked by the `ctx.subprocess` seam rather than by Workers; a PTY sidecar in the Container image could serve it and would also open the way to LSP ([#101](https://github.com/pawaca/dsh-edge/issues/101)).
 
-Known limitations: rolling back to 0.26 after upgrading to 0.27 is not supported once a session has recorded a working-directory change, nor to 0.18 after upgrading from it; the Agent presets page intro mentions upstream's Creator mode, which the Edge does not offer; the workspace VFS never frees the bytes of a deleted or overwritten file ([#358](https://github.com/pawaca/dsh-edge/issues/358)); commands that run in the Linux container do not see uploaded files under `/.dsh`; in the Linux container a burst of a few hundred KB of output stops the container until the Computer upgrade that carries cloudflare/computer#260, released in `@cloudflare/computer` 0.7.0 and planned for 0.31 ([#373](https://github.com/pawaca/dsh-edge/issues/373)); an image is limited to 7 MiB where upstream allows 20 MiB, because the Web client sends it inside the 10 MiB prompt body; `@file` completion indexes at most 10,000 entries per working directory (upstream: 50,000), and a bare query finds a file uploaded or written through the owner API only after the next tool result.
+Known limitations: rolling back to 0.26 after upgrading to 0.27 is not supported once a session has recorded a working-directory change, nor to 0.18 after upgrading from it; the Agent presets page intro mentions upstream's Creator mode, which the Edge does not offer; rolling back to 0.30 after upgrading to 0.31 is not supported, because Computer 0.7.0 moves the workspace VFS schema to version 10, which 0.30 refuses; a deleted file's bytes are freed only after a day unused and not while the container runs ([#358](https://github.com/pawaca/dsh-edge/issues/358)); commands that run in the Linux container do not see uploaded files under `/.dsh`; a legacy session with more than 8 MiB of stored events cannot be opened on the Edge ([#371](https://github.com/pawaca/dsh-edge/issues/371)); an image is limited to 7 MiB where upstream allows 20 MiB, because the Web client sends it inside the 10 MiB prompt body; `@file` completion indexes at most 10,000 entries per working directory (upstream: 50,000), and a bare query finds a file uploaded or written through the owner API only after the next tool result.
 
 ## Tier 1 — Moderate Integration
 
@@ -120,7 +122,6 @@ Requires investigating Cloudflare products, upstream dependency graphs, or signi
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | Session Query — DO SQL FTS5 | None | All | Week |
-| [#358](https://github.com/pawaca/dsh-edge/issues/358) | Reclaim the bytes of deleted and overwritten workspace files | `@cloudflare/computer` 0.3.1 never deletes content blobs (`vfs_blobs`, `vfs_blob_bytes`): deleting a 1 MiB file dropped its chunk links from 2 to 0 while its 1,048,576 blob bytes stayed. Affects spill cleanup, overwritten files, and interrupted uploads. To be evaluated with the 0.31 Computer upgrade ([#373](https://github.com/pawaca/dsh-edge/issues/373)) | All | — |
 | [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | Upstream publication of an ApiProxyService package: `dsh-host-apiproxy` stops at 0.1.1-rc.2 and is absent through 0.2.1-rc.2. The dependencies the issue listed are met (directory picker #139, subagents #105, user questions #107); session query still scans a window (#92) | All | Weeks |
 
 ## Tier 3 — Platform Extension

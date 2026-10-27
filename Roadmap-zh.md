@@ -1,11 +1,14 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.30.0（上游 Harness 0.2.1-rc.2）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级最终以 0.27.0 发布。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.31.0（上游 Harness 0.2.1-rc.2）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级最终以 0.27.0 发布。
 
 ## 近期已完成
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
+| [#373](https://github.com/pawaca/dsh-edge/issues/373) | `@cloudflare/computer` 和 computerd 升到 0.7.0：命令在输出管道关闭后结束，若后台任务仍占着管道则在退出 250 ms 后结束，晚到的输出不再让容器停止；使用平台调度的 `LegacyContainerBackend`；关闭 Computer 自带的输出副本 | [#384](https://github.com/pawaca/dsh-edge/pull/384) | 0.31.0 |
+| [#371](https://github.com/pawaca/dsh-edge/issues/371) | 已存事件数据超过 8 MiB 的旧格式会话不参与启动迁移，不再让每次启动都失败；Edge 把它视为不存在并保留其行 | [#387](https://github.com/pawaca/dsh-edge/pull/387) | 0.31.0 |
+| [#358](https://github.com/pawaca/dsh-edge/issues/358) | 每日清扫释放没有文件引用、闲置至少一天的内容，每次最多 200 个 blob，容器运行时不清理 | [#386](https://github.com/pawaca/dsh-edge/pull/386) | 0.31.0 |
 | [#348](https://github.com/pawaca/dsh-edge/issues/348) | 借助 Cloudflare Images 绑定优化图片：PNG、JPEG、WebP 和 GIF（第一帧），每边最多 8,192 像素、6400 万像素、每张 7 MiB，每条消息 8 张；不超过 2048 × 2048 像素和 4 MiB 且没有 EXIF 旋转的 PNG 或 JPEG 原样保存，其余转换为 JPEG 或 WebP；没有绑定时限制不变 | [#381](https://github.com/pawaca/dsh-edge/pull/381) | 0.30.0 |
 | [#353](https://github.com/pawaca/dsh-edge/issues/353) | `skills/list` 只由上游的技能目录回答，列出前先重新检查技能目录，常驻会话也可用；从 `dsh-file-reference-local` 移植递归的 `@file` 补全（模糊排序、排除目录、每个索引最多 10,000 个条目） | [#380](https://github.com/pawaca/dsh-edge/pull/380) | 0.30.0 |
 | [#350](https://github.com/pawaca/dsh-edge/issues/350) | Durable Object 持久化执行上游的存储契约：读取时校验已存事件，追加必须连续且可无损 JSON 序列化，有界读取，事件类型记在会话摘要中，写打开只读一行；两处差异留给 [#379](https://github.com/pawaca/dsh-edge/issues/379) | [#378](https://github.com/pawaca/dsh-edge/pull/378) | 0.30.0 |
@@ -79,12 +82,11 @@
 
 ## 计划
 
-0.28 对 Edge 部分自行提供或替代的包所做的偏差审计（[#340](https://github.com/pawaca/dsh-edge/issues/340)）发现的六个 issue 已在 0.30.0 发布。接下来：
+0.28 对 Edge 部分自行提供或替代的包所做的偏差审计（[#340](https://github.com/pawaca/dsh-edge/issues/340)）发现的六个 issue 已在 0.30.0 发布；Computer 升级、迁移内存上限和内容回收已在 0.31.0 发布。接下来：
 
 | # | 标题 | 目标版本 |
 |---|---|---|
-| [#373](https://github.com/pawaca/dsh-edge/issues/373) | 把 `@cloudflare/computer`（连同 computerd）从 0.3.1 升级到 0.7.0，其中包含 [cloudflare/computer#260](https://github.com/cloudflare/computer/pull/260)（已合并，并在 0.7.0 中发布）：computerd 0.3.1 在 `exit` 时结束命令，遇到晚到的输出会抛出 `append after exit`，导致容器停止。这次升级还应权衡上游自带的命令输出 spill（[cloudflare/computer#204](https://github.com/cloudflare/computer/pull/204)）与 Edge 自己的实现，并评估 0.7.0 是否会回收被删除文件的内容（[#358](https://github.com/pawaca/dsh-edge/issues/358)） | 0.31 |
-| [#371](https://github.com/pawaca/dsh-edge/issues/371) | 限制已存会话格式迁移的内存占用：读取以早期格式存储的会话时，会先在内存中迁移它的整段日志 | 0.31 |
+| [#385](https://github.com/pawaca/dsh-edge/issues/385) | 评估 Computer 由 `durable_object` 调度的 `ContainerBackend`：它需要新的 Durable Object 类（存储不会迁移），该策略仍是公开测试版，Docker Hub 镜像也要推送到每个账户的 Cloudflare Registry。等该策略正式发布且支持转换现有应用后再评估 | — |
 | [#379](https://github.com/pawaca/dsh-edge/issues/379) | 像上游的持久化契约那样延迟物化新建会话（头部行在 create 时写入；空的新建会话作为空白会话保留）。低优先级 | — |
 
 ## 上游对等缺口
@@ -102,7 +104,7 @@ Edge 尚未挂载的上游 0.2.1-rc.2 包，来自 `apps/dsh-edge/upstream-parit
 
 2026-10-11 按源码复审 parity 表，纠正了 17 条仓促的判断（包括现已挂载的 `dsh-llm-pi-ai`，以及此前标为不适用或主动不提供的 `dsh-shell-env`、`dsh-office-to-pdf`、`dsh-authorization` 和浏览器工具），并重写了约 16 条理由；0.28.0 的源码审计又纠正了 27 条理由（[#342](https://github.com/pawaca/dsh-edge/pull/342)）。终端整套（[#99](https://github.com/pawaca/dsh-edge/issues/99)）的阻碍是 `ctx.subprocess` 接口而不是 Workers 本身；在容器镜像里加 PTY sidecar 就能提供，同时为 LSP（[#101](https://github.com/pawaca/dsh-edge/issues/101)）铺路。
 
-已知限制：升级到 0.27 后，一旦某个会话记录过工作目录变更，就不支持回退到 0.26；从 0.18 升级后也不支持回退到 0.18；Agent 预设页的介绍提到了上游的 Creator 模式，Edge 不提供该模式；工作区 VFS 从不释放被删除或被覆盖文件的字节（[#358](https://github.com/pawaca/dsh-edge/issues/358)）；在 Linux 容器中运行的命令看不到 `/.dsh` 下的上传文件；在 Linux 容器中，几百 KB 的一次性输出会让容器停止，直到升级到包含 cloudflare/computer#260 的 Computer 版本，该修复已在 `@cloudflare/computer` 0.7.0 中发布，计划在 0.31 升级（[#373](https://github.com/pawaca/dsh-edge/issues/373)）；Web 客户端把图片放在 10 MiB 的 prompt 请求体中发送，所以单张图片限制为 7 MiB，而上游允许 20 MiB；`@file` 补全每个工作目录最多索引 10,000 个条目（上游为 50,000），上传的文件或通过 owner API 写入的文件要等下一次工具结果之后才能被裸查询找到。
+已知限制：升级到 0.27 后，一旦某个会话记录过工作目录变更，就不支持回退到 0.26；从 0.18 升级后也不支持回退到 0.18；Agent 预设页的介绍提到了上游的 Creator 模式，Edge 不提供该模式；升级到 0.31 后不支持回退到 0.30，因为 Computer 0.7.0 会把工作区 VFS 结构升到版本 10，而 0.30 拒绝该版本；被删除文件的字节要闲置一天后才释放，且容器运行时不释放（[#358](https://github.com/pawaca/dsh-edge/issues/358)）；在 Linux 容器中运行的命令看不到 `/.dsh` 下的上传文件；已存事件数据超过 8 MiB 的旧格式会话无法在 Edge 上打开（[#371](https://github.com/pawaca/dsh-edge/issues/371)）；Web 客户端把图片放在 10 MiB 的 prompt 请求体中发送，所以单张图片限制为 7 MiB，而上游允许 20 MiB；`@file` 补全每个工作目录最多索引 10,000 个条目（上游为 50,000），上传的文件或通过 owner API 写入的文件要等下一次工具结果之后才能被裸查询找到。
 
 ## 第一层 — 中等集成
 
@@ -120,7 +122,6 @@ Edge 尚未挂载的上游 0.2.1-rc.2 包，来自 `apps/dsh-edge/upstream-parit
 | # | 标题 | 依赖 | Plan | 工作量 |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | 会话查询 — DO SQL FTS5 | 无 | 全部 | 周 |
-| [#358](https://github.com/pawaca/dsh-edge/issues/358) | 回收被删除和被覆盖的工作区文件的字节 | `@cloudflare/computer` 0.3.1 从不删除内容 blob（`vfs_blobs`、`vfs_blob_bytes`）：删除一个 1 MiB 文件后，其块链接从 2 降到 0，而 1,048,576 字节的 blob 仍然保留。影响 spill 清理、被覆盖的文件和中断的上传。在 0.31 升级 Computer 时评估（[#373](https://github.com/pawaca/dsh-edge/issues/373)） | 全部 | — |
 | [#96](https://github.com/pawaca/dsh-edge/issues/96) | 用 ApiProxyService 替换 createEdgeApi() | 等上游发布 ApiProxyService 包：`dsh-host-apiproxy` 最新只到 0.1.1-rc.2，到 0.2.1-rc.2 为止都没有。issue 中列出的依赖已满足（目录选择器 #139、子代理 #105、用户提问 #107）；会话查询仍是扫描窗口（#92） | 全部 | 周 |
 
 ## 第三层 — 平台扩展

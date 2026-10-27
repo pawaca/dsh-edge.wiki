@@ -50,6 +50,14 @@ flush()                                        // 后端级持久性屏障
 ### **替换件** 格式迁移
 `migrateStoredSessions()` 在 Durable Object 启动时，用上游目录把所有旧格式（V0–V3）的已存 session 转换为 V4。每个父会话的还原都会拿到其子代理子会话的目录证据，这些证据在任何写入之前从 DO SQL 读取。先在不写入的情况下还原所有 session（预检），然后与摘要修复一起在单个事务中提交写入。只改写与已存行不同的行，除非重建事件表的写入更少（0.19.0，[#244](https://github.com/pawaca/dsh-edge/pull/244)）。V0 session 需要在迁移前执行特殊的 `reorderV0SurfaceEvents()` 处理。步骤和实测成本见[会话格式](Session-Format-zh)。
 
+**迁移大小上限（0.31.0）。**上游的 `SessionFormatRestore` 只通过 `finish()` 返回转换后的整份日志，因此一次迁移的内存占用约为已存事件数据的四倍（在 128 MiB 堆下实测：22 MiB 可以迁移，26 MiB 内存耗尽）。自 0.31.0 起（[#387](https://github.com/pawaca/dsh-edge/pull/387)，关闭 [#371](https://github.com/pawaca/dsh-edge/issues/371)），已存事件数据超过 8 MiB 的旧格式会话按以下规则处理：
+- **先量大小：**大小来自一条 SQLite 聚合查询，在解码任何内容之前完成。
+- **启动时跳过：**它不参与启动迁移，Worker 日志中记录警告，因此不再让每次启动都失败；其他会话照常迁移。
+- **从不解码：**对其日志的任何解码都会以 `SessionFormatUnsupportedError` 拒绝。
+- **视为不存在：**摘要连接在任何 `LIMIT` 之前就排除它，所以它不出现在列表中，列表分页保持完整，按 id 读取也回答不存在。
+- **不重建：**只要有会话被跳过，就不做事件表重建，因此它的行不会被丢弃。
+- **保留：**它的会话头和事件原样保留在 Durable Object 中。
+
 ### **替换件** 物化摘要
 `dsh_session_summaries` 存储预计算的会话列表元数据（updated_at、last_prompt_at、last_seq、blank、title，0.30.0 起还有 event_types）。在 `appendBatch()` 的事务内通过 `updateSummaryFromBatch()` 原子更新。列表操作通过 `SESSION_SUMMARY_MATERIALIZED` 读取 — 单次 JOIN，无子查询。子查询版 `SESSION_SUMMARY_SELECT` 仅用于 `recomputeSummary()` 进行启动时过期行修复。
 

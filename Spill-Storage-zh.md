@@ -25,7 +25,7 @@ Spill 存储是一项可选能力接缝，用于持久化大型工具输出并�
  - 一轮读到目录末尾后，下次清理在一天后；一轮未完成时，一小时后继续（`nextSpillSweep`）。状态是一个 KV 值 `dsh-edge:spill-swept-at` = `{at, cursor, complete}`，每次清理写一次。
  - 尽力而为：目录不存在或删除失败会被跳过，清理失败则一小时后重试。
 
-删除 spill 释放其目录条目，但不释放字节，因为 VFS 从不删除内容 blob（[#358](https://github.com/pawaca/dsh-edge/issues/358)；见[文件系统](Filesystem-zh)）。
+自 0.31.0 起，同一次每日清扫随后会释放被删除文件留下的字节，包括这些 spill 的字节（[#386](https://github.com/pawaca/dsh-edge/pull/386)，关闭 [#358](https://github.com/pawaca/dsh-edge/issues/358)；见[文件系统](Filesystem-zh)）。
 
 ### **扩展** Bash 输出的 spill（0.29.0）
 从 0.29.0 起（[#369](https://github.com/pawaca/dsh-edge/pull/369)），bash 命令的输出超过 Shell 卡片的上限（默认每个流 64,000 字节）时，会像上游 `bash-local` 一样，在命令运行期间把每个完整的流写入 `/workspace/.spill/bash-<execution>.<stream>.txt`，而不是事后交给 `SpillPolicy`。每个流最多保存 16 MiB，超过后文件只保留开头部分，结果中会注明。这些文件与其他 spill 一样在 30 天后被清理。见 [Bash](Bash-zh)。

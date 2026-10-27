@@ -107,7 +107,7 @@ The Web client sends images inside the 10 MiB prompt body, so an image is limite
 | Receipt retention | 7 days |
 | Rows written | About 5.3 per 512 KiB chunk plus about 35 per upload; a 64 MiB file is about 720 rows; a refused upload writes none (measured in workerd) |
 
-Neither the Worker nor the Durable Object holds a whole uploaded file in memory. Files do not count toward the DO backend's 64 MB image cap. The VFS never frees the bytes of a deleted or overwritten file, and an upload interrupted midway keeps the chunks it already wrote ([#358](https://github.com/pawaca/dsh-edge/issues/358)).
+Neither the Worker nor the Durable Object holds a whole uploaded file in memory. Files do not count toward the DO backend's 64 MB image cap. Since 0.31.0 the daily sweep frees the bytes of a replaced upload, and the chunks an interrupted upload left behind, once they have gone unused for a day ([#358](https://github.com/pawaca/dsh-edge/issues/358); see [Filesystem](Filesystem)).
 
 ### R2 write path
 `saveImage()` decodes the full image for validation, computes SHA-256, then writes via `bucket.put()` with the digest as both the key path and an R2 checksum. Duplicate content (same SHA-256) overwrites with identical bytes — idempotent.

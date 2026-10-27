@@ -33,7 +33,7 @@ Deployments without the container (Free/Direct, Paid/Isolated) keep just-bash on
 | Product | Capability | Plan Required |
 |---|---|---|
 | **Cloudflare Containers** | Used since 0.18.0 for the "+ Work on code projects" capability: a Linux container attached to the instance Durable Object, reached by bash routing. | Workers Paid |
-| Cloudflare Computer | Provides Edge's workspace, the backend interface just-bash plugs into (Edge's own `DirectShellBackend`, Computer's `WorkerShellBackend`), and the Container backend plus `computerd` that runs commands in the container. | Free (included) |
+| Cloudflare Computer | Provides Edge's workspace, the backend interface just-bash plugs into (Edge's own `DirectShellBackend`, Computer's `WorkerShellBackend`), and the Container backend plus `computerd` that runs commands in the container. Since 0.31.0 both are 0.7.0, and the Edge uses the platform-scheduled `LegacyContainerBackend`: Computer's newer `ContainerBackend` needs the `durable_object` scheduling policy, which requires a new Durable Object class and would leave every instance's storage behind ([#385](https://github.com/pawaca/dsh-edge/issues/385)). | Free (included) |
 
 **Why not the upstream seam**: the model-facing surface upstream uses for native programs is the bash tool, not `ctx.subprocess`. Routing bash commands to the container gives the model real Linux programs without a `ContainerSubprocessProvider`. The container runs each command to completion; it does not expose `spawn()`, `spawnTerminal()`, long-lived processes, or tree-scoped termination to other plugins.
 

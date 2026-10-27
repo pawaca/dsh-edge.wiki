@@ -58,7 +58,7 @@ Upstream's `dsh-tool-fs-search` needs the ripgrep binary through `ctx.subprocess
 
 ### Patch: path lookups on a cold cache (0.21.0)
 
-Computer's VFS resolves a path with a recursive SQL query, and keeps up to 8,192 resolved paths in memory. In `@cloudflare/computer` 0.3.1 the query's join order let SQLite look up directory entries by parent only, so with the cache cold (a new or evicted Durable Object) each path level read every entry of its directory. Since 0.21.0 ([#274](https://github.com/pawaca/dsh-edge/pull/274)) Edge retains a one-query patch (`CROSS JOIN`) so the lookup uses the full `(parent_inode, name)` key. On a cold cache, searching the contents of 1,000 files dropped from 491,163 rows read to 41,637, and listing them from 10,175 to 2,654; results are unchanged. `tests/vfs-resolve-plan.spec.ts` fails when the published library no longer needs the patch.
+Computer's VFS resolves a path with a recursive SQL query, and keeps up to 8,192 resolved paths in memory. In `@cloudflare/computer` 0.3.1 and still in 0.7.0 the query's join order let SQLite look up directory entries by parent only, so with the cache cold (a new or evicted Durable Object) each path level read every entry of its directory. Since 0.21.0 ([#274](https://github.com/pawaca/dsh-edge/pull/274)) Edge retains a one-query patch (`CROSS JOIN`) so the lookup uses the full `(parent_inode, name)` key. On a cold cache, searching the contents of 1,000 files dropped from 491,163 rows read to 41,637, and listing them from 10,175 to 2,654; results are unchanged. `tests/vfs-resolve-plan.spec.ts` fails when the published library no longer needs the patch.
 
 ## What Edge Did NOT Change
 
@@ -76,7 +76,16 @@ All file operations go through Cloudflare Computer's VFS, which is a SQLite-back
 
 ### Deleted bytes are not reclaimed
 
-`@cloudflare/computer` 0.3.1 never deletes content blobs (`vfs_blobs` / `vfs_blob_bytes`): a deleted or overwritten file loses its chunk links, but its bytes stay stored. Measured on a 1 MiB file: deleting it dropped its chunk links from 2 to 0, and the blob bytes stayed at 1,048,576. Spill cleanup and upload staging are affected the same way: an upload interrupted midway keeps the chunks it already wrote. Tracked in [#358](https://github.com/pawaca/dsh-edge/issues/358).
+`@cloudflare/computer` never deletes content blobs (`vfs_blobs` / `vfs_blob_bytes`), in 0.3.1 and still in 0.7.0: a deleted or overwritten file loses its chunk links, but its bytes stay stored. Measured on a 1 MiB file: deleting it dropped its chunk links from 2 to 0, and the blob bytes stayed at 1,048,576.
+
+Since 0.31.0 ([#386](https://github.com/pawaca/dsh-edge/pull/386), closes [#358](https://github.com/pawaca/dsh-edge/issues/358)) the Edge reclaims them in the daily spill sweep (`src/edge-vfs-reclaim.ts`):
+- **What it deletes:** blobs that no `vfs_chunks` row references and whose `last_seen` is more than a day old. A streamed write stages chunks before it links them, and a container pull stages content before it applies its entries; every stage refreshes `last_seen`.
+- **When:** one page per sweep, skipped while the Linux container is running, since a pull may sit between finding a blob and linking it.
+- **Bounds:** a page reads at most 1,000 blobs in hash order and deletes at most 200, and the next sweep continues after the last blob read. Each reference check is one seek on the covering `vfs_chunks_by_hash` index that stops at the first match, so a page reads at most about 2,000 rows.
+- **Version pin:** it runs only on VFS schema version 10. `tests/edge-vfs-reclaim.spec.ts` pins what it assumes about the installed Computer (the schema version, that Computer never deletes blobs itself, that every blob write refreshes `last_seen`, and that only `vfs_chunks` references blobs), so a Computer upgrade that changes any of it fails CI.
+- **Measured:** `tests/vfs-reclaim.probe.mjs` runs it in the Workers runtime, in both Direct and Isolated modes. A deleted file's 938,890 bytes are freed, and a kept file reads back whole.
+
+Computer 0.7.0 also moves the VFS schema from version 8 to 10 on first open (`vfs_changes.prior`, `_vfs_mounts.version`). 0.30 refuses version 10, so an instance rolled back from 0.31 cannot read its workspace.
 
 ### Streaming vs buffered reads
 
