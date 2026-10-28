@@ -52,7 +52,7 @@ Typert Remote 调用经 `handleTypertRpc()` 交给上游网关。`edge-api.ts` �
 
   - `EdgeSettingsSection`（Settings → DSH Edge）— 部署信息、发布渠道与版本检查、实例能力、Linux 容器卡片、工具权限、退出登录。
   - `EdgeMcpSection`（Settings → MCP Connectors）— Edge 的 MCP 服务器管理（见 [MCP 客户端](MCP-Client-zh)）。
-  - `EdgeViewsMenu`（0.33.0，[#394](https://github.com/pawaca/dsh-edge/pull/394)）— 注册到 `conversation.session.header.views.actions`，列出窄屏上被收出标签行的会话视图，选中即切换。所有视图都放得下时，菜单只显示一行不可点击的提示。不注册的话标题栏没有“更多”按钮，被折叠的视图就打不开。
+  - `EdgeViewsMenu`（0.33.0，[#394](https://github.com/pawaca/dsh-edge/pull/394)）— 注册到 `conversation.session.header.views.actions`，列出窄屏上被收出标签行的会话视图，选中即切换。所有视图都放得下时，菜单只显示一行不可点击的提示。不注册的话标题栏没有“更多”按钮，被折叠的视图就打不开。自 0.34.0 起（上游 rc.4，[#397](https://github.com/pawaca/dsh-edge/pull/397)），“更多”按钮名称保持不变，菜单用 `aria-current` 标出当前视图；视图标签只在名称显示不全时显示完整名称提示。
   - 对话文件链接的下载回退：包装生成的 `ctx.remote.session.openWorkspacePath`，宿主拒绝原生打开时经 `/api/workspace/file` 以浏览器下载方式提供文件（0.11.0，[#143](https://github.com/pawaca/dsh-edge/pull/143)）。
 
 原先的 `EdgeDirectoryFlow` 弹窗已在 0.11.0 移除；工作区创建改用上游 `dsh-client-ui-directory-picker-browse` 对话框（见[工作区](Workspace-zh)）。

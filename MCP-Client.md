@@ -1,7 +1,7 @@
 # MCP Client
 External tool server integration via the Model Context Protocol.
 
-Upstream reference: [MCP documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.3/docs/subsystems/mcp.md). Upstream package `@deepseek-ai/dsh-mcp-client` is not used by Edge — see below. Upstream's MCP resource discovery and reads (`@deepseek-ai/dsh-mcp-resources`) are mounted since 0.29.0; see Resources below.
+Upstream reference: [MCP documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.4/docs/subsystems/mcp.md). Upstream package `@deepseek-ai/dsh-mcp-client` is not used by Edge — see below. Upstream's MCP resource discovery and reads (`@deepseek-ai/dsh-mcp-resources`) are mounted since 0.29.0; see Resources below.
 
 ## What Upstream Provides
 

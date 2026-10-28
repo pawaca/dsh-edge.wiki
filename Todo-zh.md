@@ -1,7 +1,7 @@
 # 待办列表
 上游由模型维护的任务列表，0.21.0 起 Edge 原样挂载。
 
-上游参考：[Todo 文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.3/docs/subsystems/todo.md)
+上游参考：[Todo 文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.4/docs/subsystems/todo.md)
 
 ## 上游提供了什么
 

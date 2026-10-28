@@ -1,11 +1,12 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.33.0 (upstream Harness 0.2.1-rc.3). There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which shipped as 0.27.0.
+Open issues organized by effort, impact, and dependencies. Updated as of v0.34.0 (upstream Harness 0.2.1-rc.4). There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which shipped as 0.27.0.
 
 ## Recently Completed
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| — | Upstream baseline 0.2.1-rc.4 — no migration (session format stays V4), fixes only: View tab tooltips only for labels that overflow, and the More conversation views button keeps its plain name | [#397](https://github.com/pawaca/dsh-edge/pull/397) | 0.34.0 |
 | — | Upstream baseline 0.2.1-rc.3 — no migration (session format stays V4): the DeepSeek provider lists models from the official `/models` endpoint; the Conversation header's More menu lists the Views folded out of the tab row, through the Edge's own `EdgeViewsMenu` in place of `dsh-client-ui-entry-customization` | [#394](https://github.com/pawaca/dsh-edge/pull/394) | 0.33.0 |
 | — | Changed-files card from file-tool edits (`dsh-workspace-changes` in its no-git mode, copies in the VFS, 2 MiB and 20,000-line bounds); upstream's deliverables Host half mounted, with its file-reference guidance in the system prompt | [#391](https://github.com/pawaca/dsh-edge/pull/391) | 0.32.0 |
 | [#373](https://github.com/pawaca/dsh-edge/issues/373) | `@cloudflare/computer` and computerd 0.7.0: a command finishes once its output pipes close, or 250 ms after exit when a background job holds them, so late output no longer stops the container; platform-scheduled `LegacyContainerBackend`; Computer's own output copy turned off | [#384](https://github.com/pawaca/dsh-edge/pull/384) | 0.31.0 |
@@ -93,7 +94,7 @@ The six issues from the 0.28 drift audit of the packages the Edge partly serves 
 
 ## Upstream Parity Gaps
 
-Upstream 0.2.1-rc.3 packages the Edge does not mount yet, from `apps/dsh-edge/upstream-parity.json` (`pnpm run upstream-parity` lists every entry). No issue is filed unless one is named.
+Upstream 0.2.1-rc.4 packages the Edge does not mount yet, from `apps/dsh-edge/upstream-parity.json` (`pnpm run upstream-parity` lists every entry). No issue is filed unless one is named.
 
 The four P1 gaps (`dsh-repeat-tool-reminder`, `dsh-llm-retry`, `dsh-fs-observation-policy`, `dsh-session-checkpoint-policy`) are mounted from 0.20.0 ([#261](https://github.com/pawaca/dsh-edge/pull/261), [#262](https://github.com/pawaca/dsh-edge/pull/262), [#263](https://github.com/pawaca/dsh-edge/pull/263), [#265](https://github.com/pawaca/dsh-edge/pull/265)). `dsh-tool-session-query`, `dsh-mcp-resources`, `dsh-tool-ralph`, and the Shell settings card are mounted since 0.29.0.
 
@@ -125,7 +126,7 @@ Requires investigating Cloudflare products, upstream dependency graphs, or signi
 | # | Title | Deps | Plan | Effort |
 |---|---|---|---|---|
 | [#92](https://github.com/pawaca/dsh-edge/issues/92) | Session Query — DO SQL FTS5 | None | All | Week |
-| [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | Upstream publication of an ApiProxyService package: `dsh-host-apiproxy` stops at 0.1.1-rc.2 and is absent through 0.2.1-rc.3. The dependencies the issue listed are met (directory picker #139, subagents #105, user questions #107); session query still scans a window (#92) | All | Weeks |
+| [#96](https://github.com/pawaca/dsh-edge/issues/96) | Replace createEdgeApi() with ApiProxyService | Upstream publication of an ApiProxyService package: `dsh-host-apiproxy` stops at 0.1.1-rc.2 and is absent through 0.2.1-rc.4. The dependencies the issue listed are met (directory picker #139, subagents #105, user questions #107); session query still scans a window (#92) | All | Weeks |
 
 ## Tier 3 — Platform Extension
 
