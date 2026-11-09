@@ -1,4 +1,6 @@
 # 右侧边栏
+
+> **0.35 alpha：** 本页原有细节描述 0.34 及更早基线；新契约、能力限制与验收状态见 [Harness 0.2.2 升级](Harness-0.2.2-Upgrade-zh)。
 对话旁按会话划分的停靠区域，工作区文件、目录树、网页和子代理对话都以标签页的形式在这里打开。
 
 上游参考：[右侧边栏文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/sidebar-right)

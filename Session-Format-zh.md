@@ -1,4 +1,6 @@
 # 会话格式
+
+> **0.35 alpha：** 本页原有细节描述 0.34 及更早基线；新契约、能力限制与验收状态见 [Harness 0.2.2 升级](Harness-0.2.2-Upgrade-zh)。
 上游会话格式迁移系统的 Edge 集成。
 
 上游参考: [Session Format](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session)

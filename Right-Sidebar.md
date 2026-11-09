@@ -1,4 +1,6 @@
 # Right Sidebar
+
+> **0.35 alpha:** Earlier details on this page describe the 0.34 or older baseline. See [the Harness 0.2.2 upgrade](Harness-0.2.2-Upgrade) for new contracts, capability limits and acceptance status.
 The per-session docking surface beside the conversation, where workspace files, the directory tree, web pages, and subagent conversations open as tabs.
 
 Upstream reference: [Right Sidebar documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/sidebar-right)

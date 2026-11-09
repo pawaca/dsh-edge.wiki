@@ -1,4 +1,6 @@
 # Attachment
+
+> **0.35 alpha:** Earlier details on this page describe the 0.34 or older baseline. See [the Harness 0.2.2 upgrade](Harness-0.2.2-Upgrade) for new contracts, capability limits and acceptance status.
 Edge adaptation of the upstream durable attachment storage: images in R2 or Durable Object SQL, and since 0.28.0 uploaded files of any type in the workspace VFS.
 
 Upstream reference: [Attachment documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.4/docs/subsystems/attachment.md)

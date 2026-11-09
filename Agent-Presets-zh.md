@@ -1,5 +1,7 @@
 # Agent Presets
 
+> **0.35 alpha：** 本页原有细节描述 0.34 及更早基线；新契约、能力限制与验收状态见 [Harness 0.2.2 升级](Harness-0.2.2-Upgrade-zh)。
+
 Edge 以两个上游 preset id 进行静态组装 vs 上游的动态 per-session YAML preset 系统。
 
 上游参考：Core 文档中的 [`ctx.agentPresets` 注册表](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/core#ctxagentpresets--agentpresetregistry)。包：自上游 0.2.0 起为 `@deepseek-ai/dsh-agent-preset-registry` 和 `@deepseek-ai/dsh-agent-preset`（之前为 `@deepseek-ai/dsh-agent-presets`）。参见 [#43](https://github.com/pawaca/dsh-edge/issues/43)（已关闭）。

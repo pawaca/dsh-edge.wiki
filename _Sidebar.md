@@ -1,6 +1,8 @@
 ## English
 
 - [Home](Home)
+- [0.35 alpha upgrade](Harness-0.2.2-Upgrade)
+- [0.35 alpha 升级](Harness-0.2.2-Upgrade-zh)
 - **Architecture**
   - [Architecture Charter](Architecture-Charter)
 - **Core & Scope**

@@ -1,4 +1,6 @@
 # Session
+
+> **0.35 alpha:** Earlier details on this page describe the 0.34 or older baseline. See [the Harness 0.2.2 upgrade](Harness-0.2.2-Upgrade) for new contracts, capability limits and acceptance status.
 Edge adaptation of the upstream event-sourced session log.
 
 Upstream reference: [Session](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session)

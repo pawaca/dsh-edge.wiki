@@ -1,4 +1,6 @@
 # PTC Runtime
+
+> **0.35 alpha:** Earlier details on this page describe the 0.34 or older baseline. See [the Harness 0.2.2 upgrade](Harness-0.2.2-Upgrade) for new contracts, capability limits and acceptance status.
 The programmatic tool calling (PTC) runtime, called the code runtime before upstream 0.2.0. Implemented in 0.17.0 for the Isolated (Dynamic Worker) runtime ([#211](https://github.com/pawaca/dsh-edge/pull/211), [#212](https://github.com/pawaca/dsh-edge/pull/212)): TypeScript programs behind the `run_code` tool. Since 0.18.0 `run_code` is offered only in the opt-in PTC mode preset ([#235](https://github.com/pawaca/dsh-edge/pull/235)). Since 0.19.0 it follows the upstream 0.2.0 rename to `ctx.ptcRuntime` ([#244](https://github.com/pawaca/dsh-edge/pull/244)).
 
 Upstream reference: [PTC runtime documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/ptc-runtime)

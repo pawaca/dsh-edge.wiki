@@ -1,4 +1,6 @@
 # PTC 运行时
+
+> **0.35 alpha：** 本页原有细节描述 0.34 及更早基线；新契约、能力限制与验收状态见 [Harness 0.2.2 升级](Harness-0.2.2-Upgrade-zh)。
 程序化工具调用（PTC）运行时，上游 0.2.0 之前称为代码运行时。0.17.0 起在 Isolated（Dynamic Worker）运行时中实现（[#211](https://github.com/pawaca/dsh-edge/pull/211)、[#212](https://github.com/pawaca/dsh-edge/pull/212)），为 `run_code` 工具运行 TypeScript 程序。0.18.0 起 `run_code` 只在可选的 PTC 模式预设中提供（[#235](https://github.com/pawaca/dsh-edge/pull/235)）。0.19.0 起随上游 0.2.0 改名为 `ctx.ptcRuntime`（[#244](https://github.com/pawaca/dsh-edge/pull/244)）。
 
 上游参考：[PTC 运行时文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/ptc-runtime)

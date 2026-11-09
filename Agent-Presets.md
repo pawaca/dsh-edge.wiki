@@ -1,5 +1,7 @@
 # Agent Presets
 
+> **0.35 alpha:** Earlier details on this page describe the 0.34 or older baseline. See [the Harness 0.2.2 upgrade](Harness-0.2.2-Upgrade) for new contracts, capability limits and acceptance status.
+
 Edge's static assembly with two upstream preset ids vs upstream's dynamic per-session YAML presets.
 
 Upstream reference: the [`ctx.agentPresets` registry](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/core#ctxagentpresets--agentpresetregistry) in the Core documentation. Packages: `@deepseek-ai/dsh-agent-preset-registry` and `@deepseek-ai/dsh-agent-preset` since upstream 0.2.0 (`@deepseek-ai/dsh-agent-presets` before). See also [#43](https://github.com/pawaca/dsh-edge/issues/43) (closed).

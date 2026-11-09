@@ -1,4 +1,6 @@
 # 附件
+
+> **0.35 alpha：** 本页原有细节描述 0.34 及更早基线；新契约、能力限制与验收状态见 [Harness 0.2.2 升级](Harness-0.2.2-Upgrade-zh)。
 上游持久化附件存储在 Edge 上的适配：图片存于 R2 或 Durable Object SQL；自 0.28.0 起，任意类型的上传文件存于工作区 VFS。
 
 上游参考：[附件文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.4/docs/subsystems/attachment.md)
