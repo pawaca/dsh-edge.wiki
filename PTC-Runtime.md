@@ -1,6 +1,6 @@
 # PTC Runtime
 
-> **0.35 alpha:** Earlier details on this page describe the 0.34 or older baseline. See [the Harness 0.2.2 upgrade](Harness-0.2.2-Upgrade) for new contracts, capability limits and acceptance status.
+> **0.35.0:** Harness 0.2.2-rc.1 is the published baseline. See [the upgrade record](Harness-0.2.2-Upgrade) for current contracts and bounded acceptance. Version-specific implementation history below remains historical.
 The programmatic tool calling (PTC) runtime, called the code runtime before upstream 0.2.0. Implemented in 0.17.0 for the Isolated (Dynamic Worker) runtime ([#211](https://github.com/pawaca/dsh-edge/pull/211), [#212](https://github.com/pawaca/dsh-edge/pull/212)): TypeScript programs behind the `run_code` tool. Since 0.18.0 `run_code` is offered only in the opt-in PTC mode preset ([#235](https://github.com/pawaca/dsh-edge/pull/235)). Since 0.19.0 it follows the upstream 0.2.0 rename to `ctx.ptcRuntime` ([#244](https://github.com/pawaca/dsh-edge/pull/244)).
 
 Upstream reference: [PTC runtime documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/ptc-runtime)
@@ -22,12 +22,12 @@ Its `resolve` runs every program in `/workspace` under the deployment's wall-clo
 
 Since 0.30.0 ([#376](https://github.com/pawaca/dsh-edge/pull/376), closes [#352](https://github.com/pawaca/dsh-edge/issues/352)) the runtime supplies upstream's `executionInstructions`, so `run_code`'s description tells the model this environment as upstream's Node runtime describes its own: each call runs in a fresh isolate with no file system, network, process, environment, Node APIs, or imports (`tools.*` is the only I/O), within the limits below (200 tool calls, 2 MiB per tool result, 1 MiB of output, 300 seconds, 30 seconds of CPU).
 
-How tools are presented depends on the session's preset (0.18.0, [#235](https://github.com/pawaca/dsh-edge/pull/235)):
+In 0.35.0 the tool registry and executors are separate plugins:
 
-- 0.17.0 ran `ToolRuntime` in PTC mode `both` on Isolated deployments, so the model got `run_code` beside the native tools and wrapped most steps in a program.
-- Since 0.18.0 `ToolRuntime` is installed without a PTC mode option (only `maxParallelSubCalls: 4` where the Loader exists), so every deployment presents tools natively. The default preset is upstream's Standard mode (`standard`).
-- Only the upstream PTC mode preset (`ptc`) switches one session's agent scope to `run_code` through `presentAs('ptc')` (in `EdgeAgentPresets.join`, `src/agent-presets.ts`). Only deployments with the Worker Loader offer it. As upstream, PTC mode denies `workflow`, since `run_code` is the only orchestration surface.
-- The preset is chosen before a session's first turn and locked afterwards. Sessions from 0.17.0 continue in Standard mode, and their `run_code` history replays unchanged.
+- Edge mounts the native executor globally; the default preset is Standard mode (`standard`).
+- `EdgeAgentPresets.join` mounts the PTC executor once in the PTC Agent scope, with `maxParallelSubCalls: 4`. The nearest scoped executor supplies `run_code` and its SDK. It denies `workflow` and `ralph`. Only Worker Loader deployments offer this preset.
+- The preset is chosen before a Session's first turn. Historical 0.17.0 Sessions continue in Standard mode and retain their recorded `run_code` history.
+- The 0.17.0 `both` mode and the later `presentAs('ptc')` composition are historical interfaces, not the current selection mechanism.
 
 ### Why an Edge runtime
 

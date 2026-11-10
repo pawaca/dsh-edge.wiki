@@ -1,11 +1,12 @@
 # Roadmap
 
-Open issues organized by effort, impact, and dependencies. Updated as of v0.34.0 (upstream Harness 0.2.1-rc.4). There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which shipped as 0.27.0.
+Open issues organized by effort, impact, and dependencies. Updated for v0.35.0 (upstream Harness 0.2.2-rc.1); older issue descriptions retain their recorded assessment. There is no 0.25: version numbers follow release order, and that number was mistakenly held back for the upstream 0.2.1 baseline move, which shipped as 0.27.0.
 
 ## Recently Completed
 
 | # | Title | PR | Version |
 |---|---|---|---|
+| — | Harness 0.2.2-rc.1: Schedule Host API, bounded Markdown/Trajectory, native/PTC executors, attachment receipts and DB/alarm optimization; published, with limits in the [upgrade record](Harness-0.2.2-Upgrade) | [#402](https://github.com/pawaca/dsh-edge/pull/402), [#403](https://github.com/pawaca/dsh-edge/pull/403) | 0.35.0 |
 | — | Upstream baseline 0.2.1-rc.4 — no migration (session format stays V4), fixes only: View tab tooltips only for labels that overflow, and the More conversation views button keeps its plain name | [#397](https://github.com/pawaca/dsh-edge/pull/397) | 0.34.0 |
 | — | Upstream baseline 0.2.1-rc.3 — no migration (session format stays V4): the DeepSeek provider lists models from the official `/models` endpoint; the Conversation header's More menu lists the Views folded out of the tab row, through the Edge's own `EdgeViewsMenu` in place of `dsh-client-ui-entry-customization` | [#394](https://github.com/pawaca/dsh-edge/pull/394) | 0.33.0 |
 | — | Changed-files card from file-tool edits (`dsh-workspace-changes` in its no-git mode, copies in the VFS, 2 MiB and 20,000-line bounds); upstream's deliverables Host half mounted, with its file-reference guidance in the system prompt | [#391](https://github.com/pawaca/dsh-edge/pull/391) | 0.32.0 |
@@ -94,7 +95,7 @@ The six issues from the 0.28 drift audit of the packages the Edge partly serves 
 
 ## Upstream Parity Gaps
 
-Upstream 0.2.1-rc.4 packages the Edge does not mount yet, from `apps/dsh-edge/upstream-parity.json` (`pnpm run upstream-parity` lists every entry). No issue is filed unless one is named.
+Upstream 0.2.2-rc.1 packages the Edge does not mount yet, from `apps/dsh-edge/upstream-parity.json` (`pnpm run upstream-parity` lists every entry). No issue is filed unless one is named.
 
 The four P1 gaps (`dsh-repeat-tool-reminder`, `dsh-llm-retry`, `dsh-fs-observation-policy`, `dsh-session-checkpoint-policy`) are mounted from 0.20.0 ([#261](https://github.com/pawaca/dsh-edge/pull/261), [#262](https://github.com/pawaca/dsh-edge/pull/262), [#263](https://github.com/pawaca/dsh-edge/pull/263), [#265](https://github.com/pawaca/dsh-edge/pull/265)). `dsh-tool-session-query`, `dsh-mcp-resources`, `dsh-tool-ralph`, and the Shell settings card are mounted since 0.29.0.
 
@@ -108,7 +109,9 @@ The four P1 gaps (`dsh-repeat-tool-reminder`, `dsh-llm-retry`, `dsh-fs-observati
 
 The 2026-10-11 source review of the parity table corrected 17 hasty decisions (among them `dsh-llm-pi-ai`, now mounted, and `dsh-shell-env`, `dsh-office-to-pdf`, `dsh-authorization`, and browser tools, previously marked not applicable or declined) and rewrote about 16 reasons; a source audit for 0.28.0 corrected the reasons of 27 more ([#342](https://github.com/pawaca/dsh-edge/pull/342)). The terminal stack ([#99](https://github.com/pawaca/dsh-edge/issues/99)) is blocked by the `ctx.subprocess` seam rather than by Workers; a PTY sidecar in the Container image could serve it and would also open the way to LSP ([#101](https://github.com/pawaca/dsh-edge/issues/101)).
 
-Known limitations: rolling back to 0.26 after upgrading to 0.27 is not supported once a session has recorded a working-directory change, nor to 0.18 after upgrading from it; the Agent presets page intro mentions upstream's Creator mode, which the Edge does not offer; rolling back to 0.30 after upgrading to 0.31 is not supported, because Computer 0.7.0 moves the workspace VFS schema to version 10, which 0.30 refuses; a deleted file's bytes are freed only after a day unused and not while the container runs ([#358](https://github.com/pawaca/dsh-edge/issues/358)); commands that run in the Linux container do not see uploaded files under `/.dsh`; a legacy session with more than 8 MiB of stored events cannot be opened on the Edge ([#371](https://github.com/pawaca/dsh-edge/issues/371)); an image is limited to 7 MiB where upstream allows 20 MiB, because the Web client sends it inside the 10 MiB prompt body; `@file` completion indexes at most 10,000 entries per working directory (upstream: 50,000), and a bare query finds a file uploaded or written through the owner API only after the next tool result.
+Known limitations: rolling back to 0.26 after upgrading to 0.27 is not supported once a session has recorded a working-directory change, nor to 0.18 after upgrading from it; Edge does not offer upstream Creator mode; rolling back to 0.30 after upgrading to 0.31 is not supported, because Computer 0.7.0 moves the workspace VFS schema to version 10, which 0.30 refuses; a deleted file's bytes are freed only after a day unused and not while the container runs ([#358](https://github.com/pawaca/dsh-edge/issues/358)); commands that run in the Linux container do not see uploaded files under `/.dsh`; a legacy session with more than 8 MiB of stored events cannot be opened on the Edge ([#371](https://github.com/pawaca/dsh-edge/issues/371)); an image is limited to 7 MiB where upstream allows 20 MiB, because the Web client sends it inside the 10 MiB prompt body; `@file` completion indexes at most 10,000 entries per working directory (upstream: 50,000), and a bare query finds a file uploaded or written through the owner API only after the next tool result.
+
+Retained 0.35.0 limits: schedules target the original Session only; apply_patch stays disabled; long-history memory remains a capacity risk. Publication does not validate every account deployment, budget or recovery process; see the [upgrade record](Harness-0.2.2-Upgrade).
 
 ## Tier 1 — Moderate Integration
 

@@ -1,6 +1,9 @@
 # 文件系统
 
-> **0.35 alpha：** 本页原有细节描述 0.34 及更早基线；新契约、能力限制与验收状态见 [Harness 0.2.2 升级](Harness-0.2.2-Upgrade-zh)。
+> **0.35.0：** 已发布基线为 Harness 0.2.2-rc.1。当前契约和有界验收见[升级记录](Harness-0.2.2-Upgrade-zh)；下文标注旧版本的实现记录仍属于历史。
+
+0.35.0 新增 `patchText`、`deleteFile`、`moveFile` 提供方方法和删除跟踪；patch/move 文本限制为 2 MiB。`apply_patch` 工具仍关闭，`fs-observation-policy` 继续开启，与上游默认不同。这些是提供方接口，不代表新增模型工具已启用。
+
 上游文件操作子系统在 Edge 中的适配。
 
 上游参考：[文件系统](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/filesystem)

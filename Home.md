@@ -2,6 +2,8 @@
 
 Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to Cloudflare Workers.
 
+Current release / 当前版本：**0.35.0** · Harness **0.2.2-rc.1** — [Upgrade and acceptance](Harness-0.2.2-Upgrade) / [升级与验收](Harness-0.2.2-Upgrade-zh)。
+
 ## Architecture
 
 - [Architecture Charter](Architecture-Charter) / [架构宪章](Architecture-Charter-zh)
@@ -15,6 +17,8 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 ## Session & Persistence
 
 - [Session](Session) / [会话](Session-zh)
+- [Session Export](Session-Export) / [会话导出](Session-Export-zh)
+- [Trajectory](Trajectory) / [执行轨迹](Trajectory-zh)
 - [Session Format](Session-Format) / [会话格式](Session-Format-zh)
 - [Session Query](Session-Query) / [会话查询](Session-Query-zh) — ⚠️ Partial
 - [Session Reference](Session-Reference) / [会话引用](Session-Reference-zh)
@@ -35,6 +39,7 @@ Your DeepSeek Harness, anywhere — deploy a persistent personal coding agent to
 
 ## Execution & Tools
 
+- [Tool Executors](Tool-Executors) / [工具执行器](Tool-Executors-zh)
 - [Tools](Tools) / [工具](Tools-zh)
 - [Bash](Bash) / [Bash](Bash-zh)
 - [Subprocess](Subprocess) / [子进程](Subprocess-zh) — ⚠️ Linux container only (Workers Paid)

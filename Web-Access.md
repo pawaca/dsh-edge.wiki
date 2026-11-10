@@ -1,6 +1,9 @@
 # Web Access
 
-> **0.35 alpha:** Earlier details on this page describe the 0.34 or older baseline. See [the Harness 0.2.2 upgrade](Harness-0.2.2-Upgrade) for new contracts, capability limits and acceptance status.
+> **0.35.0:** Harness 0.2.2-rc.1 is the published baseline. See [the upgrade record](Harness-0.2.2-Upgrade) for current contracts and bounded acceptance. Version-specific implementation history below remains historical.
+
+0.35.0 keeps Workers-native fetch, per-hop URL checks and the existing strictly-public platform flag. URL checks do not resolve or pin DNS. Public fetching passed bounded staging acceptance; private-resolving DNS boundaries remain unverified. This does not claim live acceptance of every search provider.
+
 Edge adaptation of the upstream web search and fetch capability.
 
 Upstream reference: [Web Access documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/web)

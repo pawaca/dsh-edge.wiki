@@ -1,8 +1,7 @@
 ## English
 
 - [Home](Home)
-- [0.35 alpha upgrade](Harness-0.2.2-Upgrade)
-- [0.35 alpha 升级](Harness-0.2.2-Upgrade-zh)
+- [0.35.0 upgrade](Harness-0.2.2-Upgrade)
 - **Architecture**
   - [Architecture Charter](Architecture-Charter)
 - **Core & Scope**
@@ -11,6 +10,8 @@
   - [Agent Presets](Agent-Presets) ⚠️
 - **Session & Persistence**
   - [Session](Session)
+  - [Session Export](Session-Export)
+  - [Trajectory](Trajectory)
   - [Session Format](Session-Format)
   - [Session Query](Session-Query) ⚠️
   - [Session Reference](Session-Reference)
@@ -28,6 +29,7 @@
   - [Compaction](Compaction)
 - **Execution & Tools**
   - [Tools](Tools)
+  - [Tool Executors](Tool-Executors)
   - [Bash](Bash)
   - [Subprocess](Subprocess) ⚠️
   - [PTY Session](PTY-Session) 🚫
@@ -77,6 +79,7 @@
 ## 中文
 
 - [首页](Home)
+- [0.35.0 升级](Harness-0.2.2-Upgrade-zh)
 - **架构**
   - [架构宪章](Architecture-Charter-zh)
 - **核心与作用域**
@@ -85,6 +88,8 @@
   - [Agent Preset](Agent-Presets-zh) ⚠️
 - **会话与持久化**
   - [会话](Session-zh)
+  - [会话导出](Session-Export-zh)
+  - [执行轨迹](Trajectory-zh)
   - [会话格式](Session-Format-zh)
   - [会话查询](Session-Query-zh) ⚠️
   - [会话引用](Session-Reference-zh)
@@ -102,6 +107,7 @@
   - [压缩](Compaction-zh)
 - **执行与工具**
   - [工具](Tools-zh)
+  - [工具执行器](Tool-Executors-zh)
   - [Bash](Bash-zh)
   - [子进程](Subprocess-zh) ⚠️
   - [PTY 会话](PTY-Session-zh) 🚫

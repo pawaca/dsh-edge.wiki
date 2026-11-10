@@ -1,6 +1,9 @@
 # Web 访问
 
-> **0.35 alpha：** 本页原有细节描述 0.34 及更早基线；新契约、能力限制与验收状态见 [Harness 0.2.2 升级](Harness-0.2.2-Upgrade-zh)。
+> **0.35.0：** 已发布基线为 Harness 0.2.2-rc.1。当前契约和有界验收见[升级记录](Harness-0.2.2-Upgrade-zh)；下文标注旧版本的实现记录仍属于历史。
+
+0.35.0 保留 Workers 原生 fetch、每跳 URL 检查和现有 strictly-public 平台标记。URL 检查不解析或固定 DNS。公网抓取通过有界 staging 验收；解析到私网的 DNS 边界仍未验证，也不代表每个搜索提供方都完成了线上验收。
+
 上游 web 搜索和页面抓取能力在 Edge 中的适配。
 
 上游参考：[Web 访问文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/web)

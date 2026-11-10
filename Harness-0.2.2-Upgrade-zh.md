@@ -1,6 +1,6 @@
-# Harness 0.2.2 升级（Edge 0.35 alpha）
+# Harness 0.2.2 升级（Edge 0.35.0）
 
-Edge 0.35.0-alpha.1 使用精确版本的已发布 Harness 0.2.2-rc.1 包。这是用于 staging 验收的预发布版本，不代表已达到生产上线标准。wiki 原有的历史实现说明描述较早的 Edge 版本；本页记录 alpha 的变化。
+Edge 0.35.0 已正式发布：npm latest、git tag、GitHub Release 和 Container 镜像版本一致，使用精确版本的 Harness 0.2.2-rc.1。正式包提升了已经验收的 alpha 运行时；发布本身没有更改 staging 或生产部署。上游依赖仍是 rc.1。
 
 - **日程：**新 Host API 支持 RRULE、修订版本、分页、编辑、暂停/恢复、手动执行和投递历史。仅支持原会话目标；通过对话创建任务，不提供不受支持的手动创建和自动新建会话目标。编辑暂停任务不会恢复投递，手动执行不会消耗下一次计划。后端仍为 SQL 任务/历史与 DO alarm。
 - **会话导出：**[复制 Markdown](Session-Export-zh) 有明确限额，大历史使用已有流式 ZIP 下载。
@@ -14,6 +14,8 @@ Edge 0.35.0-alpha.1 使用精确版本的已发布 Harness 0.2.2-rc.1 包。这�
 
 软件包、Worker 和 Container 镜像按同一版本升级。保留升级前状态：同为 V4 不代表新增 RRULE 任务和普通分叉的继承投递确认支持仅替换二进制回滚。不要为了测成本而恢复线上状态。
 
-正式上线前完成指定 staging 验收。已有长历史内存压力应与候选独有回归区分，全面重做 Agent 保留策略不是 alpha 的前置条件。正常使用失败即使旧版也有，仍属于发布风险。
+指定 staging 的有界验收已经完成，包括真实界面操作、附件冷重建，以及 alarm 唤醒后的单次投递和完整回复。本地真实旧版升级通过 11 项检查；普通轮次 SQL 写入为 441 对 443，KV/alarm 写入均为 36。
 
-完整 47 包处置、精确限额和可复现验证见[双语升级记录](https://github.com/pawaca/dsh-edge/blob/dsh-edge-v0.35.0-alpha.1/docs/upgrades/0.2.2-rc.1.zh.md)和[发布说明](https://github.com/pawaca/dsh-edge/blob/dsh-edge-v0.35.0-alpha.1/docs/releases/0.35.0-alpha.1.zh.md)。
+长历史内存仍是已知容量风险：本地候选与旧版采样峰值为 170.1 / 172.9 MiB；部署验收观测最大值 83.7 MiB 不能证明最坏情况峰值安全。实际升级仍需保留恢复点并核对账户剩余预算；通用恢复工具和 Agent 保留策略重构不属于本次交付。
+
+完整 47 包处置、精确限额和可复现验证见[双语升级记录](https://github.com/pawaca/dsh-edge/blob/dsh-edge-v0.35.0/docs/upgrades/0.2.2-rc.1.zh.md)和[发布说明](https://github.com/pawaca/dsh-edge/blob/dsh-edge-v0.35.0/docs/releases/0.35.0.zh.md)。

@@ -1,9 +1,12 @@
 # 附件
 
-> **0.35 alpha：** 本页原有细节描述 0.34 及更早基线；新契约、能力限制与验收状态见 [Harness 0.2.2 升级](Harness-0.2.2-Upgrade-zh)。
+> **0.35.0：** 已发布基线为 Harness 0.2.2-rc.1。当前契约和有界验收见[升级记录](Harness-0.2.2-Upgrade-zh)；下文标注旧版本的实现记录仍属于历史。
+
+0.35.0 同时持久化暂存图片回执元数据。Durable Object 重建后，待发送的图片/文件回执可恢复到上游暂存注册表。有界 staging 验收验证了未发送文件跨冷重建后发送并由真实工具读取；这不代表最坏情况内存容量已验证。
+
 上游持久化附件存储在 Edge 上的适配：图片存于 R2 或 Durable Object SQL；自 0.28.0 起，任意类型的上传文件存于工作区 VFS。
 
-上游参考：[附件文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.4/docs/subsystems/attachment.md)
+历史上游参考（0.2.1-rc.4）：[附件文档](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.4/docs/subsystems/attachment.md)
 
 ## 上游提供了什么
 附件子系统验证、归一化并持久存储用户提示中附带的图片。它遵循能力接缝模式：
@@ -112,7 +115,7 @@ Web 客户端把图片放在 10 MiB 的 prompt 请求体中发送，所以单张
 Worker 和 Durable Object 都不会把整个上传文件放进内存。文件不计入 DO 后端 64 MB 的图片上限。自 0.31.0 起，被替换的上传的字节，以及中途中断的上传留下的块，在闲置一天后由每日清扫释放（[#358](https://github.com/pawaca/dsh-edge/issues/358)；见[文件系统](Filesystem-zh)）。
 
 ### R2 写入路径
-`saveImage()` 完全解码图片进行验证，计算 SHA-256，然后通过 `bucket.put()` 写入，摘要同时作为键路径和 R2 校验和。相同内容（相同 SHA-256）覆盖时写入相同字节——幂等。
+`saveImage()` 在本地验证限额内的 PNG/JPEG，或通过 Images binding 规范化（见上文限额），计算 SHA-256，然后通过 `bucket.put()` 写入，摘要同时作为键路径和 R2 校验和。相同内容（相同 SHA-256）覆盖时写入相同字节——幂等。
 
 ### DO SQL 写入路径
 `writeBatch()` 在 `transactionSync()` 内运行：检查存储上限、按摘要去重、插入对象元数据行、写入分块 blob 行、更新累计存储字节。64 MB 上限适用于实例中所有会话。

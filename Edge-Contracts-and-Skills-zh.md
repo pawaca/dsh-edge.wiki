@@ -49,7 +49,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 | R4 | [性能] | 禁止无界 SQL 扫描 |
 | R5 | [安全] | 凭据安全 |
 | R6 | [Cordis] | 注册后 provide |
-| R7 | [发布] | Gzip 预算 + 预构建测试 |
+| R7 | [发布] | 包体/启动预算 + 预构建测试 |
 | R8 | [发布] | 补丁纪律 |
 | R9 | [发布] | 版本身份 |
 
@@ -61,7 +61,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 **原因：** 混合版本会在原本一起设计和测试的包之间产生隐性不兼容。
 
-> ✅ **合规**：`standalone/package.json` 中 132 个 `@deepseek-ai/dsh-*` 包全部锁定 `0.2.1-rc.4`（`dshEdge.upstreamVersion`，0.34.0）。7 个上游补丁全部版本绑定。
+> ✅ **合规**：0.35.0 的 `standalone/package.json` 中 142 个直接 `@deepseek-ai/dsh-*` 依赖全部锁定 `0.2.2-rc.1`。11 个 Harness 补丁和 1 个 Cloudflare Computer 补丁均绑定对应版本。
 
 > ❌ **违规**：单独升级 `dsh-tools` 到 `0.1.2`，而其他包保持 `0.1.1-rc.2`。
 
@@ -130,15 +130,15 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 ## 发布
 
-### R7 — Gzip 预算 + 预构建测试
+### R7 — 包体/启动预算 + 预构建测试
 
-**规则：** Direct 模式必须低于 gzip 预算。发布测试必须启动预构建产物，而非源码入口。
+**规则：** Direct 和 Dynamic Worker 都受 64 MiB 未压缩包体限制，并用启动检查对照 Cloudflare 的 1 秒启动 CPU 限额。发布测试必须启动提升后的预构建产物，而不是源码入口。仓库没有压缩包体限制。
 
-**原因：** Workers 免费方案有 10 MiB 压缩限制。测试预构建产物能捕获仅在生产构建中出现的 bundler 回归。
+**原因：** 对最终产物检查，才能发现只在生产打包后出现的体积、启动和打包回归。
 
-> ✅ **合规**：`bundle-size.mjs` 超出 gzip 预算时抛出异常。快照测试运行在打包输出上。
+> ✅ **合规**：打包器校验未压缩大小；`check-startup.mjs` 测量提升后的 Worker，集成和快照测试使用预构建产物。
 
-> ❌ **违规**：通过 Vite dev server 对 `src/index.ts` 运行集成测试而非预构建 Worker。
+> ❌ **违规**：只对源码入口运行测试，就声称发布产物已验收。
 
 ### R8 — 补丁纪律
 
@@ -146,7 +146,7 @@ dsh-edge 封装已发布的 `@deepseek-ai/dsh-*` 包。上游迭代快，Edge �
 
 **原因：** 没有版本绑定文件名，补丁会静默超出其用途。没有无补丁则失败的测试，补丁变成空操作。
 
-> ✅ **合规**：`apps/dsh-edge/standalone/patches/` 下的 7 个上游补丁文件名都包含上游版本，`audit.json` 记录了每个补丁的理由和移除条件。在 0.2.1-rc.4 基线（0.34.0）上：`dsh-api-gateway`（模块级 `AbortController` 延迟创建，现在有三处使用）、`dsh-api-session-controller`（不调用 `node:fs` mkdir；冷历史激活由 Edge 负责）、`dsh-llm` 和 `dsh-repeat-tool-reminder`（不经 `node:module` 解析署名版本；0.2.1 起发布的 `dsh-repeat-tool-reminder` 包内联了该模块）、`dsh-tool-web`（不依赖全局 `document` 解析 HTML）、`dsh-web-fetch-http`（通过 Workers `fetch` 对每一跳检查公网目标）和 `dsh-workspace`（用词法路径规范化代替 `realpath`）。另有一个 `@cloudflare/computer` 补丁遵循同样的规则。0.18 的网页搜索重定向补丁已在 [#244](https://github.com/pawaca/dsh-edge/pull/244) 中删除：改由一个 Worker shim 提供 `fetch(..., { redirect: 'error' })`。
+> ✅ **合规**：0.35.0 有 11 个 Harness 0.2.2-rc.1 补丁及 1 个 `@cloudflare/computer` 0.7.0 补丁。Harness 清单为 `dsh-api-gateway`、`dsh-api-session-controller`、`dsh-llm`、`dsh-repeat-tool-reminder`、`dsh-tool-web`、`dsh-web-fetch-http`、`dsh-workspace`、`dsh-llm-deepseek`、`dsh-client-ui-schedule`、`dsh-tool-schedule`、`dsh-util-time`。每项理由、反证测试和移除条件以[版本绑定审计表](https://github.com/pawaca/dsh-edge/blob/dsh-edge-v0.35.0/apps/dsh-edge/standalone/patches/audit.json)为准。
 
 > ❌ **违规**：名为 `fix-llm-streaming.patch` 的补丁，没有版本绑定、没有测试、没有移除条件。
 
@@ -221,7 +221,7 @@ dsh-edge PR 的八项阻塞检查：
 
 ## 上游基线升级
 
-自 [#243](https://github.com/pawaca/dsh-edge/pull/243) 起，`AGENTS.md` 还规定了上游基线 PR 的流程（0.19.0 升到 0.2.0-rc.1、0.19.1 升到 0.2.0-rc.2、0.27.0 升到 0.2.1-rc.2、0.33.0 升到 0.2.1-rc.3、0.34.0 升到 0.2.1-rc.4 都是这样做的）：
+自 [#243](https://github.com/pawaca/dsh-edge/pull/243) 起，`AGENTS.md` 还规定了上游基线 PR 的流程（0.19.0 升到 0.2.0-rc.1、0.19.1 升到 0.2.0-rc.2、0.27.0 升到 0.2.1-rc.2、0.33.0 升到 0.2.1-rc.3、0.34.0 升到 0.2.1-rc.4、0.35.0 升到 0.2.2-rc.1 都是这样做的）：
 
 1. 改代码之前运行 `pnpm run upstream-parity -- docs-diff <new-version>`，并为它列出的每项行为变化记录处置方式。自 0.28.0 起（[#354](https://github.com/pawaca/dsh-edge/pull/354)），它还会列出 Edge 部分自行提供（`upstream-parity.json` 中的 `edgeOwned`）、替代或打补丁的每个包的 README 和类型声明（`.d.ts`）变化，因为仅靠升级不会把这些变化带到 Edge；每一项都需要审查对应的 Edge 实现。
 2. 升级版本后运行 `pnpm run upstream-parity -- refresh`，把每个新条目都归类，直到 `pnpm run upstream-parity` 通过（它是 `pnpm run check` 的一部分）。

@@ -1,6 +1,9 @@
 # Session
 
-> **0.35 alpha:** Earlier details on this page describe the 0.34 or older baseline. See [the Harness 0.2.2 upgrade](Harness-0.2.2-Upgrade) for new contracts, capability limits and acceptance status.
+> **0.35.0:** Harness 0.2.2-rc.1 is the published baseline. See [the upgrade record](Harness-0.2.2-Upgrade) for current contracts and bounded acceptance. Version-specific implementation history below remains historical.
+
+In 0.35.0, Session list summaries use upstream summary keys. Complete projections, including statistics and todos, remain available through the dedicated Session API. Do not infer that a projection is absent because it is omitted from a list summary.
+
 Edge adaptation of the upstream event-sourced session log.
 
 Upstream reference: [Session](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session)

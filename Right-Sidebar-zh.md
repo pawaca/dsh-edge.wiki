@@ -1,6 +1,9 @@
 # 右侧边栏
 
-> **0.35 alpha：** 本页原有细节描述 0.34 及更早基线；新契约、能力限制与验收状态见 [Harness 0.2.2 升级](Harness-0.2.2-Upgrade-zh)。
+> **0.35.0：** 已发布基线为 Harness 0.2.2-rc.1。当前契约和有界验收见[升级记录](Harness-0.2.2-Upgrade-zh)；下文标注旧版本的实现记录仍属于历史。
+
+0.35.0 保留 [Trajectory](Trajectory-zh) 视图，原始结果仅活跃期间有界保留，不可用状态明确显示。[复制 Markdown](Session-Export-zh) 有独立的事件数、字节和并发限制；大历史使用流式日志下载。
+
 对话旁按会话划分的停靠区域，工作区文件、目录树、网页和子代理对话都以标签页的形式在这里打开。
 
 上游参考：[右侧边栏文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/sidebar-right)

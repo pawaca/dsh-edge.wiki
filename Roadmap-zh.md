@@ -1,11 +1,12 @@
 # 路线图
 
-开放 issue 按工作量、影响和依赖关系组织。更新至 v0.34.0（上游 Harness 0.2.1-rc.4）。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级最终以 0.27.0 发布。
+开放 issue 按工作量、影响和依赖关系组织。更新至 v0.35.0（上游 Harness 0.2.2-rc.1）；较早 issue 描述保留当时的评估。没有 0.25 版本：版本号按发布顺序递增，这个编号当初被误留给升级到上游 0.2.1 基线，那次升级最终以 0.27.0 发布。
 
 ## 近期已完成
 
 | # | 标题 | PR | 版本 |
 |---|---|---|---|
+| — | Harness 0.2.2-rc.1：日程 Host API、有界 Markdown/Trajectory、native/PTC 执行器、附件回执和 DB/alarm 优化；已发布，限制见[升级记录](Harness-0.2.2-Upgrade-zh) | [#402](https://github.com/pawaca/dsh-edge/pull/402)、[#403](https://github.com/pawaca/dsh-edge/pull/403) | 0.35.0 |
 | — | 上游基线 0.2.1-rc.4 — 无需迁移（会话格式仍为 V4），只含修复：视图标签只在名称显示不全时显示提示，“More conversation views”按钮名称保持不变 | [#397](https://github.com/pawaca/dsh-edge/pull/397) | 0.34.0 |
 | — | 上游基线 0.2.1-rc.3 — 无需迁移（会话格式仍为 V4）：DeepSeek provider 从官方 `/models` 接口获取模型列表；会话标题栏的“更多”菜单列出标签行放不下的视图，由 Edge 自己的 `EdgeViewsMenu` 代替 `dsh-client-ui-entry-customization` | [#394](https://github.com/pawaca/dsh-edge/pull/394) | 0.33.0 |
 | — | 来自文件工具编辑的变更文件卡片（`dsh-workspace-changes` 的无 git 模式，副本存于 VFS，2 MiB 与 20,000 行上限）；原样挂载上游交付物 Host 部分，并在系统提示中加入其文件引用说明 | [#391](https://github.com/pawaca/dsh-edge/pull/391) | 0.32.0 |
@@ -94,7 +95,7 @@
 
 ## 上游对等缺口
 
-Edge 尚未挂载的上游 0.2.1-rc.4 包，来自 `apps/dsh-edge/upstream-parity.json`（`pnpm run upstream-parity` 会列出每个条目）。除非注明，否则没有对应的 issue。
+Edge 尚未挂载的上游 0.2.2-rc.1 包，来自 `apps/dsh-edge/upstream-parity.json`（`pnpm run upstream-parity` 会列出每个条目）。除非注明，否则没有对应的 issue。
 
 四个 P1 缺口（`dsh-repeat-tool-reminder`、`dsh-llm-retry`、`dsh-fs-observation-policy`、`dsh-session-checkpoint-policy`）自 0.20.0 起已挂载（[#261](https://github.com/pawaca/dsh-edge/pull/261)、[#262](https://github.com/pawaca/dsh-edge/pull/262)、[#263](https://github.com/pawaca/dsh-edge/pull/263)、[#265](https://github.com/pawaca/dsh-edge/pull/265)）。`dsh-tool-session-query`、`dsh-mcp-resources`、`dsh-tool-ralph` 和 Shell 设置卡片自 0.29.0 起已挂载。
 
@@ -108,7 +109,9 @@ Edge 尚未挂载的上游 0.2.1-rc.4 包，来自 `apps/dsh-edge/upstream-parit
 
 2026-10-11 按源码复审 parity 表，纠正了 17 条仓促的判断（包括现已挂载的 `dsh-llm-pi-ai`，以及此前标为不适用或主动不提供的 `dsh-shell-env`、`dsh-office-to-pdf`、`dsh-authorization` 和浏览器工具），并重写了约 16 条理由；0.28.0 的源码审计又纠正了 27 条理由（[#342](https://github.com/pawaca/dsh-edge/pull/342)）。终端整套（[#99](https://github.com/pawaca/dsh-edge/issues/99)）的阻碍是 `ctx.subprocess` 接口而不是 Workers 本身；在容器镜像里加 PTY sidecar 就能提供，同时为 LSP（[#101](https://github.com/pawaca/dsh-edge/issues/101)）铺路。
 
-已知限制：升级到 0.27 后，一旦某个会话记录过工作目录变更，就不支持回退到 0.26；从 0.18 升级后也不支持回退到 0.18；Agent 预设页的介绍提到了上游的 Creator 模式，Edge 不提供该模式；升级到 0.31 后不支持回退到 0.30，因为 Computer 0.7.0 会把工作区 VFS 结构升到版本 10，而 0.30 拒绝该版本；被删除文件的字节要闲置一天后才释放，且容器运行时不释放（[#358](https://github.com/pawaca/dsh-edge/issues/358)）；在 Linux 容器中运行的命令看不到 `/.dsh` 下的上传文件；已存事件数据超过 8 MiB 的旧格式会话无法在 Edge 上打开（[#371](https://github.com/pawaca/dsh-edge/issues/371)）；Web 客户端把图片放在 10 MiB 的 prompt 请求体中发送，所以单张图片限制为 7 MiB，而上游允许 20 MiB；`@file` 补全每个工作目录最多索引 10,000 个条目（上游为 50,000），上传的文件或通过 owner API 写入的文件要等下一次工具结果之后才能被裸查询找到。
+已知限制：升级到 0.27 后，一旦某个会话记录过工作目录变更，就不支持回退到 0.26；从 0.18 升级后也不支持回退到 0.18；Edge 不提供上游 Creator 模式；升级到 0.31 后不支持回退到 0.30，因为 Computer 0.7.0 会把工作区 VFS 结构升到版本 10，而 0.30 拒绝该版本；被删除文件的字节要闲置一天后才释放，且容器运行时不释放（[#358](https://github.com/pawaca/dsh-edge/issues/358)）；在 Linux 容器中运行的命令看不到 `/.dsh` 下的上传文件；已存事件数据超过 8 MiB 的旧格式会话无法在 Edge 上打开（[#371](https://github.com/pawaca/dsh-edge/issues/371)）；Web 客户端把图片放在 10 MiB 的 prompt 请求体中发送，所以单张图片限制为 7 MiB，而上游允许 20 MiB；`@file` 补全每个工作目录最多索引 10,000 个条目（上游为 50,000），上传的文件或通过 owner API 写入的文件要等下一次工具结果之后才能被裸查询找到。
+
+0.35.0 保留的限制：日程仅限原会话，apply_patch 工具关闭；长历史内存仍有容量风险。正式发布不等于完成每个账户的部署、预算与恢复验证，详见[升级记录](Harness-0.2.2-Upgrade-zh)。
 
 ## 第一层 — 中等集成
 

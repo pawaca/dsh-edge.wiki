@@ -49,7 +49,7 @@ The contracts exist to minimize merge conflicts, maximize upstream leverage, pro
 | R4 | [Perf] | No unbounded SQL scans |
 | R5 | [Security] | Credential safety |
 | R6 | [Cordis] | Provide after register |
-| R7 | [Release] | Gzip budget + prebuilt tests |
+| R7 | [Release] | Bundle/startup budgets + prebuilt tests |
 | R8 | [Release] | Patch discipline |
 | R9 | [Release] | Version identity |
 
@@ -61,7 +61,7 @@ The contracts exist to minimize merge conflicts, maximize upstream leverage, pro
 
 **Why:** Mixed versions create invisible incompatibilities between packages designed and tested together.
 
-> ✅ **Compliance**: All 132 `@deepseek-ai/dsh-*` packages in `standalone/package.json` pin to `0.2.1-rc.4` (`dshEdge.upstreamVersion`, 0.34.0). All 7 upstream patches are version-bound.
+> ✅ **Compliance**: The 0.35.0 `standalone/package.json` pins all 142 direct `@deepseek-ai/dsh-*` dependencies to `0.2.2-rc.1`. Eleven Harness patches and one Cloudflare Computer patch are bound to their respective versions.
 
 > ❌ **Violation**: Upgrading `dsh-tools` to `0.1.2` alone while leaving everything else at `0.1.1-rc.2`.
 
@@ -130,15 +130,15 @@ The contracts exist to minimize merge conflicts, maximize upstream leverage, pro
 
 ## Release
 
-### R7 — Gzip Budget + Prebuilt Tests
+### R7 — Bundle/Startup Budgets + Prebuilt Tests
 
-**Rule:** Direct mode must stay below the repository gzip budget. Release tests must start the promoted prebuilt artifacts, not source entrypoints.
+**Rule:** Both Direct and Dynamic Workers must fit the 64 MiB uncompressed bundle limit, with startup checks against Cloudflare's one-second startup CPU limit. Release tests start promoted prebuilt artifacts, not source entrypoints. The repository has no compressed-size gate.
 
-**Why:** Workers have a hard 10 MiB compressed limit. Testing prebuilt artifacts catches bundler regressions that only manifest in the production build.
+**Why:** Checking the final artifacts catches size, startup and bundling regressions that appear only in production assembly.
 
-> ✅ **Compliance**: `bundle-size.mjs` throws if gzip budget exceeded. Snapshot tests run against bundled output.
+> ✅ **Compliance**: The bundler checks uncompressed bytes; `check-startup.mjs` measures promoted Workers, and integration/snapshot tests use prebuilt artifacts.
 
-> ❌ **Violation**: Running integration tests against `src/index.ts` via Vite dev server instead of the promoted prebuilt Worker.
+> ❌ **Violation**: Claiming release-artifact acceptance from tests that only start a source entrypoint.
 
 ### R8 — Patch Discipline
 
@@ -146,7 +146,7 @@ The contracts exist to minimize merge conflicts, maximize upstream leverage, pro
 
 **Why:** Without a version-bound filename, patches silently outlive their purpose. Without a failing-without test, patches become no-ops.
 
-> ✅ **Compliance**: All 7 upstream patches under `apps/dsh-edge/standalone/patches/` carry the upstream version in their filename, and `audit.json` records each one's rationale and removal condition. On the 0.2.1-rc.4 baseline (0.34.0): `dsh-api-gateway` (lazy module-level `AbortController`, now with three use sites), `dsh-api-session-controller` (no `node:fs` mkdir; Edge owns cold-history activation), `dsh-llm` and `dsh-repeat-tool-reminder` (attribution version without `node:module`; the published `dsh-repeat-tool-reminder` bundle inlines that module since 0.2.1), `dsh-tool-web` (HTML parsing without a global `document`), `dsh-web-fetch-http` (public-target checks per hop over the Workers `fetch`), and `dsh-workspace` (lexical path normalization instead of `realpath`). A separate `@cloudflare/computer` patch follows the same rule. The 0.18 web-search redirect patch was dropped in [#244](https://github.com/pawaca/dsh-edge/pull/244): one Worker shim serves `fetch(..., { redirect: 'error' })` instead.
+> ✅ **Compliance**: 0.35.0 retains 11 Harness 0.2.2-rc.1 patches and one `@cloudflare/computer` 0.7.0 patch. The Harness list is `dsh-api-gateway`, `dsh-api-session-controller`, `dsh-llm`, `dsh-repeat-tool-reminder`, `dsh-tool-web`, `dsh-web-fetch-http`, `dsh-workspace`, `dsh-llm-deepseek`, `dsh-client-ui-schedule`, `dsh-tool-schedule` and `dsh-util-time`. The [version-bound audit](https://github.com/pawaca/dsh-edge/blob/dsh-edge-v0.35.0/apps/dsh-edge/standalone/patches/audit.json) records each rationale, failing-without check and removal condition.
 
 > ❌ **Violation**: A patch named `fix-llm-streaming.patch` with no version binding, no test, no removal condition.
 
@@ -221,7 +221,7 @@ A state machine that drives PRs through iterative review rounds:
 
 ## Upstream Baseline Upgrades
 
-Since [#243](https://github.com/pawaca/dsh-edge/pull/243), `AGENTS.md` also defines how an upstream-baseline PR proceeds (0.19.0 moved to 0.2.0-rc.1, 0.19.1 to 0.2.0-rc.2, 0.27.0 to 0.2.1-rc.2, 0.33.0 to 0.2.1-rc.3, and 0.34.0 to 0.2.1-rc.4 this way):
+Since [#243](https://github.com/pawaca/dsh-edge/pull/243), `AGENTS.md` also defines how an upstream-baseline PR proceeds (0.19.0 moved to 0.2.0-rc.1, 0.19.1 to 0.2.0-rc.2, 0.27.0 to 0.2.1-rc.2, 0.33.0 to 0.2.1-rc.3, 0.34.0 to 0.2.1-rc.4, and 0.35.0 to 0.2.2-rc.1 this way):
 
 1. Before changing code, run `pnpm run upstream-parity -- docs-diff <new-version>` and record a disposition for every behavior change it lists. Since 0.28.0 ([#354](https://github.com/pawaca/dsh-edge/pull/354)) it also lists README and type-declaration (`.d.ts`) changes of every package the Edge partly serves itself (`edgeOwned` in `upstream-parity.json`), substitutes, or patches, because an upgrade alone does not bring those changes to the Edge; each needs a review of the Edge implementation.
 2. After the bump, run `pnpm run upstream-parity -- refresh` and classify every new entry until `pnpm run upstream-parity` passes (it is part of `pnpm run check`).

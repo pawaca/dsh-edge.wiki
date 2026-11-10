@@ -1,6 +1,9 @@
 # 会话格式
 
-> **0.35 alpha：** 本页原有细节描述 0.34 及更早基线；新契约、能力限制与验收状态见 [Harness 0.2.2 升级](Harness-0.2.2-Upgrade-zh)。
+> **0.35.0：** 已发布基线为 Harness 0.2.2-rc.1。当前契约和有界验收见[升级记录](Harness-0.2.2-Upgrade-zh)；下文标注旧版本的实现记录仍属于历史。
+
+0.35.0 仍使用 V4，但这个标签不保证仅替换二进制就能降级。新增 RRULE 任务和普通分叉继承的投递确认可能不被旧基线理解；恢复需保留升级前状态。
+
 上游会话格式迁移系统的 Edge 集成。
 
 上游参考: [Session Format](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session)

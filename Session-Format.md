@@ -1,6 +1,9 @@
 # Session Format
 
-> **0.35 alpha:** Earlier details on this page describe the 0.34 or older baseline. See [the Harness 0.2.2 upgrade](Harness-0.2.2-Upgrade) for new contracts, capability limits and acceptance status.
+> **0.35.0:** Harness 0.2.2-rc.1 is the published baseline. See [the upgrade record](Harness-0.2.2-Upgrade) for current contracts and bounded acceptance. Version-specific implementation history below remains historical.
+
+0.35.0 retains V4, but the label does not guarantee binary-only downgrade. New RRULE tasks and delivery acknowledgments inherited by ordinary forks may not be understood by the previous baseline; preserve pre-upgrade state for recovery.
+
 Edge integration of the upstream session format migration system.
 
 Upstream reference: [Session Format](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session)

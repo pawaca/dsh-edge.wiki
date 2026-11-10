@@ -1,6 +1,9 @@
 # Right Sidebar
 
-> **0.35 alpha:** Earlier details on this page describe the 0.34 or older baseline. See [the Harness 0.2.2 upgrade](Harness-0.2.2-Upgrade) for new contracts, capability limits and acceptance status.
+> **0.35.0:** Harness 0.2.2-rc.1 is the published baseline. See [the upgrade record](Harness-0.2.2-Upgrade) for current contracts and bounded acceptance. Version-specific implementation history below remains historical.
+
+0.35.0 retains the [Trajectory](Trajectory) view with bounded live raw results and explicit unavailable states. [Copy as Markdown](Session-Export) has separate event, byte and concurrency limits; large histories use streaming log download.
+
 The per-session docking surface beside the conversation, where workspace files, the directory tree, web pages, and subagent conversations open as tabs.
 
 Upstream reference: [Right Sidebar documentation](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/sidebar-right)

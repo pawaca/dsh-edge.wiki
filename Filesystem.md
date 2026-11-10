@@ -1,6 +1,9 @@
 # Filesystem
 
-> **0.35 alpha:** Earlier details on this page describe the 0.34 or older baseline. See [the Harness 0.2.2 upgrade](Harness-0.2.2-Upgrade) for new contracts, capability limits and acceptance status.
+> **0.35.0:** Harness 0.2.2-rc.1 is the published baseline. See [the upgrade record](Harness-0.2.2-Upgrade) for current contracts and bounded acceptance. Version-specific implementation history below remains historical.
+
+0.35.0 adds `patchText`, `deleteFile` and `moveFile` provider methods and deletion tracking. Patch/move text is capped at 2 MiB. The `apply_patch` tool remains disabled; `fs-observation-policy` remains enabled, unlike the upstream default. These are provider interfaces, not additional enabled model tools.
+
 Edge adaptation of the upstream file operations subsystem.
 
 Upstream reference: [Filesystem](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/filesystem)

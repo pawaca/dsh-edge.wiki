@@ -1,9 +1,12 @@
 # Attachment
 
-> **0.35 alpha:** Earlier details on this page describe the 0.34 or older baseline. See [the Harness 0.2.2 upgrade](Harness-0.2.2-Upgrade) for new contracts, capability limits and acceptance status.
+> **0.35.0:** Harness 0.2.2-rc.1 is the published baseline. See [the upgrade record](Harness-0.2.2-Upgrade) for current contracts and bounded acceptance. Version-specific implementation history below remains historical.
+
+0.35.0 also persists staged image receipt metadata. After a Durable Object reconstruction, a pending image/file receipt can rejoin the upstream staging registry. Bounded staging acceptance verified a previously unsent file through a cold reconstruction and a subsequent real tool read; this is not a worst-case memory-capacity claim.
+
 Edge adaptation of the upstream durable attachment storage: images in R2 or Durable Object SQL, and since 0.28.0 uploaded files of any type in the workspace VFS.
 
-Upstream reference: [Attachment documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.4/docs/subsystems/attachment.md)
+Historical upstream reference (0.2.1-rc.4): [Attachment documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.4/docs/subsystems/attachment.md)
 
 ## What Upstream Provides
 The attachment subsystem validates, normalizes, and durably stores images attached to user prompts. It follows the capability seam pattern:
@@ -112,7 +115,7 @@ The Web client sends images inside the 10 MiB prompt body, so an image is limite
 Neither the Worker nor the Durable Object holds a whole uploaded file in memory. Files do not count toward the DO backend's 64 MB image cap. Since 0.31.0 the daily sweep frees the bytes of a replaced upload, and the chunks an interrupted upload left behind, once they have gone unused for a day ([#358](https://github.com/pawaca/dsh-edge/issues/358); see [Filesystem](Filesystem)).
 
 ### R2 write path
-`saveImage()` decodes the full image for validation, computes SHA-256, then writes via `bucket.put()` with the digest as both the key path and an R2 checksum. Duplicate content (same SHA-256) overwrites with identical bytes — idempotent.
+`saveImage()` validates bounded PNG/JPEG locally or normalizes through the Images binding (see the limits above), computes SHA-256, then writes via `bucket.put()` with the digest as both the key path and an R2 checksum. Duplicate content (same SHA-256) overwrites with identical bytes — idempotent.
 
 ### DO SQL write path
 `writeBatch()` runs inside `transactionSync()`: checks storage cap, deduplicates by digest, inserts object metadata row, writes chunked blob rows, updates cumulative stored bytes. The 64 MB cap applies across all sessions in the instance.

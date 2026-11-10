@@ -1,6 +1,6 @@
 # PTC 运行时
 
-> **0.35 alpha：** 本页原有细节描述 0.34 及更早基线；新契约、能力限制与验收状态见 [Harness 0.2.2 升级](Harness-0.2.2-Upgrade-zh)。
+> **0.35.0：** 已发布基线为 Harness 0.2.2-rc.1。当前契约和有界验收见[升级记录](Harness-0.2.2-Upgrade-zh)；下文标注旧版本的实现记录仍属于历史。
 程序化工具调用（PTC）运行时，上游 0.2.0 之前称为代码运行时。0.17.0 起在 Isolated（Dynamic Worker）运行时中实现（[#211](https://github.com/pawaca/dsh-edge/pull/211)、[#212](https://github.com/pawaca/dsh-edge/pull/212)），为 `run_code` 工具运行 TypeScript 程序。0.18.0 起 `run_code` 只在可选的 PTC 模式预设中提供（[#235](https://github.com/pawaca/dsh-edge/pull/235)）。0.19.0 起随上游 0.2.0 改名为 `ctx.ptcRuntime`（[#244](https://github.com/pawaca/dsh-edge/pull/244)）。
 
 上游参考：[PTC 运行时文档](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/ptc-runtime)
@@ -22,12 +22,12 @@ PTC 运行时是一个可选的能力接缝，执行模型编写的程序并捕�
 
 自 0.30.0 起（[#376](https://github.com/pawaca/dsh-edge/pull/376)，关闭 [#352](https://github.com/pawaca/dsh-edge/issues/352)），运行时提供上游的 `executionInstructions`，所以 `run_code` 的描述会像上游 Node 运行时描述自己那样，把这个环境告诉模型：每次调用都在全新的 isolate 中运行，没有文件系统、网络、进程、环境变量、Node API，也不能 import（`tools.*` 是唯一的 I/O），并受下文的限制约束（200 次工具调用、每个工具结果 2 MiB、1 MiB 输出、300 秒、30 秒 CPU）。
 
-工具以何种方式呈现取决于会话的预设（0.18.0，[#235](https://github.com/pawaca/dsh-edge/pull/235)）：
+0.35.0 将工具注册表和执行器拆成独立插件：
 
-- 0.17.0 在 Isolated 部署中以 PTC `both` 模式运行 `ToolRuntime`：模型在原生工具之外多一个 `run_code`，并倾向于把大部分步骤包进程序里。
-- 0.18.0 起安装 `ToolRuntime` 时不再传 PTC 模式选项（有 Loader 时只传 `maxParallelSubCalls: 4`），所有部署都以原生方式呈现工具。默认预设是上游的标准模式（`standard`）。
-- 只有上游的 PTC 模式预设（`ptc`）会通过 `presentAs('ptc')`（位于 `src/agent-presets.ts` 的 `EdgeAgentPresets.join`）把单个会话的 agent 作用域切换为 `run_code`。只有带 Worker Loader 的部署提供该预设。与上游一致，PTC 模式禁用 `workflow`，因为 `run_code` 是唯一的编排入口。
-- 预设在会话第一轮之前选定，之后锁定。0.17.0 的会话继续以标准模式运行，其中的 `run_code` 历史照原样回放。
+- Edge 全局挂载 native 执行器，默认使用 Standard 模式（`standard`）。
+- `EdgeAgentPresets.join` 在 PTC Agent 作用域只挂载一次 PTC 执行器，配置 `maxParallelSubCalls: 4`。最近作用域的执行器提供 `run_code` 和 SDK，并禁用 `workflow`、`ralph`。仅有 Worker Loader 的部署提供这个预设。
+- 预设在会话首轮之前选择。历史 0.17.0 会话继续使用 Standard 模式，已记录的 `run_code` 历史保留。
+- 0.17.0 的 `both` 模式和后来的 `presentAs('ptc')` 组合属于历史接口，不是当前的选择机制。
 
 ### 为什么用 Edge 自有运行时
 

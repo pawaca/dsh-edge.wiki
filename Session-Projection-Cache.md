@@ -1,7 +1,7 @@
 # Session Projection Cache
 Edge adaptation of the upstream durable projection checkpoint system.
 
-Upstream reference: [Session Projection Cache documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.4/packages/session/session-projection-cache/README.md)
+Historical upstream reference (0.2.1-rc.4): [Session Projection Cache documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.1-rc.4/packages/session/session-projection-cache/README.md)
 
 ## What Upstream Provides
 
